@@ -1,5 +1,6 @@
 <?php
 use WpAssetCleanUp\Admin\AlternativeAssetsAdmin;
+use WpAssetCleanUp\Misc;
 use WpAssetCleanUp\OptimiseAssets\AlternativeAssets;
 
 if ( ! defined('ABSPATH') ) {
@@ -207,7 +208,7 @@ if ($archiveSelections) {
             </div>
 
             <form method="post" class="wpacu-alt-assets__form<?php echo ! $formEnabled ? ' is-inactive' : ''; ?>" autocomplete="off">
-                <?php wp_nonce_field(AlternativeAssetsAdmin::MANAGE_NONCE_ACTION); ?>
+                <?php wp_nonce_field(AlternativeAssetsAdmin::MANAGE_NONCE_ACTION, AlternativeAssetsAdmin::MANAGE_NONCE_FIELD); ?>
                 <input type="hidden" name="wpacu_alt_assets_action" value="save" />
                 <input type="hidden" name="rule_id" value="<?php echo (int)$formRuleId; ?>" />
 
@@ -542,7 +543,7 @@ if ($archiveSelections) {
                                     <?php esc_html_e('Edit', 'wp-asset-clean-up'); ?>
                                 </a>
                                 <form method="post" class="wpacu-alt-assets__delete-form" data-confirmation="<?php echo esc_attr(sprintf(__('Permanently delete the alternative asset for "%s" and its stored source code? The original asset will not be deleted.', 'wp-asset-clean-up'), $rule['handle'])); ?>">
-                                    <?php wp_nonce_field(AlternativeAssetsAdmin::MANAGE_NONCE_ACTION); ?>
+                                    <?php echo Misc::getNonceFieldWithoutId(AlternativeAssetsAdmin::MANAGE_NONCE_ACTION, AlternativeAssetsAdmin::MANAGE_NONCE_FIELD); ?>
                                     <input type="hidden" name="wpacu_alt_assets_action" value="delete" />
                                     <input type="hidden" name="rule_id" value="<?php echo (int)$rule['id']; ?>" />
                                     <button type="submit" class="wpacu-alt-assets__row-action wpacu-alt-assets__delete" aria-label="<?php echo esc_attr(sprintf(__('Delete alternative for %s', 'wp-asset-clean-up'), $rule['handle'])); ?>">

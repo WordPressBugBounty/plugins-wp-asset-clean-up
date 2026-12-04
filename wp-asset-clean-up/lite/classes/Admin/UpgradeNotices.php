@@ -41,27 +41,8 @@ class UpgradeNotices
      */
     public static function getBundledMenuDiscount()
     {
-        $now = current_time('timestamp', true);
-
-        foreach (self::readBundledAnnouncements() as $record) {
-            if ( ! is_array($record) || ! isset($record['type'], $record['menu_discount_percent'], $record['start_date'], $record['end_date']) ) {
-                continue;
-            }
-
-            $discount = $record['menu_discount_percent'];
-            if ( ! isset($record['theme']) || $record['theme'] !== 'black-friday' || $record['type'] !== 'offer' || array_key_exists('conditions', $record)
-                || ! is_int($discount) || $discount < 1 || $discount > 100) {
-                continue;
-            }
-
-            $start = PluginAnnouncements::parseAnnouncementDate($record['start_date']);
-            $end   = PluginAnnouncements::parseAnnouncementDate($record['end_date']);
-            if ($start !== false && $end !== false && $start <= $now && $end - $now >= PluginAnnouncements::UPGRADE_LINK_MIN_TIME_REMAINING) {
-                return $discount;
-            }
-        }
-
-        return 0;
+        $announcements = new PluginAnnouncements();
+        return $announcements->getUpgradeOfferDiscount(self::readBundledAnnouncements());
     }
 
     /**
@@ -73,7 +54,7 @@ class UpgradeNotices
         if ($discount === null) {
             if (PluginAnnouncements::isShowAnnouncementsEnabled()) {
                 $announcements = new PluginAnnouncements();
-                $discount      = $announcements->getBlackFridayUpgradeDiscount();
+                $discount      = $announcements->getUpgradeOfferDiscount();
             } else {
                 $discount = self::getBundledMenuDiscount();
             }
@@ -95,7 +76,7 @@ class UpgradeNotices
         }
 
         /* translators: 1: upgrade action, 2: percentage discount. */
-        return sprintf(__('%1$s · Black Friday: Save %2$d%%', 'wp-asset-clean-up'), $label, $discount);
+        return sprintf(__('%1$s · Save %2$d%%', 'wp-asset-clean-up'), $label, $discount);
     }
 
     /**

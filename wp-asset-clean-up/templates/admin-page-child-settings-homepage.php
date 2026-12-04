@@ -73,7 +73,8 @@ if ($data['show_on_front'] === 'page') {
         </div>
 
 		<?php
-		wp_nonce_field($data['nonce_name']);
+        $nonceAction = isset($data['nonce_action']) ? $data['nonce_action'] : WPACU_PLUGIN_ID . '_dash_assets_page_update_nonce_action';
+        wp_nonce_field($nonceAction, $data['nonce_name']);
 		?>
         <div id="wpacu-update-button-area" class="no-left-margin">
             <p class="submit"><input type="submit" name="submit" id="submit" class="hidden button button-primary" value="<?php esc_attr_e('Update', 'wp-asset-clean-up'); ?>"></p>

@@ -6,10 +6,39 @@
         "priority": "high",
         "type": "offer",
         "menu_discount_percent": 40,
+        "discount_percentage": 40,
         "start_date": "2026-11-01 00:00:00",
         "end_date": "2026-11-30 10:00:59",
         "theme": "black-friday",
         "link": "https://www.gabelivan.com/items/wp-asset-cleanup-pro/?utm_source=asset-cleanup-lite&utm_medium=dashboard-announcement&utm_campaign=black-friday-2026&utm_content=cta-button",
         "link_label": "Upgrade & Save 40%"
+    },
+    {
+        "id": "43",
+        "title": "Save 20% on your first Asset CleanUp Pro license during Cyber Week.",
+        "message": "Choose which pages load each plugin, alongside the CSS and JavaScript controls you already use in Lite. <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://www.gabelivan.com/items/wp-asset-cleanup-pro/?utm_source=asset-cleanup-lite&utm_medium=dashboard-announcement&utm_campaign=cyber-week-2026&utm_content=message-link\"><strong>Get your Cyber Week upgrade offer.</strong></a>",
+        "priority": "high",
+        "start_date": "2026-12-02 00:00:00",
+        "end_date": "2026-12-05 19:59:59",
+        "type": "offer",
+        "theme": "cyber-monday",
+        "link": "https://www.gabelivan.com/items/wp-asset-cleanup-pro/?utm_source=asset-cleanup-lite&utm_medium=dashboard-announcement&utm_campaign=cyber-week-2026&utm_content=cta-button",
+        "link_label": "Upgrade & Save 20%",
+        "discount_percentage": 20,
+        "date_format": "utc_inclusive"
+    },
+    {
+        "id": "44",
+        "title": "Save 20% on your first Asset CleanUp Pro license during the New Year sale.",
+        "message": "Choose which pages load each plugin, alongside the CSS and JavaScript controls you already use in Lite. <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://www.gabelivan.com/items/wp-asset-cleanup-pro/?utm_source=asset-cleanup-lite&utm_medium=dashboard-announcement&utm_campaign=new-year-2027&utm_content=message-link\"><strong>Get your New Year upgrade offer.</strong></a>",
+        "priority": "high",
+        "start_date": "2026-12-27 22:00:00",
+        "end_date": "2027-01-04 19:59:59",
+        "type": "offer",
+        "theme": "new-year",
+        "link": "https://www.gabelivan.com/items/wp-asset-cleanup-pro/?utm_source=asset-cleanup-lite&utm_medium=dashboard-announcement&utm_campaign=new-year-2027&utm_content=cta-button",
+        "link_label": "Upgrade & Save 20%",
+        "discount_percentage": 20,
+        "date_format": "utc_inclusive"
     }
 ]

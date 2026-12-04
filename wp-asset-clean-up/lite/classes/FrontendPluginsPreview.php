@@ -44,7 +44,7 @@ class FrontendPluginsPreview
      */
     public static function preventCaching()
     {
-        if (FrontendManagerFrame::activeManager() === 'plugins') {
+        if (FrontendManagerFrame::isEnabled()) {
             nocache_headers();
         }
     }

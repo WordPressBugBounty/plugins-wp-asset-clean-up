@@ -7,6 +7,11 @@ use WpAssetCleanUp\OptimiseAssets\AlternativeAssets;
 /** Selective, site-local cleanup. Never infer ownership from a broad plugin prefix. */
 class ProDataCleanup
 {
+    /**
+     * The site-local license identity may remain after switching from Pro to Lite.
+     */
+    const LICENSE_GENERATION_OPTION = '_' . WPACU_PLUGIN_ID . '_license_generation';
+
     public static function canAccess()
     {
         return ! defined('WPACU_PRO_PLUGIN_VERSION')
@@ -32,12 +37,19 @@ class ProDataCleanup
             'plugins_manage_dash_restore_left_sidebar_options');
     }
 
+    /**
+     * @return array Pro-only option names to include in a confirmed cleanup.
+     */
     private static function optionKeys()
     {
-        return array('post_type_via_tax_load_exceptions',
+        $keys = array(self::LICENSE_GENERATION_OPTION);
+        foreach (array('post_type_via_tax_load_exceptions',
             'author_type_load_exceptions', 'extras_load_exceptions', 'pro_license_key',
             'pro_license_status', 'pro_license_response', 'pro_license_renewal_link',
-            'plugins_request_context_map_rebuild_required', 'google_fonts_local_pro_lock');
+            'plugins_request_context_map_rebuild_required', 'google_fonts_local_pro_lock') as $suffix) {
+            $keys[] = WPACU_PLUGIN_ID . '_' . $suffix;
+        }
+        return $keys;
     }
 
     /**
@@ -83,7 +95,7 @@ class ProDataCleanup
             return $data;
         }
         if ($kind === 'global_data') {
-            foreach (array('plugins', 'plugins_dash', 'plugins_request_context_map', 'plugin_row_contracted') as $key) { unset($data[$key]); }
+            unset($data['plugins'], $data['plugins_dash'], $data['plugins_keep_loaded_pages'], $data['plugins_request_context_map'], $data['plugin_row_contracted']);
         }
         unset($data['scripts_attributes_no_load']);
         foreach (array('styles', 'scripts') as $type) {
@@ -254,8 +266,7 @@ class ProDataCleanup
         global $wpdb;
         $plan = array('options' => array(), 'meta' => array(), 'js' => array(), 'errors' => array(),
             'counts' => array('options' => 0, 'metadata' => 0, 'javascript_alternatives' => 0));
-        foreach (self::optionKeys() as $suffix) {
-            $key = WPACU_PLUGIN_ID . '_' . $suffix;
+        foreach (self::optionKeys() as $key) {
             $old = get_option($key, null);
             if ($old !== null) { $plan['options'][$key] = array('old' => $old, 'new' => null); }
         }

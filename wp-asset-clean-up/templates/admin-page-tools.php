@@ -459,7 +459,7 @@ do_action('wpacu_admin_notices');
         }
 
         if ($data['for'] === 'import_export') {
-            $pluginsManagerFrontendRules  = ImportExport::getPluginsManagerRulesArray('plugins');
+            $hasPluginsManagerFrontendRules = ImportExport::getPluginsManagerRulesArray('plugins') || ImportExport::getPluginsManagerRulesArray('plugins_keep_loaded_pages');
             $pluginsManagerDashboardRules = ImportExport::getPluginsManagerRulesArray('plugins_dash');
 	            $maxImportFileBytes = ImportExport::getMaxImportFileBytes();
 	            $maxImportFileSizeLabel = size_format($maxImportFileBytes);
@@ -531,7 +531,7 @@ do_action('wpacu_admin_notices');
 	                        // [/CRITICAL CSS]
 	                        ?>
 
-                            <option value="plugins_manager_frontend" <?php disabled(empty($pluginsManagerFrontendRules)); ?> data-description="<?php echo esc_attr(empty($pluginsManagerFrontendRules) ? __('No front-end rules are currently available to export.', 'wp-asset-clean-up') : __('Rules configured in Plugins Manager for the public-facing website.', 'wp-asset-clean-up')); ?>"><?php echo esc_html(empty($pluginsManagerFrontendRules) ? __('Plugins Manager — Front-end rules (No rules available)', 'wp-asset-clean-up') : __('Plugins Manager — Front-end rules', 'wp-asset-clean-up')); ?></option>
+                            <option value="plugins_manager_frontend" <?php disabled(! $hasPluginsManagerFrontendRules); ?> data-description="<?php echo esc_attr($hasPluginsManagerFrontendRules ? __('Front-end plugin rules and exceptions for pages that keep all plugins loaded.', 'wp-asset-clean-up') : __('No front-end rules are currently available to export.', 'wp-asset-clean-up')); ?>"><?php echo esc_html($hasPluginsManagerFrontendRules ? __('Plugins Manager — Front-end rules', 'wp-asset-clean-up') : __('Plugins Manager — Front-end rules (No rules available)', 'wp-asset-clean-up')); ?></option>
 
                             <?php if ( ! empty($pluginsManagerDashboardRules)) { ?>
                                 <option value="plugins_manager_dashboard" data-description="<?php esc_attr_e('Rules configured in Plugins Manager for WordPress administration pages.', 'wp-asset-clean-up'); ?>"><?php esc_html_e('Plugins Manager — /wp-admin/ rules', 'wp-asset-clean-up'); ?></option>

@@ -24,6 +24,19 @@ use WpAssetCleanUp\Settings;
  */
 class OptimizeCommon
 {
+    /**
+     * POST field shared by the cache forms in the toolbar and plugin header.
+     */
+    const CLEAR_CACHE_NONCE_FIELD = 'wpacu_clear_cache_nonce';
+
+    const MINIFY_CACHE_GENERATION = '_' . WPACU_PLUGIN_ID . '_minify_cache_generation';
+
+    /**
+     * Pin each site's generation while an optimization is in progress in this request.
+     * @var array
+     */
+    private static $minifyCacheGroups = array();
+
 	/**
 	 * @var string
 	 */
@@ -157,7 +170,9 @@ class OptimizeCommon
 				wp_die(esc_html__('You are not allowed to clear the Asset CleanUp cache.', 'wp-asset-clean-up'), '', array('response' => 403));
 			}
 
-			check_admin_referer('assetcleanup_clear_assets_cache');
+            // Forms opened before the update can still submit their original WordPress nonce.
+            $nonceField = isset($_POST[self::CLEAR_CACHE_NONCE_FIELD]) ? self::CLEAR_CACHE_NONCE_FIELD : '_wpnonce';
+            check_admin_referer('assetcleanup_clear_assets_cache', $nonceField);
 
 			set_transient(WPACU_PLUGIN_ID . '_clear_assets_cache_via_link', true);
 			self::clearCache();
@@ -2291,6 +2306,20 @@ class OptimizeCommon
 		return admin_url('admin-post.php');
     }
 
+    /**
+     * Render the cache nonce with a different HTML ID for each form on the page.
+     *
+     * @param string $fieldId
+     *
+     * @return string
+     */
+    public static function getClearCacheNonceField($fieldId)
+    {
+        return '<input type="hidden" id="' . esc_attr($fieldId) . '" name="' . self::CLEAR_CACHE_NONCE_FIELD
+            . '" value="' . esc_attr(wp_create_nonce('assetcleanup_clear_assets_cache')) . '" />'
+            . wp_referer_field(false);
+    }
+
 	/**
 	 * Special Case: Any CSS/JS files from /wp-content/cache//asset-cleanup/(css|js)/item/inline/
 	 * These files are never loaded as static, externally (from LINK or SCRIPT tag);
@@ -2720,16 +2749,86 @@ class OptimizeCommon
 		return $fromLocation;
 	}
 
-	/**
-	 * The following custom methods of transients work for both (MySQL) database and local storage
-	 * By default, the data is stored in the disk only
-	 *
-	 * @param $transient
-	 *
-	 * @return array|string
-	 */
-	public static function getTransient($transient)
-	{
+    /**
+     * @param string $transient
+     *
+     * @return string Empty for ordinary WordPress transients and disk-only storage.
+     */
+    private static function getExternalMinifyCacheGroup($transient)
+    {
+        if ( ! wp_using_ext_object_cache() || Main::instance()->settings['fetch_cached_files_details_from'] === 'disk' ) {
+            return '';
+        }
+
+        if (strpos($transient, 'wpacu_css_optimize_') !== 0 && strpos($transient, 'wpacu_js_optimize_') !== 0) {
+            return '';
+        }
+
+        $blogId = get_current_blog_id();
+        if ( ! isset(self::$minifyCacheGroups[$blogId]) ) {
+            $generation = wp_cache_get(self::MINIFY_CACHE_GENERATION, 'transient');
+
+            if ( ! $generation ) {
+                $generation = wp_generate_uuid4();
+                if ( ! wp_cache_add(self::MINIFY_CACHE_GENERATION, $generation, 'transient') ) {
+                    // Another request may have initialized the generation during our cache miss.
+                    $generation = wp_cache_get(self::MINIFY_CACHE_GENERATION, 'transient', true) ?: $generation;
+                }
+            }
+
+            self::$minifyCacheGroups[$blogId] = self::minifyCacheGroupName($generation);
+        }
+
+        return self::$minifyCacheGroups[$blogId];
+    }
+
+    /**
+     * Some backends flush a group across the network. Include the site in the group name.
+     *
+     * @param string $generation
+     *
+     * @return string
+     */
+    private static function minifyCacheGroupName($generation)
+    {
+        return self::MINIFY_CACHE_GENERATION . '_' . get_current_blog_id() . '_' . md5($generation);
+    }
+
+    /**
+     * Invalidate this site's optimized file records, including on backends without group flushing.
+     *
+     * @return void
+     */
+    public static function clearExternalMinifyCache()
+    {
+        if ( ! wp_using_ext_object_cache() ) {
+            return;
+        }
+
+        $generation = wp_cache_get(self::MINIFY_CACHE_GENERATION, 'transient', true);
+        wp_cache_delete(self::MINIFY_CACHE_GENERATION, 'transient');
+        unset(self::$minifyCacheGroups[get_current_blog_id()]);
+
+        if ($generation && function_exists('wp_cache_supports') && wp_cache_supports('flush_group')) {
+            wp_cache_flush_group(self::minifyCacheGroupName($generation));
+        }
+    }
+
+    /**
+     * Read cached asset details from the configured storage.
+     *
+     * @param string $transient
+     * @param bool $skipCache Pin the generation for a fresh optimization without reading cached data.
+     *
+     * @return array
+     */
+    public static function getTransient($transient, $skipCache = false)
+    {
+        $cacheGroup = self::getExternalMinifyCacheGroup($transient);
+        if ($skipCache) {
+            return array();
+        }
+
 		$fromLocation = self::fetchCachedFilesFrom();
 
 		// Stored in the "Disk": Local record
@@ -2764,9 +2863,17 @@ class OptimizeCommon
 			return array();
 		}
 
-		// Stored in the "Database"
-		// MySQL record: $fromLocation default 'db'
-		$dbTransientValue = trim(get_transient($transient));
+        if ($cacheGroup) {
+            $value = wp_cache_get($transient, $cacheGroup);
+            if ($value === false) {
+                // Older releases stored this key indefinitely in the shared transient group.
+                wp_cache_delete($transient, 'transient');
+            }
+        } else {
+            $value = get_transient($transient);
+        }
+
+        $dbTransientValue = trim((string)$value);
 
 		if ($dbTransientValue === 'no_alter') {
 			return array('no_alter');
@@ -2791,14 +2898,21 @@ class OptimizeCommon
 	 * @param $transient
 	 * @param $value
 	 * @param int $expiration
+	 *
+	 * @return void
 	 */
 	public static function setTransient($transient, $value, $expiration = 0)
 	{
 		$fetchFrom = Main::instance()->settings['fetch_cached_files_details_from'];
 
 		if (in_array($fetchFrom, array('db', 'db_disk'))) {
-			// MySQL record
-			set_transient( $transient, $value, $expiration );
+            $cacheGroup = self::getExternalMinifyCacheGroup($transient);
+            if ($cacheGroup) {
+                // Late writes to a retired generation and entries on backends without group flushing expire.
+                wp_cache_set($transient, $value, $cacheGroup, $expiration ?: MONTH_IN_SECONDS);
+            } else {
+                set_transient($transient, $value, $expiration);
+            }
 		}
 
 		if (in_array($fetchFrom, array('disk', 'db_disk'))) {
@@ -2815,14 +2929,20 @@ class OptimizeCommon
 
 	/**
 	 * @param $transientName
+	 *
+	 * @return void
 	 */
 	public static function deleteTransient($transientName)
 	{
 		$fetchFrom = Main::instance()->settings['fetch_cached_files_details_from'];
 
 		if (in_array($fetchFrom, array('db', 'db_disk'))) {
-			// MySQL record
-			delete_transient( $transientName );
+            $cacheGroup = self::getExternalMinifyCacheGroup($transientName);
+            if ($cacheGroup) {
+                wp_cache_delete($transientName, $cacheGroup);
+            }
+
+            delete_transient($transientName);
 		}
 
 		if (in_array($fetchFrom, array('disk', 'db_disk'))) {

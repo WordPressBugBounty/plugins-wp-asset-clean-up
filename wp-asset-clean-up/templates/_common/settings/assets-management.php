@@ -266,8 +266,8 @@ $criticalCssRulesSummary = $criticalCssSavedRules > 0
                                 <span class="wpacu_slider wpacu_round" aria-hidden="true"></span>
                             </label>
                             <label class="wpacu-cssjs-control-label" for="wpacu_frontend">
-                                <strong><?php esc_html_e('Show the manager on the front-end', 'wp-asset-clean-up'); ?></strong>
-                                <span><?php esc_html_e('Useful for inspecting a page in place.', 'wp-asset-clean-up'); ?></span>
+                                <strong><?php esc_html_e('Open the manager automatically on the front-end', 'wp-asset-clean-up'); ?></strong>
+                                <span><?php esc_html_e('You can also open it from Optimize page in the admin bar.', 'wp-asset-clean-up'); ?></span>
                             </label>
                         </div>
                         <div class="wpacu-cssjs-master-row__copy">

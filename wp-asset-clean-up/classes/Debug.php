@@ -24,7 +24,7 @@ class Debug
             'no_css_optimize' => __('Disable CSS combination', 'wp-asset-clean-up'),
             'no_js_minify' => __('Disable JavaScript minification', 'wp-asset-clean-up'),
             'no_js_optimize' => __('Disable JavaScript combination', 'wp-asset-clean-up'),
-            'no_assets_settings' => __('Disable all front-end optimizations', 'wp-asset-clean-up'),
+            'no_assets_settings' => __('All CSS/JS optimizations disabled', 'wp-asset-clean-up'),
             'no_wpacu_load' => sprintf(__('Do not load %s on this page', 'wp-asset-clean-up'), WPACU_PLUGIN_TITLE)
         );
     }
@@ -511,7 +511,7 @@ class Debug
             || OptimizeCommon::preventAnyFrontendOptimization();
         $htmlAlterationsDisabledReason = __('A front-end optimization restriction', 'wp-asset-clean-up');
         if (MetaBoxes::hasNoFrontendOptimizationPageOption()) {
-            $htmlAlterationsDisabledReason = __('"Disable all front-end optimizations" in Page Options', 'wp-asset-clean-up');
+            $htmlAlterationsDisabledReason = __('CSS/JS optimizations disabled in Page Options', 'wp-asset-clean-up');
         } elseif (isset($_REQUEST['wpacu_no_html_changes'])) {
             $htmlAlterationsDisabledReason = __('Disable HTML source alterations', 'wp-asset-clean-up');
         } elseif (wpacuIsDefinedConstant('WPACU_NO_HTML_CHANGES')) {

@@ -92,6 +92,16 @@ if ( ! $isLoadedViaAjax ) { ?>
                                 </span>
                             </label>
                         <?php } ?>
+                        <details class="wpacu-announcements-off-help"<?php echo $selectedPreference === 'off' ? '' : ' hidden'; ?>>
+                            <summary>
+                                <span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
+                                <span><?php esc_html_e('What will I miss?', 'wp-asset-clean-up'); ?></span>
+                            </summary>
+                            <p><?php esc_html_e('You’ll miss Dashboard notices about security issues and important fixes. To keep these notices without receiving offers, choose “Security & release updates only”.', 'wp-asset-clean-up'); ?></p>
+                            <?php if (WPACU_PLUGIN_SLUG === 'wp-asset-clean-up-pro') { ?>
+                                <p><?php esc_html_e('For example, Pro 1.2.7.4 fixed a fatal error that could occur on sites using the “Prevent Asset CleanUp Pro from triggering on certain pages” setting.', 'wp-asset-clean-up'); ?></p>
+                            <?php } ?>
+                        </details>
                     </fieldset>
                     <input type="hidden" name="<?php echo esc_attr(WPACU_PLUGIN_ID . '_settings'); ?>[announcements][previous_locations]" value="<?php echo esc_attr(implode(',', $selectedLocations)); ?>">
                     <fieldset class="wpacu-announcement-locations" aria-describedby="<?php echo $announcementPrefix; ?>LocationsError">
@@ -261,8 +271,16 @@ if ( ! $isLoadedViaAjax ) { ?>
         return;
     }
 
-    function validateLocations() {
+    function updatePreferenceControls() {
         var mode = container.querySelector('.wpacu-announcements-choices input:checked');
+        var offHelp = container.querySelector('.wpacu-announcements-off-help');
+        if (offHelp) {
+            offHelp.hidden = !mode || mode.value !== 'off';
+            if (offHelp.hidden) {
+                offHelp.open = false;
+            }
+        }
+
         var locations = container.querySelector('.wpacu-announcement-locations');
         if (!locations) {
             return true;
@@ -279,17 +297,17 @@ if ( ! $isLoadedViaAjax ) { ?>
         return !invalid;
     }
 
-    validateLocations();
+    updatePreferenceControls();
 
     // The notice actions can replace the settings panel via AJAX.
     container.addEventListener('change', function (event) {
         if (event.target.closest('.wpacu-announcements-master')) {
-            validateLocations();
+            updatePreferenceControls();
         }
     });
 
     form.addEventListener('submit', function (event) {
-        if (validateLocations()) {
+        if (updatePreferenceControls()) {
             return;
         }
         event.preventDefault();

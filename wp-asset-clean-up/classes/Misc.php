@@ -19,6 +19,36 @@ class Misc
     public static $showOnFront;
 
     /**
+     * Render a nonce for forms that may appear several times on one page.
+     *
+     * @param string $action
+     * @param string $fieldName
+     *
+     * @return string
+     */
+    public static function getNonceFieldWithoutId($action, $fieldName)
+    {
+        return '<input type="hidden" name="' . esc_attr($fieldName) . '" value="' . esc_attr(wp_create_nonce($action)) . '" />'
+            . wp_referer_field(false);
+    }
+
+    /**
+     * Accept the original field from forms opened before the update.
+     *
+     * @param string $fieldName
+     *
+     * @return string
+     */
+    public static function getPostNonceFieldName($fieldName)
+    {
+        if ( ! array_key_exists($fieldName, $_POST) && isset($_POST['_wpnonce']) ) {
+            return '_wpnonce';
+        }
+
+        return $fieldName;
+    }
+
+    /**
      * @param $string
      * @param $start
      * @param $end
@@ -394,7 +424,7 @@ class Misc
 
         if ($internal === null) {
             $internal = array(
-                'wpacu_manager', 'wpacu_plugins_updated', 'wpacu_switched_to', 'lite_enabled', 'pro_enabled',
+                'wpacu_manager', 'wpacu_plugins_updated', 'wpacu_compare_save', 'wpacu_switched_to', 'lite_enabled', 'pro_enabled',
                 'wpacu_updated', 'wpacu_time', 'wpacu_no_cache', 'wpacu_debug', 'wpacu_load', 'wpacu_unload',
                 'wpacu_skip_test_mode', 'wpacu_ignore_nocache', 'wpacu_no_frontend_show'
             );

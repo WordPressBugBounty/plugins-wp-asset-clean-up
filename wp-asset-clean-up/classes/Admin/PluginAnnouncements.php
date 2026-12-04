@@ -235,13 +235,19 @@ class PluginAnnouncements
     /**
      * @param array  $ann Sanitized announcement data.
      * @param string $previewLabel Optional local preview label.
+     * @param string $editionSlug Edition whose campaign is being displayed.
      *
      * @return void
      */
-    private function renderCampaignContent($ann, $previewLabel = '')
+    private function renderCampaignContent($ann, $previewLabel = '', $editionSlug = WPACU_PLUGIN_SLUG)
     {
-        $themes = $this->campaignThemes();
-        $prefix = esc_attr($this->getAnnPrefix());
+        $themes        = $this->campaignThemes();
+        $campaignLabel = strtoupper($themes[$ann['theme']]);
+        $prefix        = esc_attr($this->getAnnPrefix());
+
+        if ($editionSlug === 'wp-asset-clean-up' && $ann['theme'] === 'new-year' && $ann['id'] === '44') {
+            $campaignLabel = '✨ HAPPY NEW YEAR 2027!';
+        }
         ?>
         <?php foreach ($ann['type'] === 'important' ? array() : array('left', 'right') as $side) { ?>
             <span class="<?php echo $prefix; ?>-campaign-decoration <?php echo $prefix; ?>-campaign-decoration-<?php echo esc_attr($side); ?>" aria-hidden="true">
@@ -262,7 +268,7 @@ class PluginAnnouncements
         <?php } ?>
         <div class="<?php echo $prefix; ?>-campaign-layout">
             <div class="<?php echo $prefix; ?>-campaign-content">
-                <span class="<?php echo $prefix; ?>-campaign-label"><?php echo esc_html(strtoupper($themes[$ann['theme']])); ?><?php if ($ann['theme'] === 'anniversary') { ?> · AUGUST 4<?php } ?><?php if ($previewLabel !== '') { ?> <span>· <?php echo esc_html($previewLabel); ?></span><?php } ?></span>
+                <span class="<?php echo $prefix; ?>-campaign-label"><?php echo esc_html($campaignLabel); ?><?php if ($ann['theme'] === 'anniversary') { ?> · AUGUST 4<?php } ?><?php if ($previewLabel !== '') { ?> <span>· <?php echo esc_html($previewLabel); ?></span><?php } ?></span>
                 <?php if ($ann['title'] !== '') { ?>
                     <p class="<?php echo $prefix; ?>-ann-title"><strong><?php echo wp_kses($ann['title'], $this->allowedTitleHtmlTags); ?></strong></p>
                 <?php } ?>
@@ -861,14 +867,30 @@ class PluginAnnouncements
      */
     public function getBlackFridayUpgradeDiscount()
     {
-        if ( ! self::isShowAnnouncementsEnabled() || ! Menu::userCanAccessPlugin() ) {
-            return 0;
+        return $this->getUpgradeOfferDiscount(null, 'black-friday');
+    }
+
+    /**
+     * @param array|null $bundledRecords Local campaigns, or null to use the cached feed.
+     * @param string $theme Optional theme restriction for the legacy Black Friday getter.
+     *
+     * @return int First eligible offer's percentage in source order, or zero.
+     */
+    public function getUpgradeOfferDiscount($bundledRecords = null, $theme = '')
+    {
+        if ($bundledRecords === null) {
+            if ( ! self::isShowAnnouncementsEnabled() || ! Menu::userCanAccessPlugin() ) {
+                return 0;
+            }
+            $records = $this->readAnnouncementFeed(false);
+        } else {
+            $records = $this->sanitizeAnnouncements($bundledRecords);
         }
 
         $now = current_time('timestamp', true);
-        foreach ($this->readAnnouncementFeed(false) as $record) {
-            if ( ! isset($record['theme']) || $record['theme'] !== 'black-friday'
-                || $record['type'] === 'important'
+        foreach ($records as $record) {
+            if ( $record['type'] !== 'offer' || empty($record['discount_percentage'])
+                || ($theme !== '' && ( ! isset($record['theme']) || $record['theme'] !== $theme ))
                 || $record['start_time_unix'] > $now || $record['end_time_unix'] - $now < self::UPGRADE_LINK_MIN_TIME_REMAINING ) {
                 continue;
             }
@@ -877,17 +899,56 @@ class PluginAnnouncements
                 continue;
             }
 
-            if (isset($record['menu_discount_percent'])) {
-                return $record['menu_discount_percent'];
-            }
-
-            // Older published feeds carry the exact discount in the upgrade button.
-            if (isset($record['link_label']) && preg_match('/^Upgrade\s+(?:&|and)\s+Save\s+([1-9][0-9]?|100)%$/i', $record['link_label'], $match)) {
-                return (int)$match[1];
-            }
+            return $record['discount_percentage'];
         }
 
         return 0;
+    }
+
+    /**
+     * Resolve a fixed whole-number discount for an offer in either campaign source.
+     *
+     * @param array $record
+     *
+     * @return int
+     */
+    private function getOfferPercentage($record)
+    {
+        foreach (array('discount_percentage', 'menu_discount_percent') as $key) {
+            if (isset($record[$key]) && is_int($record[$key]) && $record[$key] >= 1 && $record[$key] <= 100) {
+                return $record[$key];
+            }
+        }
+
+        $discount = 0;
+        foreach (array('link_label', 'title') as $key) {
+            if ( ! isset($record[$key]) || ! is_string($record[$key]) ) {
+                continue;
+            }
+            $text = html_entity_decode(wp_strip_all_tags($this->limitAnnouncementString($record[$key], 500)), ENT_QUOTES, 'UTF-8');
+            if ( ! preg_match_all('/\d+(?:[.,]\d+)?\s*%/u', $text, $matches) ) {
+                continue;
+            }
+            if (preg_match('/\b(?:up\s+to|at\s+least|as\s+much\s+as|from)\s+\d|%\s*(?:\+|or\s+(?:more|less))|\d\s*(?:[-–—]|to)\s*\d+(?:[.,]\d+)?\s*%/iu', $text)) {
+                return 0;
+            }
+            // A performance claim such as “50% faster” is not a price discount.
+            if ( ! preg_match('/\bsave\s+\d|%\s*(?:off|discount|savings|deal)\b|\b(?:discount|sale|offer|upgrade)\b.*\d\s*%[.!]?\s*$|^\s*\d+\s*%\s*$/iu', $text) ) {
+                continue;
+            }
+            foreach ($matches[0] as $percentage) {
+                if ( ! preg_match('/^([1-9]\d?|100)\s*%$/u', $percentage, $match) ) {
+                    return 0;
+                }
+                $value = (int)$match[1];
+                if ($discount && $discount !== $value) {
+                    return 0;
+                }
+                $discount = $value;
+            }
+        }
+
+        return $discount;
     }
 
     /**
@@ -1045,6 +1106,12 @@ class PluginAnnouncements
             if (isset($ann['menu_discount_percent']) && is_int($ann['menu_discount_percent'])
                 && $ann['menu_discount_percent'] >= 1 && $ann['menu_discount_percent'] <= 100) {
                 $sanitized['menu_discount_percent'] = $ann['menu_discount_percent'];
+            }
+            if ($type === 'offer') {
+                $discount = $this->getOfferPercentage($ann);
+                if ($discount > 0) {
+                    $sanitized['discount_percentage'] = $discount;
+                }
             }
 
             if (isset($ann['theme']) && is_string($ann['theme']) && array_key_exists($ann['theme'], $this->campaignThemes())) {

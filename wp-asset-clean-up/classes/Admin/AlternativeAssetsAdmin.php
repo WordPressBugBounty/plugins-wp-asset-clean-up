@@ -19,6 +19,12 @@ use WpAssetCleanUp\OptimiseAssets\OptimizeCommon;
 class AlternativeAssetsAdmin
 {
     const MANAGE_NONCE_ACTION = 'wpacu_alternative_assets_manage';
+
+    /**
+     * POST field used when saving or deleting an alternative asset.
+     */
+    const MANAGE_NONCE_FIELD = 'wpacu_alternative_assets_manage_nonce';
+
     const TOGGLE_NONCE_ACTION = 'wpacu_alternative_assets_toggle';
     const GLOBAL_STATUS_NONCE_ACTION = 'wpacu_alternative_assets_global_status';
     const FETCH_NONCE_ACTION  = 'wpacu_alternative_assets_fetch';
@@ -175,7 +181,7 @@ class AlternativeAssetsAdmin
             return;
         }
 
-        check_admin_referer(self::MANAGE_NONCE_ACTION);
+        check_admin_referer(self::MANAGE_NONCE_ACTION, Misc::getPostNonceFieldName(self::MANAGE_NONCE_FIELD));
 
         if ($action === 'delete') {
             $ruleId    = absint(Misc::getVar('post', 'rule_id', 0));

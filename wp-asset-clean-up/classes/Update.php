@@ -243,10 +243,6 @@ HTML;
     		return;
 	    }
 
-	    $parseUrl = parse_url($_SERVER['REQUEST_URI']);
-
-	    $location = $parseUrl['path'];
-
 	    $paramsToAdd = array(
 		    'wpacu_time'    => time(),
 		    'nocache'       => 'true',
@@ -254,28 +250,13 @@ HTML;
             'wpacu_ignore_no_load_option' => 1
 	    );
 
-	    $extraParamsSign = '?';
-
-	    if (isset($parseUrl['query']) && $parseUrl['query']) {
-		    parse_str($parseUrl['query'], $existingQueryParams);
-
-		    foreach (array_keys($paramsToAdd) as $paramKey) {
-			    if ( isset( $existingQueryParams[$paramKey] ) ) {
-				    unset( $existingQueryParams[$paramKey] );
-			    }
-		    }
-
-		    if (! empty($existingQueryParams)) {
-			    $location .= '?'.http_build_query($existingQueryParams);
-			    $extraParamsSign = '&';
-		    }
-	    }
-
-	    $location .= $extraParamsSign . http_build_query($paramsToAdd) . '#wpacu_wrap_assets';
+        // Preserve repeated visitor parameters and their encoding on filtered pages.
+        $location = Misc::removeManagerQueryArgs(wp_unslash($_SERVER['REQUEST_URI']), array_keys($paramsToAdd));
+        $location .= (strpos($location, '?') === false ? '?' : '&') . http_build_query($paramsToAdd) . '#wpacu_wrap_assets';
 
 	    set_transient(WPACU_PLUGIN_ID . '_frontend_assets_manager_just_updated', 1, 30);
 
-	    wp_safe_redirect($location);
+	    wp_safe_redirect(apply_filters('wpacu_internal_frontend_success_url', $location));
 	    exit();
     }
 
@@ -951,7 +932,21 @@ SQL;
 		}
 
 		$pageOptions = Misc::getVar( 'post', WPACU_PLUGIN_ID . '_page_options', array() );
+        // The other manager can change the shared switch while this form is open.
+        if (isset($_POST['wpacu_page_bypass_initial']) && is_array($pageOptions)
+            && $_POST['wpacu_page_bypass_initial'] === (empty($pageOptions['no_wpacu_load']) ? '0' : '1')) {
+            $savedOptions = MetaBoxes::getSavedPageOptions($postId, $type);
+            if (empty($savedOptions['no_wpacu_load'])) {
+                unset($pageOptions['no_wpacu_load']);
+            } else {
+                $pageOptions['no_wpacu_load'] = $savedOptions['no_wpacu_load'];
+            }
+        }
+		self::storePageOptions($postId, $type, $pageOptions);
+	}
 
+	public static function storePageOptions($postId, $type, $pageOptions)
+	{
 	    if ($type === 'post' || $postId > 0) {
 		    /*
 			 * For posts, pages, custom post types

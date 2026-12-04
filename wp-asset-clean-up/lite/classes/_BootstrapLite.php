@@ -101,6 +101,10 @@ class _BootstrapLite
         }
 
         if ($class === 'AdminBarLite') {
+            add_filter('wpacu_internal_open_assets_on_request', static function ($open) {
+                return $open || (isset($_GET['wpacu_manager']) && $_GET['wpacu_manager'] === 'assets');
+            });
+            add_action('wpacu_internal_admin_bar_after_overview', array(AdminBarLite::class, 'addOptimizePage'), 20);
             add_filter('wpacu_internal_admin_bar_unloaded_assets_lists', array(AdminBarLite::class, 'filterUnloadedAssetsLists'));
             add_action('wpacu_internal_admin_bar_after_overview',        array(AdminBarLite::class, 'addSupportForumLink'));
         }

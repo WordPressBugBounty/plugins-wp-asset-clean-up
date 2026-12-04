@@ -163,6 +163,12 @@ class MainAdmin
         self::$topAdminNoticeDisplayed = true;
     }
 
+    public static function getNoticeActionUrl($path)
+    {
+        $url = admin_url($path);
+        return $url;
+    }
+
     /**
      * @param $postType
      *

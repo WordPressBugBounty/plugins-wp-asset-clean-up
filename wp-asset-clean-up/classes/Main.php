@@ -262,7 +262,8 @@ SQL;
      */
     public static function showAssetsManagerInFrontend($respectWorkspace = true)
     {
-        if (empty(self::instance()->settings['frontend_show']) || !self::canShowFrontendManager()
+        $automatic = ! empty(self::instance()->settings['frontend_show']);
+        if ((! $automatic && ! apply_filters('wpacu_internal_open_assets_on_request', false)) || !self::canShowFrontendManager()
             || !AssetsManager::currentUserCanViewAssetsList()) {
             return false;
         }

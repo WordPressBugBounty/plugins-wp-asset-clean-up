@@ -44,9 +44,6 @@ class PluginReview
 
         // Notice styling
         add_action('admin_head', array($this, 'noticeStyles'));
-
-        // Code related to the AJAX calls and closing the notice
-        add_action('admin_footer', array($this, 'noticeScripts'));
 	}
 
 	/**
@@ -59,13 +56,10 @@ class PluginReview
 		    return;
 		}
 
-        // Show notice and delete the current status (if any)
-        delete_option(WPACU_PLUGIN_ID .'_review_notice_status');
-
         $goBackToCurrentUrl = '&_wp_http_referer=' . urlencode( wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
         $closeNoticeUrl = esc_url(wp_nonce_url(
-            admin_url('admin-post.php?action='.WPACU_PLUGIN_ID.'_close_review_notice&wpacu_close_reason=_wpacu_close_reason_' . $goBackToCurrentUrl),
+            MainAdmin::getNoticeActionUrl('admin-post.php?action='.WPACU_PLUGIN_ID.'_close_review_notice&wpacu_close_reason=_wpacu_close_reason_' . $goBackToCurrentUrl),
             self::$nonceAction,
             'wpacu_nonce'
         ));
@@ -95,8 +89,10 @@ class PluginReview
                    class="wpacu-close-review-notice"
                    rel="noopener noreferrer"><?php esc_html_e('Don\'t show this again', 'wp-asset-clean-up'); ?></a>
             </p>
+            <p class="wpacu-review-status" role="alert" hidden></p>
         </div>
         <?php
+        $this->noticeScripts();
         MainAdmin::instance()->setTopAdminNoticeDisplayed();
 	}
 
@@ -129,33 +125,45 @@ class PluginReview
         $wpacuCloseReviewNonce = wp_create_nonce(self::$nonceAction);
         ?>
         <script type="text/javascript">
-            jQuery(document).ready(function($) {
-                $(document).on('click', '.wpacu-review-plugin-notice .notice-dismiss', function(event) {
-                    $('[data-wpacu-close-action="maybe_later"]').trigger('click');
-                });
+            document.addEventListener('click', function(event) {
+                var control = event.target.closest('.wpacu-close-review-notice, .notice-dismiss');
+                var notice = control && control.closest('.wpacu-review-plugin-notice');
+                if (!notice) { return; }
 
-                $('.wpacu-close-review-notice').on('click', function(e) {
-                    $('.wpacu-review-plugin-notice').fadeOut('fast');
+                var isRatingLink = control.classList.contains('wpacu-primary-action');
+                if (!isRatingLink || notice.getAttribute('aria-busy') === 'true') {
+                    event.preventDefault();
+                }
+                if (control.classList.contains('notice-dismiss')) {
+                    event.stopPropagation();
+                }
+                if (notice.getAttribute('aria-busy') === 'true') { return; }
 
-                    // If the primary action was taken, also perform the AJAX call to close the notice
-                    if (! $(this).hasClass('wpacu-primary-action')) {
-                        e.preventDefault();
+                var reason = control.getAttribute('data-wpacu-close-action') || 'maybe_later';
+                var status = notice.querySelector('.wpacu-review-status');
+                var request = new XMLHttpRequest();
+                notice.setAttribute('aria-busy', 'true');
+                status.hidden = true;
+
+                function showError() {
+                    notice.removeAttribute('aria-busy');
+                    status.hidden = false;
+                    status.textContent = <?php echo wp_json_encode(__('Could not dismiss the review notice. Please try again.', 'wp-asset-clean-up')); ?>;
+                }
+
+                request.open('POST', <?php echo wp_json_encode(MainAdmin::getNoticeActionUrl('admin-ajax.php')); ?>);
+                request.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+                request.timeout = 15000;
+                request.onerror = request.ontimeout = showError;
+                request.onload = function() {
+                    if (request.status === 200 && request.responseText.trim() === 'success') {
+                        notice.remove();
+                    } else {
+                        showError();
                     }
-
-                    var wpacuXhr = new XMLHttpRequest(),
-                        wpacuCloseAction = $(this).attr('data-wpacu-close-action');
-
-                    wpacuXhr.open('POST', '<?php echo esc_url(admin_url('admin-ajax.php')); ?>');
-                    wpacuXhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-                    wpacuXhr.onload = function () {
-                        if (wpacuXhr.status === 200) {
-                            } else if (wpacuXhr.status !== 200) {
-                            }
-                    };
-
-                    wpacuXhr.send(encodeURI('action=<?php echo WPACU_PLUGIN_ID . '_close_review_notice'; ?>&wpacu_close_reason=' + wpacuCloseAction + '&wpacu_nonce=<?php echo $wpacuCloseReviewNonce; ?>'));
-                });
-            });
+                };
+                request.send('action=<?php echo WPACU_PLUGIN_ID; ?>_close_review_notice&wpacu_nonce=<?php echo esc_js($wpacuCloseReviewNonce); ?>&wpacu_close_reason=' + encodeURIComponent(reason));
+            }, true);
         </script>
         <?php
     }
@@ -311,28 +319,21 @@ class PluginReview
             return;
         }
 
-	    $performUpdate = false;
-
-        if ($reason === 'never_show_it') {
-            Misc::addUpdateOption(WPACU_PLUGIN_ID . '_review_notice_status', array('status' => 'never_show_it'));
-	        $performUpdate = true;
-        } elseif ($reason === 'maybe_later') {
-            // Set the current timestamp and show it later (e.g. in 2 weeks from now)
-	        Misc::addUpdateOption(WPACU_PLUGIN_ID . '_review_notice_status', array('status' => 'maybe_later', 'updated_at' => time()));
-	        $performUpdate = true;
+        $status = array('status' => $reason);
+        if ($reason === 'maybe_later') {
+            $status['updated_at'] = time();
+        }
+        $optionName = WPACU_PLUGIN_ID . '_review_notice_status';
+        Misc::addUpdateOption($optionName, $status);
+        if (get_option($optionName) !== $status) {
+            wp_die(esc_html__('Could not dismiss the review notice. Please try again.', 'wp-asset-clean-up'), '', array('response' => 500));
         }
 
-        // AJAX call return
-        if ($performUpdate && $doRedirect === false) {
-            echo 'success';
-            exit();
+        if ( ! $doRedirect ) {
+            exit('success');
         }
 
-        // The AJAX call should be successful
-        // This redirect is made as a fallback in case the page is reloaded
-	    if ( $doRedirect && wp_get_referer() ) {
-		    wp_safe_redirect( wp_get_referer() );
-		    exit();
-	    }
+        wp_safe_redirect(wp_get_referer() ? wp_get_referer() : admin_url());
+        exit();
     }
 }

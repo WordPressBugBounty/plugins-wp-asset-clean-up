@@ -3,7 +3,7 @@ Contributors: gabelivan
 Tags: unused css, critical css, page speed, minify css, minify javascript
 Requires at least: 4.7
 Tested up to: 7.1
-Stable tag: 1.4.0.9
+Stable tag: 1.4.1.0
 Requires PHP: 5.6
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -194,6 +194,19 @@ Yes. Each site can be configured independently.
 CSP integration note: The isolated front-end manager uses `wp_script_attributes` for external script nonces and `wp_inline_script_attributes` for inline script nonces. If an external script still has no nonce, it can call `script_loader_tag` as a fallback with the actual handle and URL. Only the nonce is retained; defer, async, delay, preload and other tag transformations are discarded to preserve the manager's dependency order. Inline scripts still need nonces supplied through `wp_inline_script_attributes`.
 
 == Changelog ==
+
+= 1.4.1.0 =
+* **New:** Choose "Optimize page" from the Asset CleanUp admin bar menu to open the CSS/JS manager on the current page, even when "Open the manager automatically on the front-end" is turned off. If a form on that page was being edited, the manager opens in a new tab.
+* **Improvement:** Import/Export and "Reset" in Tools now include the Plugins Manager page exceptions (pages where all plugins stay loaded), so Pro rules are preserved when moving between Lite and Pro.
+* **Improvement:** Import, reset and the uninstall cleanup serialize their changes to the shared configuration with a site-level database lock and verify the saved data. Tools shows a notice when the lock cannot be obtained.
+* **Improvement:** "Settings" → "Announcements" explains what is skipped when announcements are turned off. Upgrade links can show the discount of any current offer.
+* **Improvement:** In the CSS/JS Manager, tooltips for Pro-only controls (script loading attributes, asset position) now adjust to the available space so they stay readable near the bottom or sides of the screen.
+* **Compatibility:** "Clear Cache", usage tracking consent and Alternative Assets forms now use plugin-specific verification fields, fixing a form verification conflict with Rank Math Instant Indexing. Forms opened before the update still submit.
+* **Fix:** Saving front-end CSS/JS changes now preserves repeated query parameters and their original encoding, so filtered pages reopen with the same selections.
+* **Fix:** Clearing the Asset CleanUp cache also invalidates cached CSS and JavaScript optimization data when the site uses a persistent object cache such as Redis. Previously, those entries never expired.
+* **Fix:** Dismissing the review notice now confirms that the choice was saved and shows an error if it was not, instead of showing the notice again later.
+* **Fix:** "Remove all data for uninstall" also removes temporary scan records and the database lock settings.
+
 = 1.4.0.9 =
 * **Improvement:** Choose all updates and offers, security & release updates only, or turn announcements off.
 * **Improvement:** Choose where announcements appear: Dashboard Home, Installed Plugins, or Asset CleanUp pages.

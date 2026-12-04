@@ -86,6 +86,10 @@ class OwnAssets
         );
 
         self::$ownAssets['scripts'] = array(
+            'frontend_navigation' => array(
+                'handle'   => 'wpacu-frontend-navigation',
+                'rel_path' => '/assets/frontend-navigation.min.js'
+            ),
             'frontend_manager' => array(
                 'handle'   => WPACU_PLUGIN_ID . '-frontend-manager',
                 'rel_path' => '/assets/frontend-manager.min.js'
@@ -143,6 +147,7 @@ class OwnAssets
 		    self::$ownAssets['scripts']['script_core']['rel_path'] = '/assets/script.js';
             self::$ownAssets['scripts']['local_fonts_preload_scanner']['rel_path'] = '/assets/local-fonts-preload-scanner.js';
             self::$ownAssets['scripts']['google_fonts_local']['rel_path'] = '/assets/google-fonts-local.js';
+            self::$ownAssets['scripts']['frontend_navigation']['rel_path'] = '/assets/frontend-navigation.js';
 
             self::$ownAssets['scripts']['script_cache_manager']['rel_path'] = '/assets/script-cache-manager.js';
 

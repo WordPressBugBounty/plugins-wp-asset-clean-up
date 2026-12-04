@@ -53,7 +53,7 @@ class ProPreview
             $discount = UpgradeNotices::getUpgradeDiscount();
             if ($discount > 0) {
                 /* translators: %d is the current discount percentage. */
-                $buttonHint = sprintf(__('Save %d%% during Black Friday', 'wp-asset-clean-up'), $discount);
+                $buttonHint = sprintf(__('Save %d%% on your upgrade', 'wp-asset-clean-up'), $discount);
             }
         } else {
             $buttonTitle = apply_filters('wpacu_internal_upgrade_label', $buttonTitle);

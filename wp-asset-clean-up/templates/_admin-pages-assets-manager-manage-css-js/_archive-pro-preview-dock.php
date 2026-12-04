@@ -28,7 +28,7 @@ if ($wpacuDiscount > 0) {
                 <?php echo esc_html($wpacuDockLabel); ?>
             </a>
             <?php if ($wpacuDiscount > 0) { ?>
-                <small><?php esc_html_e('Black Friday Offer', 'wp-asset-clean-up'); ?></small>
+                <small><?php esc_html_e('Upgrade offer', 'wp-asset-clean-up'); ?></small>
             <?php } ?>
         </p>
     </div>

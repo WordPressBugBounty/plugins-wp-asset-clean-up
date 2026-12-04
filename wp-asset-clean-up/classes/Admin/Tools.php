@@ -126,6 +126,20 @@ class Tools
 		}
 
 		if (isset($_GET['page']) && $_GET['page'] === WPACU_PLUGIN_ID. '_tools') {
+            $lockError = Misc::getVar('get', 'wpacu_lock_error');
+            if (in_array($lockError, array('retry', 'manager', 'license'), true)
+                && in_array($this->wpacuFor, array('reset', 'import_export'), true) && Menu::userCanAccessPlugin()) {
+                add_action('wpacu_admin_notices', static function () use ($lockError) {
+                    echo '<div class="notice notice-error">';
+                    if ($lockError === 'retry') {
+                        echo '<p>' . esc_html__('The database lock could not be obtained. Wait for other saves to finish, then retry. If this keeps happening, contact your hosting provider or Asset CleanUp support.', 'wp-asset-clean-up') . '</p>';
+                    } else {
+                        echo SiteOptionLock::migrationNoticeHtml($lockError);
+                    }
+                    echo '</div>';
+                });
+            }
+
 			// "Import" Failed
 			if (Misc::getVar('get', 'wpacu_import_error')) {
 				$importErrorMessage = get_transient(WPACU_PLUGIN_ID . '_import_error');
@@ -177,6 +191,26 @@ class Tools
         add_action('wpacu_admin_notices', array($this, 'resetDone'));
 	}
 
+    /**
+     * Return a Tools form to its tab before any protected changes are made.
+     *
+     * @param string $section
+     * @param string $domain
+     */
+    public static function redirectAfterLockFailure($section, $domain)
+    {
+        if (defined('DOING_AJAX') && DOING_AJAX) {
+            return;
+        }
+
+        wp_safe_redirect(add_query_arg(array(
+            'page'             => WPACU_PLUGIN_ID . '_tools',
+            'wpacu_for'        => $section,
+            'wpacu_lock_error' => SiteOptionLock::needsBackendReset() ? $domain : 'retry'
+        ), admin_url('admin.php')), 303);
+        exit;
+    }
+
 	/**
 	 *
 	 */
@@ -196,7 +230,7 @@ class Tools
 
 		if ($this->data['for'] === 'reset' && ! Misc::getVar('get', 'wpacu_uninstall_cleanup_done')) {
 			$pluginsManagerRules = PluginsManagerAdmin::getPluginRulesFiltered(false, true);
-			$this->data['has_plugins_manager_front_rules'] = ! empty($pluginsManagerRules['plugins']);
+			$this->data['has_plugins_manager_front_rules'] = ! empty($pluginsManagerRules['plugins']) || ImportExport::getPluginsManagerRulesArray('plugins_keep_loaded_pages');
 			$this->data['has_plugins_manager_dash_rules']  = ! empty($pluginsManagerRules['plugins_dash']);
             if (ProDataCleanup::canAccess()) {
                 $this->data['pro_cleanup_preview'] = ProDataCleanup::preview();
@@ -881,23 +915,47 @@ class Tools
         }
 
 		if (in_array($wpacuResetValue, array('reset_plugins_manager_front', 'reset_plugins_manager_dash'), true)) {
-			$locationKey = $wpacuResetValue === 'reset_plugins_manager_front' ? 'plugins' : 'plugins_dash';
-			$globalData = wpacuGetGlobalData();
+            $rulesLock   = PluginsManagerStorage::lock(false, 'reset');
+            $locationKey = $wpacuResetValue === 'reset_plugins_manager_front' ? 'plugins' : 'plugins_dash';
+            $globalData  = PluginsManagerStorage::read();
 			$storedRules = isset($globalData[$locationKey]) && is_array($globalData[$locationKey])
 				? $globalData[$locationKey]
 				: array();
 
 			unset($globalData[$locationKey]);
-			Misc::addUpdateOption($wpacuPluginId . '_global_data', wp_json_encode($globalData));
+            if ($locationKey === 'plugins') {
+                $pages = isset($globalData['plugins_keep_loaded_pages']) ? $globalData['plugins_keep_loaded_pages'] : array();
+                $this->resetResult['deleted_plugin_loading_exceptions'] = (empty($pages['homepage']) ? 0 : 1)
+                    + (isset($pages['posts']) && is_array($pages['posts']) ? count($pages['posts']) : 0);
+                unset($globalData['plugins_keep_loaded_pages'], $globalData['plugins_request_context_map']);
+            }
+            PluginsManagerStorage::write($globalData, $rulesLock);
+            unset($rulesLock);
 			$this->resetResult['deleted_plugin_rules'] = count($storedRules);
-
-			$updatedGlobalData = wpacuGetGlobalData();
-			if ( ! empty($updatedGlobalData[$locationKey])) {
-				$this->resetResult['errors'][] = __('Some Plugins Manager rules could not be removed.', 'wp-asset-clean-up');
-			}
 		}
 
 		if (in_array($wpacuResetValue, array('reset_everything', 'reset_everything_except_settings', 'remove_all_data_for_uninstall'), true)) {
+            $removeLicenseData = $wpacuResetValue === 'remove_all_data_for_uninstall'
+                || ($wpacuResetValue === 'reset_everything' && Misc::getVar('post', 'wpacu-remove-license-data') !== '');
+            if ($removeLicenseData) {
+                if ($wpacuResetValue === 'remove_all_data_for_uninstall') {
+                    // Both editions can contain Pro license data. The bulk deletion also removes
+                    // its generation, invalidating outstanding forms and remote responses.
+                    $managerRemovalGuard = PluginsManagerStorage::lock(true, 'reset');
+                    $licenseRemovalGuard = SiteOptionLock::acquire(SiteOptionLock::licenseName(), 5, true, true);
+                    PluginsManagerStorage::verifyLock($managerRemovalGuard);
+                } else {
+                    $licenseRemovalGuard = apply_filters('wpacu_internal_license_removal_guard', null);
+                }
+                if ($licenseRemovalGuard === false) {
+                    self::redirectAfterLockFailure('reset', 'license');
+                    if (SiteOptionLock::needsBackendReset()) {
+                        SiteOptionLock::stopForBackendReset();
+                    }
+                    wp_die(esc_html__('The license is being updated. Retry the reset after the update finishes.', 'wp-asset-clean-up'), '', array('response' => 409));
+                }
+            }
+
 			$preserveNetworkSharedUserMeta = self::isPluginActiveElsewhereInNetwork();
 			$metaTables = array(
 				'postmeta' => $wpdb->postmeta,
@@ -938,13 +996,14 @@ class Tools
                 }
 			}
 
-			$removeLicenseData = $wpacuResetValue === 'remove_all_data_for_uninstall'
-				|| ($wpacuResetValue === 'reset_everything' && Misc::getVar('post', 'wpacu-remove-license-data') !== '');
 			$optionNamePattern = $wpdb->esc_like($wpacuPluginId . '_') . '%';
 			$sqlQueryGetOptions = $wpdb->prepare(
 				"SELECT option_name FROM `{$wpdb->options}` WHERE option_name LIKE %s",
 				$optionNamePattern
 			);
+            if ($removeLicenseData) {
+                $sqlQueryGetOptions .= $wpdb->prepare(' OR option_name = %s', ProDataCleanup::LICENSE_GENERATION_OPTION);
+            }
 			$wpacuOptionNames = $wpdb->get_col($sqlQueryGetOptions);
 
             $preservedOptions = array();
@@ -991,13 +1050,15 @@ class Tools
 				$wpdb->esc_like('_transient_wpacu_') . '%',
 				$wpdb->esc_like('_transient_timeout_wpacu_') . '%',
 			);
+            if ($wpacuResetValue === 'remove_all_data_for_uninstall') {
+                $directFetchPrefix   = '_' . $wpacuPluginId . '_direct_fetch_';
+                $transientPatterns[] = $wpdb->esc_like('_transient_' . $directFetchPrefix) . '%';
+                $transientPatterns[] = $wpdb->esc_like('_transient_timeout_' . $directFetchPrefix) . '%';
+            }
 
 			$sqlQueryGetTransients = $wpdb->prepare(
-				"SELECT option_name FROM `{$wpdb->options}` WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s",
-				$transientPatterns[0],
-				$transientPatterns[1],
-				$transientPatterns[2],
-				$transientPatterns[3]
+				"SELECT option_name FROM `{$wpdb->options}` WHERE " . implode(' OR ', array_fill(0, count($transientPatterns), 'option_name LIKE %s')),
+				$transientPatterns
 			);
 
 			$wpacuTransientNames = $wpdb->get_col($sqlQueryGetTransients);
@@ -1007,10 +1068,21 @@ class Tools
 			}, $wpacuTransientNames));
 
 			foreach ($wpacuTransientNames as $wpacuTransientName) {
-				delete_transient($wpacuTransientName);
+				$deleted = delete_transient($wpacuTransientName);
+                if ($wpacuResetValue === 'remove_all_data_for_uninstall') {
+                    if (wp_using_ext_object_cache()) {
+                        delete_option('_transient_' . $wpacuTransientName);
+                    }
+                    if ( ! $deleted || wp_using_ext_object_cache() ) {
+                        delete_option('_transient_timeout_' . $wpacuTransientName);
+                    }
+                }
 				wp_cache_delete($wpacuTransientName, 'transient');
 				$this->resetResult['deleted_transients']++;
 			}
+            if ($wpacuResetValue !== 'remove_all_data_for_uninstall') {
+                unset($licenseRemovalGuard);
+            }
 
 			// Remove all cached CSS/JS files?
 			if ($wpacuResetValue === 'remove_all_data_for_uninstall') {
@@ -1078,6 +1150,15 @@ class Tools
 			if (is_array($cleanupErrors)) {
 				$this->resetResult['errors'] = array_merge($this->resetResult['errors'], $cleanupErrors);
 			}
+            if (empty($this->resetResult['errors'])) {
+                $removed = SiteOptionLock::retireForUninstall($managerRemovalGuard, $licenseRemovalGuard);
+                if ($removed === false) {
+                    $this->resetResult['errors'][] = __('The database lock settings could not be removed. Retry the uninstall cleanup.', 'wp-asset-clean-up');
+                } else {
+                    $this->resetResult['deleted_options'] += $removed;
+                }
+            }
+            unset($licenseRemovalGuard, $managerRemovalGuard);
 		}
 
 		$this->resetResult['errors'] = array_values(array_unique($this->resetResult['errors']));
@@ -1264,37 +1345,36 @@ class Tools
 		return false;
 	}
 
-	/**
-	 * Remove Asset CleanUp (Pro)'s Cache Transients
-	 */
-	public function clearAllCacheTransients()
+    /**
+     * Clear optimized asset metadata for the current site.
+     *
+     * @return int Number of individually enumerated database transients.
+     */
+    public function clearAllCacheTransients()
     {
         global $wpdb;
 
-	    // Remove Asset CleanUp (Pro)'s cache transients
-	    $transientLikes = array(
-		    'wpacu_css_',
-		    'wpacu_js_'
-	    );
+        OptimizeCommon::clearExternalMinifyCache();
 
-	    $sqlQuery = $wpdb->prepare(
-	        "SELECT option_name FROM `{$wpdb->options}` WHERE option_name LIKE %s OR option_name LIKE %s",
-	        $wpdb->esc_like('_transient_' . $transientLikes[0]) . '%',
-	        $wpdb->esc_like('_transient_' . $transientLikes[1]) . '%'
-	    );
+        $sqlQuery = $wpdb->prepare(
+            "SELECT option_name FROM `{$wpdb->options}` WHERE option_name LIKE %s OR option_name LIKE %s",
+            $wpdb->esc_like('_transient_wpacu_css_') . '%',
+            $wpdb->esc_like('_transient_wpacu_js_') . '%'
+        );
+        $transientsToClear = array_unique($wpdb->get_col($sqlQuery));
 
-	    $transientsToClear = $wpdb->get_col($sqlQuery);
+        foreach ($transientsToClear as $optionName) {
+            $name = substr($optionName, strlen('_transient_'));
+            delete_transient($name);
 
-	    $deletedCount = 0;
+            if (wp_using_ext_object_cache()) {
+                // WordPress only deleted the object-cache key. Remove rows left by the database backend.
+                delete_option($optionName);
+                delete_option('_transient_timeout_' . $name);
+            }
+        }
 
-	    foreach (array_unique($transientsToClear) as $transientToClear) {
-	        $transientNameToClear = str_replace('_transient_', '', $transientToClear);
-		    delete_transient($transientNameToClear);
-		    wp_cache_delete($transientNameToClear, 'transient');
-		    $deletedCount++;
-	    }
-
-	    return $deletedCount;
+        return count($transientsToClear);
     }
 
 	/**
@@ -1350,6 +1430,7 @@ class Tools
             'updated_meta_keys' => __('Shared metadata updated: %d', 'wp-asset-clean-up'),
             'deleted_alternatives' => __('JavaScript alternatives removed: %d', 'wp-asset-clean-up'),
 			'deleted_plugin_rules' => __('Plugins Manager rule sets removed: %d', 'wp-asset-clean-up'),
+            'deleted_plugin_loading_exceptions' => __('Page and homepage plugin loading exceptions removed: %d', 'wp-asset-clean-up'),
 			'deleted_options'     => __('Options removed: %d', 'wp-asset-clean-up'),
 			'deleted_meta_keys'   => __('Metadata keys removed: %d', 'wp-asset-clean-up'),
 			'deleted_transients'  => __('Transients cleared: %d', 'wp-asset-clean-up'),

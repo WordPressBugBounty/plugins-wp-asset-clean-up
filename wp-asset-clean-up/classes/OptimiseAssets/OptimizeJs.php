@@ -335,8 +335,8 @@ class OptimizeJs
 			$skipCache = true;
 		}
 
-		if ( ! $skipCache ) {
-			$savedValuesArray = OptimizeCommon::getTransient($transientName);
+        $savedValuesArray = OptimizeCommon::getTransient($transientName, $skipCache);
+        if ( ! $skipCache ) {
 
 			if (isset($savedValuesArray[0]) && $savedValuesArray[0] === 'no_alter') {
                 if (isset($_GET['wpacu_debug'])) {

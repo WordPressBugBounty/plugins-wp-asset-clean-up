@@ -98,7 +98,7 @@ $isSettingsCurrentPage = ($wpacuCurrentPage !== WPACU_PLUGIN_ID . '_settings');
         <form method="post" action="<?php echo esc_url(OptimizeCommon::generateClearCachingUrl()); ?>" style="display: inline;">
             <input type="hidden" name="action" value="assetcleanup_clear_assets_cache" />
             <input type="hidden" name="wpacu_dash_area" value="1" />
-            <?php wp_nonce_field('assetcleanup_clear_assets_cache'); ?>
+            <?php echo OptimizeCommon::getClearCacheNonceField('wpacu_header_clear_cache_nonce'); ?>
             <button type="submit" class="wpacu-clear-cache-link" style="padding: 0; border: 0; background: transparent; color: #004567; font: inherit; cursor: pointer;">
                 <span class="dashicons dashicons-update"></span> <?php _e('Clear CSS/JS Files Cache', 'wp-asset-clean-up'); ?>
             </button>

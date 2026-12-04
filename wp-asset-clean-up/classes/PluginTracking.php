@@ -13,6 +13,11 @@ use WpAssetCleanUp\Admin\SettingsAdmin;
  */
 class PluginTracking
 {
+    /**
+     * POST field used by both tracking consent choices.
+     */
+    const CONSENT_NONCE_FIELD = 'wpacu_tracking_consent_nonce';
+
 	/**
 	 * Whether the tracking notice was rendered during the current request.
 	 *
@@ -91,13 +96,13 @@ class PluginTracking
 			wp_die(esc_html__('You are not allowed to change this setting.', 'wp-asset-clean-up'), '', array('response' => 403));
 		}
 
-		check_admin_referer('wpacu_update_tracking_consent');
+        check_admin_referer('wpacu_update_tracking_consent', Misc::getPostNonceFieldName(self::CONSENT_NONCE_FIELD));
 
 		$trackingConsent = isset($_POST['wpacu_tracking_consent'])
 			? sanitize_key(wp_unslash($_POST['wpacu_tracking_consent']))
 			: '';
 
-		if ($trackingConsent === 'opt_in') {
+        if ($trackingConsent === 'opt_in') {
 			$this->checkForOptIn();
 		} elseif ($trackingConsent === 'opt_out') {
 			$this->checkForOptOut();
@@ -349,7 +354,7 @@ class PluginTracking
 	 */
 	public function showTrackingNotice()
 	{
-		if (apply_filters('wpacu_internal_hide_communication_notices', false)) {
+        if (apply_filters('wpacu_internal_hide_communication_notices', false)) {
 			return false;
 		}
 
@@ -412,7 +417,7 @@ class PluginTracking
 			wp_send_json_error(array('message' => __('The requested tracking preference is invalid.', 'wp-asset-clean-up')), 400);
 		}
 
-		// Allow to Disallow (depending on the action chosen)
+        // Allow to Disallow (depending on the action chosen)
 		$this->optInOut();
 
 		$trackingEnabled = (new SettingsAdmin())->getOption('allow_usage_tracking');
@@ -561,7 +566,7 @@ class PluginTracking
 					$trackingButtons.prop('disabled', true).attr('aria-disabled', 'true');
 					$trackingStatus.hide().text('');
 
-                    wpacuXhr.open('POST', '<?php echo esc_url(admin_url('admin-ajax.php')); ?>');
+                    wpacuXhr.open('POST', <?php echo wp_json_encode(MainAdmin::getNoticeActionUrl('admin-ajax.php')); ?>);
 					wpacuXhr.timeout = 15000;
                     wpacuXhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
                     wpacuXhr.onload = function () {
@@ -615,18 +620,18 @@ class PluginTracking
 			<div class="wpacu-action-links">
 				<ul>
 					<li class="wpacu-optin">
-                        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                        <form method="post" action="<?php echo esc_url(MainAdmin::getNoticeActionUrl('admin-post.php')); ?>">
                             <input type="hidden" name="action" value="<?php echo esc_attr(WPACU_PLUGIN_ID . '_update_tracking_consent'); ?>" />
                             <input type="hidden" name="wpacu_tracking_consent" value="opt_in" />
-                            <?php wp_nonce_field('wpacu_update_tracking_consent'); ?>
+                            <?php echo Misc::getNonceFieldWithoutId('wpacu_update_tracking_consent', self::CONSENT_NONCE_FIELD); ?>
                             <button type="submit" data-wpacu-close-action="opt_in" class="wpacu-close-tracking-notice button-primary"><img style="vertical-align: sub;" width="16" height="16" src="<?php echo WPACU_PLUGIN_URL; ?>/assets/icons/icon-check-white.svg" alt="" />&nbsp;<?php _e('Allow, I\'m happy to help', 'wp-asset-clean-up'); ?></button>
                         </form>
                     </li>
 					<li class="wpacu-optout">
-                        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                        <form method="post" action="<?php echo esc_url(MainAdmin::getNoticeActionUrl('admin-post.php')); ?>">
                             <input type="hidden" name="action" value="<?php echo esc_attr(WPACU_PLUGIN_ID . '_update_tracking_consent'); ?>" />
                             <input type="hidden" name="wpacu_tracking_consent" value="opt_out" />
-                            <?php wp_nonce_field('wpacu_update_tracking_consent'); ?>
+                            <?php echo Misc::getNonceFieldWithoutId('wpacu_update_tracking_consent', self::CONSENT_NONCE_FIELD); ?>
                             <button type="submit" data-wpacu-close-action="opt_out" class="wpacu-close-tracking-notice button-secondary"><img style="vertical-align: sub; margin-right: 2px;" width="16" height="16" src="<?php echo WPACU_PLUGIN_URL; ?>/assets/icons/icon-block.svg" alt="" />&nbsp;<?php _e('No, do not allow', 'wp-asset-clean-up'); ?></button>
                         </form>
                     </li>

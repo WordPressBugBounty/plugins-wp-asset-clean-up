@@ -73,6 +73,11 @@ class ImportExport
                 }
             }
 
+            if (array_key_exists('plugins_keep_loaded_pages', $valuesArray['global_data'])
+                && ! self::validKeepLoadedPages($valuesArray['global_data']['plugins_keep_loaded_pages'])) {
+                return __('The imported plugin loading exceptions are invalid.', 'wp-asset-clean-up');
+            }
+
             foreach (array('styles', 'scripts') as $assetType) {
                 if (empty($valuesArray['global_data'][$assetType])) {
                     continue;
@@ -170,22 +175,71 @@ class ImportExport
 
 	/***** BEGIN EXPORT ******/
     /**
-     * Get the saved Plugins Manager rules for one location.
+     * Get a stored group of Plugins Manager rules or page exceptions.
      *
-     * @param string $locationKey Either "plugins" or "plugins_dash".
+     * @param string $locationKey The front-end rules, Dashboard rules or page exceptions key.
      * @return array
      */
     public static function getPluginsManagerRulesArray($locationKey)
     {
-        if ( ! in_array($locationKey, array('plugins', 'plugins_dash'), true)) {
+        if ( ! in_array($locationKey, array('plugins', 'plugins_dash', 'plugins_keep_loaded_pages'), true) ) {
             return array();
         }
 
         $globalData = wpacuGetGlobalData();
+        if ($locationKey === 'plugins_keep_loaded_pages') {
+            self::removeEmptyKeepLoadedPages($globalData);
+        }
 
         return ! empty($globalData[$locationKey]) && is_array($globalData[$locationKey])
             ? $globalData[$locationKey]
             : array();
+    }
+
+    /**
+     * @param array $globalData
+     *
+     * @return void
+     */
+    private static function removeEmptyKeepLoadedPages(&$globalData)
+    {
+        if (isset($globalData['plugins_keep_loaded_pages']['posts']) && $globalData['plugins_keep_loaded_pages']['posts'] === array()) {
+            unset($globalData['plugins_keep_loaded_pages']['posts']);
+        }
+        if (isset($globalData['plugins_keep_loaded_pages']) && $globalData['plugins_keep_loaded_pages'] === array()) {
+            unset($globalData['plugins_keep_loaded_pages']);
+        }
+    }
+
+    /**
+     * @param mixed $pages Homepage flag and post-ID-to-flag map as written by Plugins Manager.
+     *
+     * @return bool
+     */
+    private static function validKeepLoadedPages($pages)
+    {
+        if ( ! is_array($pages) || array_diff_key($pages, array('homepage' => true, 'posts' => true)) ) {
+            return false;
+        }
+
+        $enabled = array(1, '1', true);
+        if (array_key_exists('homepage', $pages) && ! in_array($pages['homepage'], $enabled, true)) {
+            return false;
+        }
+
+        if ( ! array_key_exists('posts', $pages) ) {
+            return true;
+        }
+        if ( ! is_array($pages['posts']) ) {
+            return false;
+        }
+        foreach ($pages['posts'] as $id => $flag) {
+            if ( ! is_int($id) || $id < 1 || ! in_array($flag, $enabled, true) ) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -367,8 +421,9 @@ class ImportExport
             $locationKey       = $isDashboardExport ? 'plugins_dash' : 'plugins';
             $locationLabel     = $isDashboardExport ? 'Dashboard rules' : 'Front-end rules';
             $rules             = self::getPluginsManagerRulesArray($locationKey);
+            $keepLoadedPages   = $isDashboardExport ? array() : self::getPluginsManagerRulesArray('plugins_keep_loaded_pages');
 
-            if ( ! empty($rules)) {
+            if ($rules || $keepLoadedPages) {
                 $exportComment = str_replace('[exported_text]', 'Plugins Manager ' . $locationLabel, $exportComment);
                 $valuesArray = array(
                     '__comment'       => $exportComment,
@@ -377,6 +432,9 @@ class ImportExport
                         'rules'    => $rules
                     )
                 );
+                if ( ! $isDashboardExport ) {
+                    $valuesArray['plugins_manager']['plugins_keep_loaded_pages'] = $keepLoadedPages;
+                }
             }
         }
 
@@ -511,7 +569,7 @@ class ImportExport
 
 	/***** BEGIN IMPORT ******/
 	/**
-	 *
+	 * @return void
 	 */
 	public function doImport()
 	{
@@ -642,6 +700,12 @@ class ImportExport
 				'location_key' => $locationMap[$importLocation],
 				'rules'        => $pluginsManagerSection['rules']
 			);
+            if (array_key_exists('plugins_keep_loaded_pages', $pluginsManagerSection)) {
+                if ($importLocation !== 'frontend' || ! self::validKeepLoadedPages($pluginsManagerSection['plugins_keep_loaded_pages'])) {
+                    $this->redirectAfterImportError(__('The imported plugin loading exceptions are invalid.', 'wp-asset-clean-up'));
+                }
+                $pluginsManagerImport['plugins_keep_loaded_pages'] = $pluginsManagerSection['plugins_keep_loaded_pages'];
+            }
 		}
 
         $structureValidationError = self::validateRuntimeArrayStructures($valuesArray);
@@ -651,6 +715,11 @@ class ImportExport
         }
 
 		$importedList = array();
+
+        // Fail before importing other groups if a file that replaces global data cannot obtain the site lock.
+        if (is_array($pluginsManagerImport) || (isset($valuesArray['global_data']) && is_array($valuesArray['global_data']))) {
+            $rulesLock = PluginsManagerStorage::lock(false, 'import_export');
+        }
 
 		// Option groups replace matching stored values; object metadata is upserted by object ID and meta key.
 
@@ -730,8 +799,10 @@ class ImportExport
 		// Dedicated Plugins Manager export: replace only the selected location.
 		// An explicitly empty rules array is meaningful: it clears that location.
 		if (is_array($pluginsManagerImport)) {
-			$globalDataToImport = StoredProDataTransfer::filterGlobalDataForTransfer(wpacuGetGlobalData());
-			$globalDataToImport = is_array($globalDataToImport) ? $globalDataToImport : array();
+            $globalDataToImport = PluginsManagerStorage::read();
+            if ($pluginsManagerImport['location_key'] === 'plugins') {
+                unset($globalDataToImport['plugins_request_context_map']);
+            }
 
 			if (empty($pluginsManagerImport['rules'])) {
 				unset($globalDataToImport[$pluginsManagerImport['location_key']]);
@@ -739,7 +810,13 @@ class ImportExport
 				$globalDataToImport[$pluginsManagerImport['location_key']] = $pluginsManagerImport['rules'];
 			}
 
-			Misc::addUpdateOption(WPACU_PLUGIN_ID . '_global_data', wp_json_encode($globalDataToImport));
+            // Older dedicated exports have no exception group. Preserve the destination's choices in that case.
+            if (isset($pluginsManagerImport['plugins_keep_loaded_pages'])) {
+                $globalDataToImport['plugins_keep_loaded_pages'] = $pluginsManagerImport['plugins_keep_loaded_pages'];
+                self::removeEmptyKeepLoadedPages($globalDataToImport);
+            }
+
+            PluginsManagerStorage::write($globalDataToImport, $rulesLock);
 			$importedList[] = $pluginsManagerImport['location'] === 'dashboard'
 				? 'plugins_manager_dashboard'
 				: 'plugins_manager_frontend';
@@ -759,7 +836,8 @@ class ImportExport
 
 			// Only an explicitly empty group may clear existing data after filtering.
 			if ($valuesArray['global_data'] === array() || ! empty($globalDataToImport)) {
-				Misc::addUpdateOption(WPACU_PLUGIN_ID . '_global_data', wp_json_encode($globalDataToImport));
+                self::removeEmptyKeepLoadedPages($globalDataToImport);
+                PluginsManagerStorage::write($globalDataToImport, $rulesLock);
 				$importedList[] = 'global_data';
 
 				$valuesArray['global_data'] = $globalDataToImport;
@@ -767,6 +845,8 @@ class ImportExport
 				$importedList = apply_filters('wpacu_internal_import_export_global_data_list', $importedList, $valuesArray);
 			}
 		}
+
+        unset($rulesLock);
 
 		// [START] All Posts Metas (per page unloads, load exceptions, page options from side meta box)
 		$targetKey = 'posts_metas';

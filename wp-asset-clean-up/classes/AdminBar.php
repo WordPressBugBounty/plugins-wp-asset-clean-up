@@ -575,6 +575,40 @@ JS;
     {
         ?>
         <style <?php echo Misc::getStyleTypeAttribute(); ?> data-wpacu-own-inline-style="true">
+        <?php if ( ! is_admin() ) { ?>
+        #wpadminbar #wp-admin-bar-assetcleanup-optimize-page > .ab-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #253a3e;
+            color: #d5eeeb;
+            font-weight: 600;
+            box-shadow: inset 0 -1px #499b94;
+        }
+
+        #wpadminbar #wp-admin-bar-assetcleanup-optimize-page .dashicons-performance,
+        #wpadminbar #wp-admin-bar-assetcleanup-optimize-page .dashicons-performance::before {
+            width: 18px;
+            height: 20px;
+            font-family: dashicons;
+            font-size: 17px;
+            line-height: 20px;
+            color: #8fd2c8;
+        }
+
+        #wpadminbar #wp-admin-bar-assetcleanup-optimize-page:hover > .ab-item,
+        #wpadminbar #wp-admin-bar-assetcleanup-optimize-page > .ab-item:focus {
+            background: #304b50;
+            color: #fff;
+            box-shadow: inset 0 -1px #a1dfd3;
+        }
+
+        #wpadminbar #wp-admin-bar-assetcleanup-optimize-page > .ab-item:focus-visible {
+            outline: 2px solid #a1dfd3;
+            outline-offset: -2px;
+        }
+        <?php } ?>
+
             /* ===========================================================
                WPACU — Admin bar: shared tooltip for unload rules
                =========================================================== */
@@ -944,7 +978,7 @@ JS;
         $clearCacheForm = '<form method="post" action="' . esc_url(OptimizeCommon::generateClearCachingUrl()) . '">'
             . '<input type="hidden" name="action" value="assetcleanup_clear_assets_cache" />'
             . '<input type="hidden" name="wpacu_dash_area" value="' . (is_admin() ? '1' : '') . '" />'
-            . wp_nonce_field('assetcleanup_clear_assets_cache', '_wpnonce', true, false)
+            . OptimizeCommon::getClearCacheNonceField('wpacu_admin_bar_clear_cache_nonce')
             . '<button type="submit" class="ab-item wpacu-clear-cache-link">'
             . esc_html__('Clear CSS/JS Files Cache', 'wp-asset-clean-up')
             . '</button></form>';
@@ -1156,7 +1190,7 @@ JS;
             return;
         }
         $allPaused = ! empty($disabledOptions['no_assets_settings']);
-        $description = esc_html__('Saved CSS/JS unload rules and other optimization settings will not take effect while "Disable all front-end optimizations" is enabled.', 'wp-asset-clean-up');
+        $description = esc_html__('Page Options currently pauses CSS/JS unload rules and other CSS and JavaScript changes on this page.', 'wp-asset-clean-up');
         if (! $allPaused) {
             $labels = array(
                 'no_css_minify' => esc_html__('CSS minification', 'wp-asset-clean-up'),
