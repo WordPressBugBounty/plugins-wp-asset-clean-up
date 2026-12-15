@@ -5,6 +5,9 @@ use WpAssetCleanUp\MiscArray;
 use WpAssetCleanUp\ObjectCache;
 use WpAssetCleanUp\OptimiseAssets\ResourceLoading;
 
+/**
+ * Validates the "Resource Loading" image attribute rules and reads or sets attributes (fetchpriority, loading, decoding) on IMG tags.
+ */
 class ImageAttributes
 {
     /**
@@ -31,7 +34,7 @@ class ImageAttributes
         $rules = array();
 
         foreach ($imageRules as $rule) {
-            if ( ! is_array($rule)) {
+            if ( ! is_array($rule) ) {
                 continue;
             }
 
@@ -105,7 +108,7 @@ class ImageAttributes
      */
     public static function getAttributeValueFromImgTag($imgTag, $attribute)
     {
-        if ( ! is_string($imgTag) || $imgTag === '' || ! is_string($attribute) || $attribute === '') {
+        if ( ! is_string($imgTag) || $imgTag === '' || ! is_string($attribute) || $attribute === '' ) {
             return '';
         }
 

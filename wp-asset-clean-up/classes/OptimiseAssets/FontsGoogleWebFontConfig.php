@@ -30,19 +30,23 @@ class FontsGoogleWebFontConfig
         }
 
         $tokens = self::tokens($source);
+
         if ($tokens === false) {
             return $source;
         }
 
-        $pairs = array();
-        $stack = array();
+        $pairs   = array();
+        $stack   = array();
         $closing = array(')' => '(', ']' => '[', '}' => '{');
+
         foreach ($tokens as $i => $token) {
             $value = $token[0];
+
             if (in_array($value, array('(', '[', '{'), true)) {
                 $stack[] = $i;
             } elseif (isset($closing[$value])) {
                 $open = array_pop($stack);
+
                 if ($open === null || $tokens[$open][0] !== $closing[$value]) {
                     return $source;
                 }
@@ -55,8 +59,10 @@ class FontsGoogleWebFontConfig
 
         $edits = array();
         $count = count($tokens);
+
         for ($i = 0; $i < $count; ++$i) {
             $name = $tokens[$i][0];
+
             if ( ! in_array($name, array('WebFont', 'WebFontConfig'), true) ) {
                 continue;
             }
@@ -68,6 +74,7 @@ class FontsGoogleWebFontConfig
             }
 
             $open = null;
+
             if ($name === 'WebFont' && $i + 4 < $count
                 && $tokens[$i + 1][0] === '.' && $tokens[$i + 2][0] === 'load'
                 && $tokens[$i + 3][0] === '(' && $tokens[$i + 4][0] === '{') {
@@ -80,6 +87,7 @@ class FontsGoogleWebFontConfig
                 continue;
             }
             $after = $pairs[$open] + 1;
+
             if ($name === 'WebFont' && (! isset($tokens[$after]) || $tokens[$after][0] !== ')'
                 || $pairs[$i + 3] !== $after)) {
                 continue;
@@ -89,16 +97,19 @@ class FontsGoogleWebFontConfig
             }
 
             $google = self::property($tokens, $pairs, $open, 'google');
+
             if ($google === null || $tokens[$google][0] !== '{') {
                 continue;
             }
             $families = self::property($tokens, $pairs, $google, 'families');
+
             if ($families === null || $tokens[$families][0] !== '[') {
                 continue;
             }
             // api/text and other Google options alter the requested URL. Only
             // the plain families provider has the registry identity used here.
             $afterFamilies = $pairs[$families] + 1;
+
             if ($families !== $google + 3
                 || ($afterFamilies !== $pairs[$google]
                     && ! ($tokens[$afterFamilies][0] === ',' && $afterFamilies + 1 === $pairs[$google]))) {
@@ -107,8 +118,10 @@ class FontsGoogleWebFontConfig
 
             $end    = $pairs[$families];
             $values = array();
+
             for ($j = $families + 1; $j < $end; $j += 2) {
                 $literal = $tokens[$j][0];
+
                 if ( ! in_array(substr($literal, 0, 1), array('"', "'"), true)
                     || strpos($literal, '\\') !== false
                     || ($j + 1 < $end && $tokens[$j + 1][0] !== ',') ) {
@@ -122,6 +135,7 @@ class FontsGoogleWebFontConfig
             }
 
             $rewritten = call_user_func($rewriteFamilies, $values);
+
             if ($rewritten === $values) {
                 continue;
             }
@@ -145,6 +159,7 @@ class FontsGoogleWebFontConfig
                 // provider while retaining another provider and event callbacks.
                 $first = $google - 2;
                 $last  = $pairs[$google];
+
                 if ($last + 1 < $pairs[$open] && $tokens[$last + 1][0] === ',') {
                     ++$last;
                 } elseif ($first > $open + 1 && $tokens[$first - 1][0] === ',') {
@@ -155,6 +170,7 @@ class FontsGoogleWebFontConfig
                 continue;
             }
             $encoded = array();
+
             foreach ($rewritten as $value) {
                 $encoded[] = json_encode($value, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
             }
@@ -183,13 +199,16 @@ class FontsGoogleWebFontConfig
     {
         $found = null;
         $end   = $pairs[$open];
+
         for ($i = $open + 1; $i < $end;) {
             $key = $tokens[$i][0];
+
             if ( ! preg_match('/^(?:[a-zA-Z_$][a-zA-Z0-9_$]*|"[a-zA-Z_$][a-zA-Z0-9_$]*"|\'[a-zA-Z_$][a-zA-Z0-9_$]*\')$/D', $key)
                 || $i + 2 >= $end || $tokens[$i + 1][0] !== ':' ) {
                 return null;
             }
             $i += 2;
+
             if (trim($key, '"\'') === $name) {
                 if ($found !== null) {
                     return null;
@@ -223,6 +242,7 @@ class FontsGoogleWebFontConfig
     {
         foreach (array('custom', 'typekit', 'monotype', 'fontdeck') as $provider) {
             $value = self::property($tokens, $pairs, $open, $provider);
+
             if ($value !== null && $tokens[$value][0] === '{') {
                 return true;
             }
@@ -246,6 +266,7 @@ class FontsGoogleWebFontConfig
         $offset         = 0;
         $length         = strlen($source);
         $pattern        = '~\G(?:\s+|//[^\r\n]*|/\*.*?\*/|"(?:\\\\[^\r\n]|[^"\\\\\r\n])*"|\'(?:\\\\[^\r\n]|[^\'\\\\\r\n])*\'|[a-zA-Z_$][a-zA-Z0-9_$]*|[0-9]+|\+\+|--|[{}\[\]().,:;=+*!?<>%&|^\\-])~s';
+
         while ($offset < $length) {
             if ($source[$offset] === '/' && substr($source, $offset, 2) !== '//'
                 && substr($source, $offset, 2) !== '/*') {
@@ -256,6 +277,7 @@ class FontsGoogleWebFontConfig
                 }
                 if ($expressionNext) {
                     $end = self::regexEnd($source, $offset);
+
                     if ($end === false) {
                         return false;
                     }
@@ -272,6 +294,7 @@ class FontsGoogleWebFontConfig
             if ( ! ctype_space($value) && substr($value, 0, 2) !== '//' && substr($value, 0, 2) !== '/*' ) {
                 $previous = empty($tokens) ? '' : $tokens[count($tokens) - 1][0];
                 $tokens[] = array($value, $offset);
+
                 if (count($tokens) > self::MAX_TOKENS) {
                     return false;
                 }
@@ -318,8 +341,10 @@ class FontsGoogleWebFontConfig
     {
         $length  = strlen($source);
         $inClass = false;
+
         for ($i = $offset + 1; $i < $length; ++$i) {
             $char = $source[$i];
+
             if ($char === "\r" || $char === "\n" || substr($source, $i, 2) === "\xe2\x80") {
                 return false;
             }
@@ -388,6 +413,7 @@ class FontsGoogleWebFontConfig
         }
 
         $tokens = self::tokens($source);
+
         if ($tokens === false) {
             return $source;
         }
@@ -396,12 +422,15 @@ class FontsGoogleWebFontConfig
         $controlClosings    = array();
         $stack              = array();
         $closing            = array(')' => '(', ']' => '[', '}' => '{');
+
         foreach ($tokens as $i => $token) {
             $expressionContexts[$i] = ! empty($stack) && $tokens[end($stack)][0] !== '{';
+
             if (in_array($token[0], array('(', '[', '{'), true)) {
                 $stack[] = $i;
             } elseif (isset($closing[$token[0]])) {
                 $open = array_pop($stack);
+
                 if ($open === null || $tokens[$open][0] !== $closing[$token[0]]) {
                     return $source;
                 }
@@ -416,8 +445,10 @@ class FontsGoogleWebFontConfig
         }
 
         $edits = array();
+
         foreach ($tokens as $i => $token) {
             $literal = $token[0];
+
             if ( ! preg_match('~^(["\'])((?:https?:)?//fonts\.googleapis\.com/(?:css2?|icon)\?[^"\'\\\\]+)\1$~iD', $literal, $match) ) {
                 continue;
             }
@@ -431,6 +462,7 @@ class FontsGoogleWebFontConfig
             }
 
             $callStart = $i - 2;
+
             if ($callStart >= 2 && $tokens[$callStart - 1][0] === '.'
                 && $tokens[$callStart - 2][0] === 'window') {
                 $callStart -= 2;
@@ -438,6 +470,7 @@ class FontsGoogleWebFontConfig
 
             $before = $callStart > 0 ? $tokens[$callStart - 1][0] : '';
             $after  = isset($tokens[$i + 2]) ? $tokens[$i + 2][0] : '';
+
             if ( ! isset($tokens[$i + 1]) || $tokens[$i + 1][0] !== ')'
                 || $expressionContexts[$callStart]
                 || ( ! in_array($before, array('', ';', '{', '}', 'else', 'do'), true)
@@ -447,6 +480,7 @@ class FontsGoogleWebFontConfig
             }
 
             $url = call_user_func($rewriteUrl, $match[2]);
+
             if ($url === $match[2]) {
                 continue;
             }

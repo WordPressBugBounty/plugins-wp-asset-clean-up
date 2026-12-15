@@ -13,7 +13,7 @@ class FontsLocal
 	/**
 	 *
 	 */
-	public function init()
+    public function init()
 	{
         add_filter('wpacu_local_fonts_display_css_output',   array($this, 'updateCssOutputFontDisplay'), 10, 2);
         add_filter('wpacu_local_fonts_display_style_inline', array($this, 'updateInlineCssOutputFontDisplay'), 10, 2); // alters $htmlSource
@@ -31,7 +31,7 @@ class FontsLocal
      */
     public function updateCssOutputFontDisplay($cssContent, $enable)
     {
-        if (! $enable || ! preg_match('/@font-face(\s+|){/i', $cssContent)) {
+        if ( ! $enable || ! preg_match('/@font-face(\s+|){/i', $cssContent) ) {
             return $cssContent;
         }
 
@@ -47,7 +47,7 @@ class FontsLocal
      */
     public function updateInlineCssOutputFontDisplay($htmlSource, $status)
     {
-        if (! $status) {
+        if ( ! $status ) {
             return $htmlSource;
         }
 
@@ -57,7 +57,7 @@ class FontsLocal
 	/**
 	 *
 	 */
-	public function preloadFontFiles()
+    public function preloadFontFiles()
 	{
         // During the legacy checker request, let the browser reveal which fonts
         // the page requests naturally, without these manual WPACU preload tags.
@@ -101,7 +101,7 @@ class FontsLocal
 
         $preloadFontFilesArray = array_unique($preloadFontFilesArray);
 
-		$preloadFontFilesOutput = '';
+        $preloadFontFilesOutput = '';
 
 		// Finally, go through the list
         if ( ! empty($preloadFontFilesArray) ) {
@@ -110,7 +110,7 @@ class FontsLocal
             }
         }
 
-		echo apply_filters('wpacu_preload_local_font_files_output', $preloadFontFilesOutput);
+        echo apply_filters('wpacu_preload_local_font_files_output', $preloadFontFilesOutput);
 	}
 
     /**
@@ -131,7 +131,7 @@ class FontsLocal
 
         preg_match_all('#@font-face(|\s+){(.*?)}#si', $cssContent, $matchesFromCssCode, PREG_SET_ORDER);
 
-        if (! empty($matchesFromCssCode)) {
+        if ( ! empty($matchesFromCssCode) ) {
             foreach ($matchesFromCssCode as $matchedFontFace) {
                 $fontFaceOuterContent = trim($matchedFontFace[0]);
 
@@ -149,7 +149,7 @@ class FontsLocal
                 $cleanFontFaceContent = preg_replace('!\s+!', ' ', $cleanFontFaceContent);
                 $cleanFontFaceContent = preg_replace('/@font-face(|\s+){(|\s+)}/i', '', $cleanFontFaceContent);
 
-                if (! $cleanFontFaceContent) {
+                if ( ! $cleanFontFaceContent ) {
                     continue;
                 }
 
@@ -159,9 +159,9 @@ class FontsLocal
                 if (stripos($cleanFontFaceContent, 'font-display') === false) {
                     if (substr($cleanFontFaceContent, -1) === '}') {
                         // No room for errors; Check the syntax before the CSS property
-                        $withoutCurlyBraces = trim(trim($cleanFontFaceContent, '}{'));
-                        $appendBefore = (substr($withoutCurlyBraces, -1) !== ';') ? ';' : '';
-                        $fontFaceOuterContentUpdated = substr_replace($fontFaceOuterContent, $appendBefore.' font-display:'.$fontDisplayChosen.';}', -1);
+                        $withoutCurlyBraces          = trim(trim($cleanFontFaceContent, '}{'));
+                        $appendBefore                = (substr($withoutCurlyBraces, -1) !== ';') ? ';' : '';
+                        $fontFaceOuterContentUpdated = substr_replace($fontFaceOuterContent, $appendBefore . ' font-display:' . $fontDisplayChosen . ';}', -1);
                     }
                 } elseif ($fontDisplayOverwrite && stripos($cleanFontFaceContent, 'font-display') !== false) {
                     // Already there? Overwrite it
@@ -174,7 +174,7 @@ class FontsLocal
                             $currentDisplayProperty       = trim($matchesFontDisplay[0][$mI]);
 
                             $currentDisplayPropertyRexExp = preg_replace('!\s+!', '(\s+|)', preg_quote($currentDisplayProperty, '/'));
-                            $currentDisplayPropertyRexExp = '/'.$currentDisplayPropertyRexExp.'/i';
+                            $currentDisplayPropertyRexExp = '/' . $currentDisplayPropertyRexExp . '/i';
 
                             $currentDisplayPropertyValue  = trim($matchesFontDisplay['value'][$mI]);
 
@@ -226,7 +226,7 @@ class FontsLocal
     public static function alterLocalFontFaceFromInlineStyleTags($htmlSource)
     {
         // Avoid further processing if there is no @font-face in the HTML source
-        if (! preg_match('/@font-face(\s+|){/i', $htmlSource)) {
+        if ( ! preg_match('/@font-face(\s+|){/i', $htmlSource) ) {
             return $htmlSource;
         }
 
@@ -242,7 +242,7 @@ class FontsLocal
             list($styleInlineTag, $styleInlineContent) = $styleInlineArray;
 
             // Is the content relevant?
-            if (! preg_match('/@font-face(\s+|){/i', $styleInlineContent)) {
+            if ( ! preg_match('/@font-face(\s+|){/i', $styleInlineContent) ) {
                 continue;
             }
 

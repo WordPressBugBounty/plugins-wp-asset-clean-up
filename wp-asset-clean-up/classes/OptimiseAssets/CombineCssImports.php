@@ -55,9 +55,9 @@ class CombineCssImports extends \MatthiasMullieWpacu\Minify\Minify
 	 *
 	 * @param int $size Size in kB
 	 */
-	public function setMaxImportSize($size)
+    public function setMaxImportSize($size)
 	{
-		$this->maxImportSize = $size;
+        $this->maxImportSize = $size;
 	}
 
 	/**
@@ -68,9 +68,9 @@ class CombineCssImports extends \MatthiasMullieWpacu\Minify\Minify
 	 *
 	 * @param string[] $extensions Array of file extensions
 	 */
-	public function setImportExtensions(array $extensions)
+    public function setImportExtensions(array $extensions)
 	{
-		$this->importExtensions = $extensions;
+        $this->importExtensions = $extensions;
 	}
 
     /**
@@ -87,23 +87,38 @@ class CombineCssImports extends \MatthiasMullieWpacu\Minify\Minify
     {
         $offset  = 0;
         $prefix  = '';
-        $pattern = '~\G(\s*)@import\s+(?:url\(\s*(["\']?)([a-z0-9_./-]+\.css)\2\s*\)|(["\'])([a-z0-9_./-]+\.css)\4)\s*;~i';
+        $pattern = '~\G@import\s+(?:url\(\s*(["\']?)([a-z0-9_./-]+\.css)\1\s*\)|(["\'])([a-z0-9_./-]+\.css)\3)\s*;~i';
 
-        while (preg_match($pattern, $content, $match, 0, $offset)) {
-            $relative = isset($match[5]) ? $match[5] : $match[3];
+        while (true) {
+            // Comments may precede @import, e.g. the header of a child theme's style.css.
+            $start  = $offset;
+            $offset = self::skipWhitespaceAndComments($content, $offset);
+
+            if ( ! preg_match($pattern, $content, $match, 0, $offset) ) {
+                $offset = $start;
+                break;
+            }
+
+            $leading = substr($content, $start, $offset - $start);
+
+            $relative = isset($match[4]) ? $match[4] : $match[2];
+
             if ($source === '' || $relative[0] === '/') {
                 return false;
             }
 
             $path      = dirname($source) . '/' . $relative;
             $canonical = realpath($path);
+
             if ( ! $canonical || isset($parents[$canonical]) || count($parents) >= 16 || ! $this->canImportFile($path) ) {
                 return false;
             }
 
-            $child = $this->load($path);
+            $child = self::stripUtf8Charset($this->load($path));
+
             if (OptimizeCss::hasImportRule($child)) {
                 $child = $this->combineImports($path, $child, $parents + array($canonical => true));
+
                 if ($child === false) {
                     return false;
                 }
@@ -112,16 +127,61 @@ class CombineCssImports extends \MatthiasMullieWpacu\Minify\Minify
             if (stripos($child, '@namespace') !== false || stripos($child, '@charset') !== false) {
                 return false;
             }
-            $child   = $this->importFiles($path, $child);
-            $prefix .= $match[1] . $this->move($this->getPathConverter($path, $source), $child);
+            $prefix .= $leading . $this->relocateStylesheet($path, $source, $child);
             $offset += strlen($match[0]);
         }
 
         $rest = substr($content, $offset);
+
         if (OptimizeCss::hasImportRule($rest) || stripos($rest, '@namespace') !== false) {
             return false;
         }
         return $prefix . $rest;
+    }
+
+    /**
+     * A loop instead of a repeated regex group: PCRE without JIT (e.g. PHP 5.6)
+     * can run out of stack on a long run of whitespace and comments.
+     *
+     * @param string $css
+     * @param int $offset
+     *
+     * @return int The offset of the first byte that is neither whitespace nor inside a comment.
+     */
+    private static function skipWhitespaceAndComments($css, $offset)
+    {
+        $length = strlen($css);
+
+        while ($offset < $length) {
+            $offset += strspn($css, " \t\n\r\f", $offset);
+
+            if (substr($css, $offset, 2) !== '/*') {
+                break;
+            }
+
+            $end = strpos($css, '*/', $offset + 2);
+
+            if ($end === false) {
+                break;
+            }
+
+            $offset = $end + 2;
+        }
+
+        return $offset;
+    }
+
+    /**
+     * The combined file is UTF-8, so a leading UTF-8 @charset rule is redundant there.
+     * Any other character encoding still prevents the import from being combined.
+     *
+     * @param string $css
+     *
+     * @return string
+     */
+    private static function stripUtf8Charset($css)
+    {
+        return preg_replace('~^@charset\s+(["\'])utf-8\1\s*;~i', '', (string) $css, 1);
     }
 
 	/**
@@ -135,42 +195,44 @@ class CombineCssImports extends \MatthiasMullieWpacu\Minify\Minify
 	 *
 	 * @return string
 	 */
-	protected function importFiles($source, $content)
+    protected function importFiles($source, $content)
 	{
-		$regex = '/url\((["\']?)(.+?)\\1\)/i';
-		if ($this->importExtensions && preg_match_all($regex, $content, $matches, PREG_SET_ORDER)) {
-			$search = array();
-			$replace = array();
+        $regex = '/url\((["\']?)(.+?)\\1\)/i';
+
+        if ($this->importExtensions && preg_match_all($regex, $content, $matches, PREG_SET_ORDER)) {
+            $search  = array();
+            $replace = array();
 
 			// loop the matches
-			foreach ($matches as $match) {
-				$extension = substr(strrchr($match[2], '.'), 1);
-				if ($extension && !array_key_exists($extension, $this->importExtensions)) {
-					continue;
+            foreach ($matches as $match) {
+                $extension = substr(strrchr($match[2], '.'), 1);
+
+                if ($extension && !array_key_exists($extension, $this->importExtensions)) {
+                    continue;
 				}
 
 				// get the path for the file that will be imported
-				$path = $match[2];
-				$path = dirname($source).'/'.$path;
+                $path = $match[2];
+                $path = dirname($source) . '/' . $path;
 
 				// only replace the import with the content if we're able to get
 				// the content of the file, and it's relatively small
-				if ($this->canImportFile($path) && $this->canImportBySize($path)) {
+                if ($this->canImportFile($path) && $this->canImportBySize($path)) {
 					// grab content && base64-ize
-					$importContent = $this->load($path);
-					$importContent = base64_encode($importContent);
+                    $importContent = $this->load($path);
+                    $importContent = base64_encode($importContent);
 
 					// build replacement
-					$search[] = $match[0];
-					$replace[] = 'url('.$this->importExtensions[$extension].';base64,'.$importContent.')';
+                    $search[] = $match[0];
+                    $replace[] = 'url(' . $this->importExtensions[$extension] . ';base64,' . $importContent . ')';
 				}
 			}
 
 			// replace the import statements
-			$content = str_replace($search, $replace, $content);
+            $content = str_replace($search, $replace, $content);
 		}
 
-		return $content;
+        return $content;
 	}
 
 	/**
@@ -181,9 +243,9 @@ class CombineCssImports extends \MatthiasMullieWpacu\Minify\Minify
 	 *
 	 * @return string The minified data
 	 */
-	public function execute($path = null, $parents = array())
+    public function execute($path = null, $parents = array())
 	{
-		$content = '';
+        $content = '';
 
         foreach ($this->data as $source => $css) {
             $source   = is_int($source) ? '' : $source;
@@ -204,13 +266,59 @@ class CombineCssImports extends \MatthiasMullieWpacu\Minify\Minify
      */
     public function resolveStylesheet($source, $css, $target = null, $parents = array())
     {
-        $resolved = $this->combineImports($source, $css, $parents + array(realpath($source) => true));
+        // A UTF-8 BOM marks the start of the source file, not a token in the combined CSS.
+        $content  = self::stripUtf8Charset(strncmp($css, "\xEF\xBB\xBF", 3) === 0 ? substr($css, 3) : $css);
+        $resolved = $this->combineImports($source, $content, $parents + array(realpath($source) => true));
+
         if ($resolved === false) {
             return $css;
         }
 
-        $resolved = $this->importFiles($source, $resolved);
-        return $this->move($this->getPathConverter($source, $target ?: $source), $resolved);
+        return $this->relocateStylesheet($source, $target ?: $source, $resolved);
+    }
+
+    /**
+     * Embed and rebase references in CSS while copying comment bytes verbatim.
+     *
+     * @param string $source
+     * @param string $target
+     * @param string $css
+     *
+     * @return string
+     */
+    private function relocateStylesheet($source, $target, $css)
+    {
+        $hasUrlOrImport = stripos($css, 'url(') !== false || stripos($css, '@import') !== false;
+
+        if ( ! $hasUrlOrImport && $source === $target ) {
+            return $css;
+        }
+
+        $converter = $this->getPathConverter($source, $target);
+
+        if ($source !== $target) {
+            $css = CssUrlRewriter::rewriteRelativeImageSetStrings($css, static function ($url) use ($converter, $source) {
+                $pathLength = strcspn($url, '?#');
+                $path       = $pathLength ? substr($url, 0, $pathLength) : basename($source);
+                return $converter->convert($path) . substr($url, $pathLength);
+            });
+        }
+
+        if ( ! $hasUrlOrImport ) {
+            return $css;
+        }
+
+        $result = '';
+
+        foreach (CssUrlRewriter::splitComments($css) as $isComment => $part) {
+            if ( ! $isComment && (stripos($part, 'url(') !== false || stripos($part, '@import') !== false) ) {
+                $part = $this->move($converter, $this->importFiles($source, $part));
+            }
+
+            $result .= $part;
+        }
+
+        return $result;
     }
 
 	/**
@@ -224,7 +332,7 @@ class CombineCssImports extends \MatthiasMullieWpacu\Minify\Minify
 	 *
 	 * @return string
 	 */
-	protected function move(\MatthiasMullieWpacu\PathConverter\ConverterInterface $converter, $content)
+    protected function move(\MatthiasMullieWpacu\PathConverter\ConverterInterface $converter, $content)
 	{
 		/*
 		 * Relative path references will usually be enclosed by url(). @import
@@ -237,7 +345,7 @@ class CombineCssImports extends \MatthiasMullieWpacu\Minify\Minify
 		 * recent PCRE version. That's why I'm doing 2 separate regular
 		 * expressions & combining the matches after executing of both.
 		 */
-		$relativeRegexes = array(
+        $relativeRegexes = array(
 			// url(xxx)
 			'/
             # open url()
@@ -285,22 +393,24 @@ class CombineCssImports extends \MatthiasMullieWpacu\Minify\Minify
 		);
 
 		// find all relative urls in css
-		$matches = array();
-		foreach ($relativeRegexes as $relativeRegex) {
-			if (preg_match_all($relativeRegex, $content, $regexMatches, PREG_SET_ORDER)) {
-				$matches = array_merge($matches, $regexMatches);
+        $matches = array();
+
+        foreach ($relativeRegexes as $relativeRegex) {
+            if (preg_match_all($relativeRegex, $content, $regexMatches, PREG_SET_ORDER)) {
+                $matches = array_merge($matches, $regexMatches);
 			}
 		}
 
-		$search = array();
-		$replace = array();
+        $search  = array();
+        $replace = array();
 
 		// loop all urls
-		foreach ($matches as $match) {
+        foreach ($matches as $match) {
 			// determine if it's an url() or an @import match
-			$type = (strncmp($match[0], '@import', 7) === 0 ? 'import' : 'url');
+            $type = (strncmp($match[0], '@import', 7) === 0 ? 'import' : 'url');
 
-			$url = $match['path'];
+            $url = $match['path'];
+
             if ( ! $this->canImportByPath($url) ) {
                 continue;
             }
@@ -322,22 +432,26 @@ class CombineCssImports extends \MatthiasMullieWpacu\Minify\Minify
 			 * @see https://hg.mozilla.org/mozilla-central/rev/14abca4e7378
 			 * @see https://github.com/matthiasmullie/minify/issues/193
 			 */
-			$url = trim($url);
-			if (preg_match('/[\s\)\'"#\x{7f}-\x{9f}]/u', $url)) {
-				$url = $match['quotes'] . $url . $match['quotes'];
+            $url = trim($url);
+
+            if (preg_match('/[\s\)\'"#\x{7f}-\x{9f}]/u', $url)) {
+                $url = $match['quotes'] . $url . $match['quotes'];
 			}
 
 			// build replacement
-			$search[] = $match[0];
-			if ($type === 'url') {
-				$replace[] = 'url('.$url.')';
+            $search[] = $match[0];
+
+            if ($type === 'url') {
+                $replace[] = 'url(' . $url . ')';
 			} elseif ($type === 'import') {
-				$replace[] = '@import "'.$url.'"';
+                $replace[] = '@import "' . $url . '"';
 			}
 		}
 
 		// replace urls
-		return str_replace($search, $replace, $content);
+        return $search
+            ? strtr($content, array_combine($search, $replace))
+            : $content;
 	}
 
 	/**
@@ -347,9 +461,9 @@ class CombineCssImports extends \MatthiasMullieWpacu\Minify\Minify
 	 *
 	 * @return bool
 	 */
-	protected function canImportBySize($path)
+    protected function canImportBySize($path)
 	{
-		return ($size = @filesize($path)) && $size <= $this->maxImportSize * 1024;
+        return ($size = @filesize($path)) && $size <= $this->maxImportSize * 1024;
 	}
 
 	/**
@@ -359,7 +473,7 @@ class CombineCssImports extends \MatthiasMullieWpacu\Minify\Minify
 	 *
 	 * @return bool
 	 */
-	protected function canImportByPath($path)
+    protected function canImportByPath($path)
 	{
         $path = ltrim($path);
         return $path !== '' && $path[0] !== '/' && $path[0] !== '#' &&
@@ -375,8 +489,8 @@ class CombineCssImports extends \MatthiasMullieWpacu\Minify\Minify
 	 *
 	 * @return \MatthiasMullieWpacu\PathConverter\Converter
 	 */
-	protected function getPathConverter($source, $target)
+    protected function getPathConverter($source, $target)
 	{
-		return new \MatthiasMullieWpacu\PathConverter\Converter($source, $target);
+        return new \MatthiasMullieWpacu\PathConverter\Converter($source, $target);
 	}
 }

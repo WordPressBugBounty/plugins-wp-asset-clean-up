@@ -22,44 +22,44 @@ class AssetsManagerAdmin
 	/**
 	 * AssetsManagerAdmin constructor.
 	 */
-	public function __construct()
+    public function __construct()
     {
-		if ( Misc::getVar('get', 'page') !== WPACU_PLUGIN_ID . '_assets_manager' ) {
-			return;
+        if ( Misc::getVar('get', 'page') !== WPACU_PLUGIN_ID . '_assets_manager' ) {
+            return;
 		}
 
-	    $wpacuSubPage = (isset($_GET['wpacu_sub_page']) && $_GET['wpacu_sub_page']) ? $_GET['wpacu_sub_page'] : 'manage_css_js';
+        $wpacuSubPage = (isset($_GET['wpacu_sub_page']) && $_GET['wpacu_sub_page']) ? $_GET['wpacu_sub_page'] : 'manage_css_js';
 
-	    $this->data = array(
+        $this->data = array(
 		    'for'          => 'homepage', // default
 		    'nonce_action' => WPACU_PLUGIN_ID . '_dash_assets_page_update_nonce_action',
 		    'nonce_name'   => WPACU_PLUGIN_ID . '_dash_assets_page_update_nonce_name'
 	    );
 
-	    $this->data['site_url'] = get_site_url();
+        $this->data['site_url'] = get_site_url();
 
-	    if (isset($_GET['wpacu_for']) && $_GET['wpacu_for'] !== '') {
-		    $this->data['for'] = sanitize_text_field($_GET['wpacu_for']);
+        if (isset($_GET['wpacu_for']) && $_GET['wpacu_for'] !== '') {
+            $this->data['for'] = sanitize_text_field($_GET['wpacu_for']);
 	    }
 
-	    $this->data['wpacu_post_id'] = (isset($_GET['wpacu_post_id']) && $_GET['wpacu_post_id']) ? (int)$_GET['wpacu_post_id'] : false;
+        $this->data['wpacu_post_id'] = (isset($_GET['wpacu_post_id']) && $_GET['wpacu_post_id']) ? (int)$_GET['wpacu_post_id'] : false;
 
-		if ($this->data['wpacu_post_id'] && $this->data['for'] === 'homepage') {
+        if ($this->data['wpacu_post_id'] && $this->data['for'] === 'homepage') {
 			// URI is like: /wp-admin/admin.php?page=wpassetcleanup_assets_manager&wpacu_post_id=POST_ID_HERE (without any "wpacu_for")
 			// Proceed to detect the post type
             $this->data['for'] = self::detectPostTypeTypeFromRequestedPostId($this->data['wpacu_post_id']);
         }
 
-	    if (Menu::isPluginPage()) {
-		    $this->data['page'] = sanitize_text_field($_GET['page']);
+        if (Menu::isPluginPage()) {
+            $this->data['page'] = sanitize_text_field($_GET['page']);
 	    }
 
-	    $wpacuSettings = new Settings;
-	    $this->data['wpacu_settings'] = $wpacuSettings->getAll();
-	    $this->data['show_on_front']  = Misc::getShowOnFront();
+        $wpacuSettings = new Settings;
+        $this->data['wpacu_settings'] = $wpacuSettings->getAll();
+        $this->data['show_on_front']  = Misc::getShowOnFront();
 
-	    if ($wpacuSubPage === 'manage_css_js' && (self::isSingularManageType($this->data['for']) || self::isArchiveManageType($this->data['for']) || self::isCustomPostTypeArchiveManageRequest($this->data['for']))) {
-		    Misc::w3TotalCacheFlushObjectCache();
+        if ($wpacuSubPage === 'manage_css_js' && (self::isSingularManageType($this->data['for']) || self::isArchiveManageType($this->data['for']) || self::isCustomPostTypeArchiveManageRequest($this->data['for']))) {
+            Misc::w3TotalCacheFlushObjectCache();
 
             if (self::isArchiveManageType($this->data['for']) || self::isCustomPostTypeArchiveManageRequest($this->data['for'])) {
                 $this->archivePageActions();
@@ -67,27 +67,27 @@ class AssetsManagerAdmin
             }
 
 		    // Front page displays: A Static Page
-		    if ($this->data['for'] === 'homepage' && $this->data['show_on_front'] === 'page') {
-			    $this->data['show_on_front'] = get_option('show_on_front');
-			    $this->data['page_on_front'] = get_option('page_on_front');
+            if ($this->data['for'] === 'homepage' && $this->data['show_on_front'] === 'page') {
+                $this->data['show_on_front'] = get_option('show_on_front');
+                $this->data['page_on_front'] = get_option('page_on_front');
 
-			    if ($this->data['show_on_front'] === 'page' && $this->data['page_on_front']) {
-				    $this->data['page_on_front_title'] = get_the_title($this->data['page_on_front']);
+                if ($this->data['show_on_front'] === 'page' && $this->data['page_on_front']) {
+                    $this->data['page_on_front_title'] = get_the_title($this->data['page_on_front']);
 			    }
 
-			    $this->data['page_for_posts'] = get_option('page_for_posts');
+                $this->data['page_for_posts'] = get_option('page_for_posts');
 
-			    if ($this->data['page_for_posts']) {
-				    $this->data['page_for_posts_title'] = get_the_title($this->data['page_for_posts']);
+                if ($this->data['page_for_posts']) {
+                    $this->data['page_for_posts_title'] = get_the_title($this->data['page_for_posts']);
 			    }
 		    }
 
 		    // e.g., It could be the homepage tab loading a singular page set as the homepage in "Settings" -> "Reading"
-		    $anyPostId = (int)Misc::getVar('post', 'wpacu_manage_singular_page_id');
+            $anyPostId = (int)Misc::getVar('post', 'wpacu_manage_singular_page_id');
 
-		    if ($this->data['for'] === 'homepage' && ! $anyPostId) {
+            if ($this->data['for'] === 'homepage' && ! $anyPostId) {
 			    // "CSS & JS MANAGER" -- "Homepage" (e.g. "Your homepage displays" set as "Your latest posts")
-			    $this->homepageActions();
+                $this->homepageActions();
 		    } else {
 			    // "CSS & JS MANAGER" --> "MANAGE CSS/JS"
 			    // Case 1: "Homepage", if singular page set as the homepage in "Settings" -> "Reading")
@@ -95,7 +95,7 @@ class AssetsManagerAdmin
 			    // Case 3: "Pages"
 			    // Case 4: "Custom Post Types" (e.g. WooCommerce product)
 			    // Case 5: "Media" (attachment pages, rarely used)
-			    $this->singularPageActions();
+                $this->singularPageActions();
 		    }
 	    }
     }
@@ -109,7 +109,7 @@ class AssetsManagerAdmin
     {
         global $wpdb;
 
-        $query = $wpdb->prepare("SELECT `post_type` FROM `{$wpdb->posts}` WHERE `ID`='%d'", $requestedPostId);
+        $query             = $wpdb->prepare("SELECT `post_type` FROM `{$wpdb->posts}` WHERE `ID`='%d'", $requestedPostId);
         $requestedPostType = $wpdb->get_var($query);
 
         if ($requestedPostType === 'post') {
@@ -138,57 +138,57 @@ class AssetsManagerAdmin
         }
 
         // Update action?
-        if (! empty($_POST) && Misc::getVar( 'post', 'wpacu_manage_home_page_assets', false ) ) {
-	        $wpacuNoLoadAssets = Misc::getVar( 'post', WPACU_PLUGIN_ID, array() );
+        if ( ! empty($_POST) && Misc::getVar( 'post', 'wpacu_manage_home_page_assets', false ) ) {
+            $wpacuNoLoadAssets = Misc::getVar( 'post', WPACU_PLUGIN_ID, array() );
 
-	        $wpacuUpdate = new Update;
+            $wpacuUpdate = new Update;
 
-	        if ( ! (isset($_REQUEST[$this->data['nonce_name']])
+            if ( ! (isset($_REQUEST[$this->data['nonce_name']])
                 && wp_verify_nonce($_REQUEST[$this->data['nonce_name']], $this->data['nonce_action'])) ) {
-		        add_action('wpacu_admin_notices', array($wpacuUpdate, 'changesNotMadeInvalidNonce'));
-		        return;
+                add_action('wpacu_admin_notices', array($wpacuUpdate, 'changesNotMadeInvalidNonce'));
+                return;
 	        }
 
 	        // All good with the nonce? Do the changes!
-	        $wpacuUpdate->updateFrontPage( $wpacuNoLoadAssets );
+            $wpacuUpdate->updateFrontPage( $wpacuNoLoadAssets );
         }
     }
 
 	/**
 	 * Any post type, including the custom ones
 	 */
-	public function singularPageActions()
+    public function singularPageActions()
     {
-	    $postId = (int)Misc::getVar('post', 'wpacu_manage_singular_page_id');
+        $postId = (int)Misc::getVar('post', 'wpacu_manage_singular_page_id');
 
-	    $isSingularPageAdminOwnPluginPageEdit = $postId > 0 &&
+        $isSingularPageAdminOwnPluginPageEdit = $postId > 0 &&
 			( Misc::getVar('get', 'page') === WPACU_PLUGIN_ID . '_assets_manager' &&
 			in_array( $this->data['for'], array('homepage', 'pages', 'posts', 'custom_post_types', 'media_attachment' ) ) );
 
 	    // Only continue if the form was submitted for a singular page
 	    // e.g. a post, a page (could be the homepage), a WooCommerce product page, any public custom post type
-	    if ( ! $isSingularPageAdminOwnPluginPageEdit ) {
-		    return;
+        if ( ! $isSingularPageAdminOwnPluginPageEdit ) {
+            return;
 	    }
 
-	    if ( ! empty($_POST) ) {
+        if ( ! empty($_POST) ) {
 		    // Update action?
-		    $wpacuNoLoadAssets   = Misc::getVar( 'post', WPACU_PLUGIN_ID, array() );
-		    $wpacuSingularPageUpdate = Misc::getVar( 'post', 'wpacu_manage_singular_page_assets', false );
+            $wpacuNoLoadAssets       = Misc::getVar( 'post', WPACU_PLUGIN_ID, array() );
+            $wpacuSingularPageUpdate = Misc::getVar( 'post', 'wpacu_manage_singular_page_assets', false );
 
 		    // Could Be an Empty Array as Well so just is_array() is enough to use
-		    if ( is_array( $wpacuNoLoadAssets ) && $wpacuSingularPageUpdate ) {
-			    $wpacuUpdate = new Update;
+            if ( is_array( $wpacuNoLoadAssets ) && $wpacuSingularPageUpdate ) {
+                $wpacuUpdate = new Update;
 
-			    if ( ! (isset($_REQUEST[$this->data['nonce_name']])
+                if ( ! (isset($_REQUEST[$this->data['nonce_name']])
 			            && wp_verify_nonce($_REQUEST[$this->data['nonce_name']], $this->data['nonce_action'])) ) {
-				    add_action('wpacu_admin_notices', array($wpacuUpdate, 'changesNotMadeInvalidNonce'));
-				    return;
+                    add_action('wpacu_admin_notices', array($wpacuUpdate, 'changesNotMadeInvalidNonce'));
+                    return;
 			    }
 
-			    if ($postId > 0) {
-				    $wpacuUpdate = new Update;
-				    $wpacuUpdate->savePosts($postId);
+                if ($postId > 0) {
+                    $wpacuUpdate = new Update;
+                    $wpacuUpdate->savePosts($postId);
 			    }
 		    }
 	    }
@@ -214,8 +214,8 @@ class AssetsManagerAdmin
             'url'      => ''
         );
 
-        if (! self::isArchiveManageType($for)) {
-            if (! self::isCustomPostTypeArchiveManageRequest($for)) {
+        if ( ! self::isArchiveManageType($for) ) {
+            if ( ! self::isCustomPostTypeArchiveManageRequest($for) ) {
                 return $archiveData;
             }
         }
@@ -263,7 +263,7 @@ class AssetsManagerAdmin
                 if ($term && ! is_wp_error($term)) {
                     $termLink = get_term_link($term, $taxonomy);
 
-                    if (! is_wp_error($termLink)) {
+                    if ( ! is_wp_error($termLink) ) {
                         $archiveData = array_merge($archiveData, array(
                             'is_valid' => true,
                             'type'     => 'taxonomy',
@@ -403,7 +403,7 @@ class AssetsManagerAdmin
    {
        $languageCode = apply_filters('wpml_current_language', null);
 
-       if ( ! is_string($languageCode) || $languageCode === '' || $languageCode === 'all') {
+       if ( ! is_string($languageCode) || $languageCode === '' || $languageCode === 'all' ) {
            $languageCode = isset($_REQUEST['lang']) && is_string($_REQUEST['lang'])
                ? sanitize_key(wp_unslash($_REQUEST['lang']))
                : '';
@@ -422,8 +422,8 @@ class AssetsManagerAdmin
        }
 
        $languageCode = is_string($languageCode) ? sanitize_key($languageCode) : '';
-       $slug = 'wpacu-test-404-page-' . substr(md5(home_url() . '|' . $languageCode), 0, 12);
-       $url  = home_url('/' . $slug . '/');
+       $slug         = 'wpacu-test-404-page-' . substr(md5(home_url() . '|' . $languageCode), 0, 12);
+       $url          = home_url('/' . $slug . '/');
 
        if ($languageCode !== '') {
            // In Dashboard requests WPML can leave home_url() at the unprefixed
@@ -442,7 +442,7 @@ class AssetsManagerAdmin
 
        if (url_to_postid($url)) {
            $fallbackSlug = 'wpacu-test-404-page-' . substr(md5(home_url() . '|' . $languageCode . '|' . time()), 0, 12);
-           $url = home_url('/' . $fallbackSlug . '/');
+           $url          = home_url('/' . $fallbackSlug . '/');
 
            if ($languageCode !== '') {
                $localizedUrl = apply_filters('wpml_permalink', $url, $languageCode, true);
@@ -502,7 +502,7 @@ class AssetsManagerAdmin
 
            $urlParts = wp_parse_url($url);
 
-           if ( ! is_array($urlParts) || empty($urlParts['host'])) {
+           if ( ! is_array($urlParts) || empty($urlParts['host']) ) {
                return $url;
            }
 
@@ -522,13 +522,13 @@ class AssetsManagerAdmin
 
            $domainParts = wp_parse_url($languageDomain);
 
-           if ( ! is_array($domainParts) || empty($domainParts['host'])) {
+           if ( ! is_array($domainParts) || empty($domainParts['host']) ) {
                return $url;
            }
 
            $targetScheme = isset($domainParts['scheme']) ? strtolower($domainParts['scheme']) : $urlScheme;
 
-           if ( ! in_array($targetScheme, array('http', 'https'), true)) {
+           if ( ! in_array($targetScheme, array('http', 'https'), true) ) {
                return $url;
            }
 
@@ -559,15 +559,15 @@ class AssetsManagerAdmin
            ? sanitize_key((string)$wpmlSettings['default_language'])
            : '';
        $directoryForDefaultLanguage = ! empty($wpmlSettings['urls']['directory_for_default_language']);
-       $shouldUseDirectory = $languageCode !== $defaultLanguage || $directoryForDefaultLanguage;
+       $shouldUseDirectory          = $languageCode !== $defaultLanguage || $directoryForDefaultLanguage;
 
-       if ( ! $shouldUseDirectory) {
+       if ( ! $shouldUseDirectory ) {
            return $url;
        }
 
-       $homeUrl  = trailingslashit(home_url('/'));
-       $homePath = (string)parse_url($homeUrl, PHP_URL_PATH);
-       $urlPath  = (string)parse_url($url, PHP_URL_PATH);
+       $homeUrl      = trailingslashit(home_url('/'));
+       $homePath     = (string)parse_url($homeUrl, PHP_URL_PATH);
+       $urlPath      = (string)parse_url($url, PHP_URL_PATH);
        $relativePath = ltrim(substr($urlPath, strlen(rtrim($homePath, '/'))), '/');
 
        if (basename(rtrim($homePath, '/')) === $languageCode) {
@@ -649,7 +649,7 @@ class AssetsManagerAdmin
 
             $postsCount = (int)$query->found_posts;
 
-            if (!$includeEmpty && $postsCount < 1) {
+            if ( ! $includeEmpty && $postsCount < 1 ) {
                 continue;
             }
 
@@ -664,7 +664,10 @@ class AssetsManagerAdmin
         uasort($postTypesList, function ($first, $second) {
             $firstEmpty  = $first['count'] < 1;
             $secondEmpty = $second['count'] < 1;
-            if ($firstEmpty !== $secondEmpty) { return $firstEmpty ? 1 : -1; }
+
+            if ($firstEmpty !== $secondEmpty) {
+                return $firstEmpty ? 1 : -1;
+            }
             return strnatcasecmp($first['label'], $second['label']);
         });
 
@@ -712,7 +715,7 @@ class AssetsManagerAdmin
 
             $archiveUrl = get_post_type_archive_link($postTypeKey);
 
-            if (! $archiveUrl) {
+            if ( ! $archiveUrl ) {
                 continue;
             }
 
@@ -726,7 +729,10 @@ class AssetsManagerAdmin
         uasort($archives, function ($first, $second) {
             $firstEmpty  = $first['count'] < 1;
             $secondEmpty = $second['count'] < 1;
-            if ($firstEmpty !== $secondEmpty) { return $firstEmpty ? 1 : -1; }
+
+            if ($firstEmpty !== $secondEmpty) {
+                return $firstEmpty ? 1 : -1;
+            }
             return strnatcasecmp($first['label'], $second['label']);
         });
 
@@ -796,7 +802,7 @@ class AssetsManagerAdmin
 
             $termsCount = (int)$termsCount;
 
-            if (!$includeEmpty && $termsCount < 1) {
+            if ( ! $includeEmpty && $termsCount < 1 ) {
                 continue;
             }
 
@@ -809,6 +815,7 @@ class AssetsManagerAdmin
         uasort($taxonomiesList, function ($first, $second) {
             $firstEmpty  = $first['count'] < 1;
             $secondEmpty = $second['count'] < 1;
+
             if ($firstEmpty !== $secondEmpty) {
                 return $firstEmpty ? 1 : -1;
             }
@@ -893,7 +900,7 @@ class AssetsManagerAdmin
             return;
         }
 
-        if (! self::isArchiveManageType($this->data['for']) && ! self::isCustomPostTypeArchiveManageRequest($this->data['for'])) {
+        if ( ! self::isArchiveManageType($this->data['for']) && ! self::isCustomPostTypeArchiveManageRequest($this->data['for']) ) {
             return;
         }
 
@@ -903,7 +910,7 @@ class AssetsManagerAdmin
 
         $wpacuArchivePageUpdate = Misc::getVar('post', 'wpacu_manage_archive_page_assets', false);
 
-        if (! $wpacuArchivePageUpdate) {
+        if ( ! $wpacuArchivePageUpdate ) {
             return;
         }
 
@@ -922,8 +929,8 @@ class AssetsManagerAdmin
 	/**
 	 * Called in Menu.php (within "admin_menu" hook via "activeMenu" method)
 	 */
-	public function renderPage()
+    public function renderPage()
     {
-	    MainAdmin::instance()->parseTemplate('admin-page-assets-manager', $this->data, true);
+        MainAdmin::instance()->parseTemplate('admin-page-assets-manager', $this->data, true);
     }
 }

@@ -11,6 +11,9 @@ namespace WpAssetCleanUp\OptimiseAssets;
  */
 class FontsGoogleLocalUrl
 {
+    /**
+     *
+     */
     const MAX_STYLESHEET_URL_LENGTH = 10000;
 
     /**
@@ -64,25 +67,25 @@ class FontsGoogleLocalUrl
      */
     public static function extractStylesheetReferences($content, $ignoreHtmlComments = false)
     {
-        if (! is_string($content) || $content === '' || stripos($content, 'fonts.googleapis.com') === false) {
+        if ( ! is_string($content) || $content === '' || stripos($content, 'fonts.googleapis.com') === false ) {
             return array();
         }
 
-        $slash = '(?:/|\\\\/)';
+        $slash   = '(?:/|\\\\/)';
         $pattern = '~(?:https?:)?' . $slash . $slash
             . 'fonts\.googleapis\.com' . $slash
             . '(?:css2?|icon)\?[^\s<>"\'\)]+~i';
 
-        if (! preg_match_all($pattern, $content, $matches, PREG_OFFSET_CAPTURE) || empty($matches[0])) {
+        if ( ! preg_match_all($pattern, $content, $matches, PREG_OFFSET_CAPTURE) || empty($matches[0]) ) {
             return array();
         }
 
-        $references = array();
+        $references    = array();
         $commentRanges = $ignoreHtmlComments ? self::getHtmlCommentRanges($content) : array();
 
         foreach ($matches[0] as $match) {
             $rawReference = self::trimTrailingEscapes((string) $match[0]);
-            $offset = (int) $match[1];
+            $offset       = (int) $match[1];
 
             if ($ignoreHtmlComments && self::offsetIsWithinRanges($offset, $commentRanges)) {
                 continue;
@@ -116,22 +119,22 @@ class FontsGoogleLocalUrl
      */
     public static function replaceReference($content, $reference, $localUrl)
     {
-        if (! is_string($content) || ! is_array($reference) || empty($reference['raw']) || ! is_string($localUrl) || $localUrl === '') {
+        if ( ! is_string($content) || ! is_array($reference) || empty($reference['raw']) || ! is_string($localUrl) || $localUrl === '' ) {
             return $content;
         }
 
         $replacement = $localUrl;
 
-        if (! empty($reference['html_encoded'])) {
+        if ( ! empty($reference['html_encoded']) ) {
             $replacement = str_replace('&', '&amp;', $replacement);
         }
 
-        if (! empty($reference['escaped_slashes'])) {
+        if ( ! empty($reference['escaped_slashes']) ) {
             $replacement = str_replace('/', '\\/', $replacement);
         }
 
         if (isset($reference['offset'])) {
-            $offset = (int) $reference['offset'];
+            $offset    = (int) $reference['offset'];
             $rawLength = strlen($reference['raw']);
 
             if ($offset >= 0 && substr($content, $offset, $rawLength) === $reference['raw']) {
@@ -149,13 +152,13 @@ class FontsGoogleLocalUrl
      */
     private static function getHtmlCommentRanges($content)
     {
-        $ranges = array();
-        $cursor = 0;
+        $ranges        = array();
+        $cursor        = 0;
         $contentLength = strlen($content);
 
         while (($start = strpos($content, '<!--', $cursor)) !== false) {
             $close = strpos($content, '-->', $start + 4);
-            $end = $close === false ? $contentLength : $close + 3;
+            $end   = $close === false ? $contentLength : $close + 3;
             $ranges[] = array($start, $end);
 
             if ($close === false) {
@@ -196,27 +199,28 @@ class FontsGoogleLocalUrl
      */
     public static function extractFontFileReferences($css)
     {
-        if (! is_string($css) || $css === '' || stripos($css, 'fonts.gstatic.com') === false) {
+        if ( ! is_string($css) || $css === '' || stripos($css, 'fonts.gstatic.com') === false ) {
             return array();
         }
 
-        $slash = '(?:/|\\\\/)';
+        $slash   = '(?:/|\\\\/)';
         $pattern = '~(?:https?:)?' . $slash . $slash
             . 'fonts\.gstatic\.com' . $slash
             . '[^\s<>"\'\)]+~i';
 
-        if (! preg_match_all($pattern, $css, $matches) || empty($matches[0])) {
+        if ( ! preg_match_all($pattern, $css, $matches) || empty($matches[0]) ) {
             return array();
         }
 
         $references = array();
-        $seen = array();
+        $seen       = array();
 
         foreach ($matches[0] as $rawReference) {
             $rawReference = self::trimTrailingEscapes((string) $rawReference);
             $canonicalUrl = self::canonicalizeFontFileUrl($rawReference);
 
             $dedupeKey = $rawReference . "\n" . $canonicalUrl;
+
             if ($canonicalUrl === '' || isset($seen[$dedupeKey])) {
                 continue;
             }
@@ -242,7 +246,7 @@ class FontsGoogleLocalUrl
      */
     private static function canonicalizeGoogleUrl($url, $allowedHost, $allowedPaths, $limitLength)
     {
-        if (! is_string($url)) {
+        if ( ! is_string($url) ) {
             return '';
         }
 
@@ -288,9 +292,10 @@ class FontsGoogleLocalUrl
 
         $path = isset($parts['path']) ? $parts['path'] : '/';
 
-        if (! empty($allowedPaths)) {
+        if ( ! empty($allowedPaths) ) {
             $normalizedPath = rtrim($path, '/');
-            if (! in_array($normalizedPath, $allowedPaths, true)) {
+
+            if ( ! in_array($normalizedPath, $allowedPaths, true) ) {
                 return '';
             }
             $path = $normalizedPath;

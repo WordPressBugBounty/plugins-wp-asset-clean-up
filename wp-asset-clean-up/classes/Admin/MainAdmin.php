@@ -32,13 +32,13 @@ class MainAdmin
 	/**
 	 * @return null|MainAdmin
 	 */
-	public static function instance()
+    public static function instance()
     {
-		if ( self::$singleton === null ) {
-			self::$singleton = new self();
+        if ( self::$singleton === null ) {
+            self::$singleton = new self();
 		}
 
-		return self::$singleton;
+        return self::$singleton;
 	}
 
     /**
@@ -70,19 +70,19 @@ class MainAdmin
 	/**
 	 * Parser constructor.
 	 */
-	public function __construct()
+    public function __construct()
     {
-	    add_action( 'admin_footer', array( $this, 'adminFooter' ) );
-	    add_action( 'wp_ajax_' . WPACU_PLUGIN_ID . '_fetch_active_plugins_icons', array( $this, 'ajaxFetchActivePluginsIconsFromWordPressOrg' ) );
+        add_action( 'admin_footer', array( $this, 'adminFooter' ) );
+        add_action( 'wp_ajax_' . WPACU_PLUGIN_ID . '_fetch_active_plugins_icons', array( $this, 'ajaxFetchActivePluginsIconsFromWordPressOrg' ) );
 
 	    // This is triggered AFTER "saveSettings" from 'Settings' class
 	    // In case the settings were just updated, the script will get the latest values
-	    add_action( 'init', array( $this, 'triggersAfterInit' ), 11);
+        add_action( 'init', array( $this, 'triggersAfterInit' ), 11);
 
         if (Main::instance()->isGetAssetsCall) {
             add_action('send_headers', static function() {
-                if ( ! headers_sent()) {
-                    header('X-WPACU-Fetched-Url: '.rawurlencode(Misc::getCurrentPageUrl()));
+                if ( ! headers_sent() ) {
+                    header('X-WPACU-Fetched-Url: ' . rawurlencode(Misc::getCurrentPageUrl()));
                 }
             }, PHP_INT_MAX);
 
@@ -125,7 +125,7 @@ class MainAdmin
             add_filter( 'show_admin_bar', '__return_false' );
         }
 
-	    $this->wpacuHtmlNoticeForAdmin();
+        $this->wpacuHtmlNoticeForAdmin();
 
         // Fix: When using Query Monitor, the "Update" button from the CSS/JS manager was showing up on top of the bottom Query Monitor data
         if (Menu::isPluginPage() === 'assets_manager' && wpacuIsPluginActive('query-monitor/query-monitor.php')) {
@@ -163,6 +163,13 @@ class MainAdmin
         self::$topAdminNoticeDisplayed = true;
     }
 
+    /**
+     * Build an admin URL for a notice action, keeping the DEV notice preview parameter when present.
+     *
+     * @param string $path
+     *
+     * @return string
+     */
     public static function getNoticeActionUrl($path)
     {
         $url = admin_url($path);
@@ -176,7 +183,7 @@ class MainAdmin
      */
     public static function getAllSetTaxonomies($postType)
     {
-        if ( ! $postType) {
+        if ( ! $postType ) {
             return array();
         }
 
@@ -205,13 +212,13 @@ class MainAdmin
         foreach ($allPostTypeTaxonomyTerms as $obj) {
             $taxonomyObj = get_taxonomy($obj->taxonomy);
 
-            if ( ! $taxonomyObj->show_ui) {
+            if ( ! $taxonomyObj->show_ui ) {
                 continue;
             }
             $finalList[$taxonomyObj->label][] = (array)$obj;
         }
 
-        if ( ! empty($finalList)) {
+        if ( ! empty($finalList) ) {
             foreach (array_keys($finalList) as $taxonomyLabel) {
                 usort($finalList[$taxonomyLabel], static function ($a, $b) {
                     return strcasecmp($a['name'], $b['name']);
@@ -227,25 +234,25 @@ class MainAdmin
     /**
 	 * @return void
 	 */
-	public function ajaxFetchActivePluginsIconsFromWordPressOrg()
+    public function ajaxFetchActivePluginsIconsFromWordPressOrg()
 	{
-		if ( ! isset($_POST['wpacu_nonce']) ) {
-			echo 'Error: The security nonce was not sent for verification. Location: '.__METHOD__;
-			return;
+        if ( ! isset($_POST['wpacu_nonce']) ) {
+            echo 'Error: The security nonce was not sent for verification. Location: ' . __METHOD__;
+            return;
 		}
 
-		if ( ! wp_verify_nonce($_POST['wpacu_nonce'], 'wpacu_fetch_active_plugins_icons') ) {
-			echo 'Error: The security check has failed. Location: '.__METHOD__;
-			return;
+        if ( ! wp_verify_nonce($_POST['wpacu_nonce'], 'wpacu_fetch_active_plugins_icons') ) {
+            echo 'Error: The security check has failed. Location: ' . __METHOD__;
+            return;
 		}
 
-		if (! isset($_POST['action']) || ! Menu::userCanAccessPlugin()) {
-			return;
+        if ( ! isset($_POST['action']) || ! Menu::userCanAccessPlugin() ) {
+            return;
 		}
 
-		$activePluginsIcons = MiscAdmin::fetchActiveFreePluginsIconsFromWordPressOrg();
+        $activePluginsIcons = MiscAdmin::fetchActiveFreePluginsIconsFromWordPressOrg();
 
-		wp_send_json_success(array(
+        wp_send_json_success(array(
 			'icons_count' => is_array($activePluginsIcons) ? count($activePluginsIcons) : 0
 		));
 	}
@@ -262,29 +269,30 @@ class MainAdmin
 	/**
 	 *
 	 */
-	public function ajaxFetchActivePluginsJsFooterCode()
+    public function ajaxFetchActivePluginsJsFooterCode()
 	{
-		if (! Menu::isPluginPage() || ! Menu::userCanAccessPlugin()) {
-			return;
+        if ( ! Menu::isPluginPage() || ! Menu::userCanAccessPlugin() ) {
+            return;
 		}
 
-		$forcePluginIconsDownload = isset($_GET['wpacu_force_plugin_icons_fetch']);
+        $forcePluginIconsDownload = isset($_GET['wpacu_force_plugin_icons_fetch']);
 
-		if ($forcePluginIconsDownload) {
-			delete_transient(WPACU_PLUGIN_ID . '_active_plugins_icons');
-			delete_transient(WPACU_PLUGIN_ID . '_active_plugins_icons_fetch_lock');
+        if ($forcePluginIconsDownload) {
+            delete_transient(WPACU_PLUGIN_ID . '_active_plugins_icons');
+            delete_transient(WPACU_PLUGIN_ID . '_active_plugins_icons_fetch_lock');
 		}
 
-		$triggerPluginIconsDownload = $forcePluginIconsDownload || MiscAdmin::shouldFetchActiveFreePluginsIcons();
+        $triggerPluginIconsDownload = $forcePluginIconsDownload || MiscAdmin::shouldFetchActiveFreePluginsIcons();
 
-		if (! $triggerPluginIconsDownload) {
-			return;
+        if ( ! $triggerPluginIconsDownload ) {
+            return;
 		}
 		?>
+		<?php JqueryLoader::printReadyHelper(); ?>
 		<script type="text/javascript" >
-            jQuery(document).ready(function($) {
+            window.wpacuJqueryReady(function($) {
                 let wpacuDataToSend = {
-                    'action': '<?php echo WPACU_PLUGIN_ID.'_fetch_active_plugins_icons'; ?>',
+                    'action': '<?php echo WPACU_PLUGIN_ID . '_fetch_active_plugins_icons'; ?>',
                     'wpacu_nonce': '<?php echo wp_create_nonce('wpacu_fetch_active_plugins_icons'); ?>'
                 };
 
@@ -297,7 +305,7 @@ class MainAdmin
 	/**
 	 *
 	 */
-	public function triggersAfterInit()
+    public function triggersAfterInit()
 	{
         // Fetch the page in the background to see what scripts/styles are already loading
         // This applies only for front-end loading
@@ -312,7 +320,7 @@ class MainAdmin
 
             // Save CSS/JS list that is printed in the <BODY>
             add_action( 'wp_print_footer_scripts', array( $this, 'saveFooterAssets' ), 100000000 );
-            add_action( 'wp_footer', array( $this, 'printScriptsStyles' ), ( PHP_INT_MAX - 1 ) );
+            add_action( 'wp_footer',               array( $this, 'printScriptsStyles' ), ( PHP_INT_MAX - 1 ) );
         }
 
         $metaboxes = new MetaBoxes;
@@ -351,7 +359,7 @@ class MainAdmin
             }
 
             foreach ($allAssets[$assetType] as $assetObj) {
-                if (! empty($assetObj->deps)) {
+                if ( ! empty($assetObj->deps) ) {
                     foreach ($assetObj->deps as $dep) {
                         $allDepsParentToChild[$assetType][$dep][] = $assetObj->handle;
                         $allDepsChildToParent[$assetType][$assetObj->handle][] = $dep;
@@ -374,7 +382,7 @@ class MainAdmin
      */
     public function alterAssetObj($data, $alterPosition = true)
     {
-        if (! empty($data['all']['styles'])) {
+        if ( ! empty($data['all']['styles']) ) {
             $data['core_styles_loaded'] = false;
 
             foreach ($data['all']['styles'] as $obj) {
@@ -384,13 +392,13 @@ class MainAdmin
                     $obj->handleOriginal = $handleMaybeAliases['handle_original'];
                 }
 
-                if (! isset($obj->handle)) {
+                if ( ! isset($obj->handle) ) {
                     unset($data['all']['styles']['']);
                     continue;
                 }
 
                 // From WordPress directories (false by default, unless it was set to true before: in Sorting.php for instance)
-                if (! isset($obj->wp)) {
+                if ( ! isset($obj->wp) ) {
                     $obj->wp = false;
                 }
 
@@ -412,7 +420,7 @@ class MainAdmin
                 if (isset($obj->src) && $obj->src) {
                     $localSrc = Misc::getLocalSrcIfExist($obj->src);
 
-                    if (! empty($localSrc)) {
+                    if ( ! empty($localSrc) ) {
                         $obj->baseUrl = $localSrc['base_url'];
                     }
 
@@ -424,7 +432,7 @@ class MainAdmin
             }
         }
 
-        if (! empty($data['all']['scripts'])) {
+        if ( ! empty($data['all']['scripts']) ) {
             $data['core_scripts_loaded'] = false;
 
             foreach ($data['all']['scripts'] as $obj) {
@@ -434,13 +442,13 @@ class MainAdmin
                     $obj->handleOriginal = $handleMaybeAliases['handle_original'];
                 }
 
-                if (! isset($obj->handle)) {
+                if ( ! isset($obj->handle) ) {
                     unset($data['all']['scripts']['']);
                     continue;
                 }
 
                 // From WordPress directories (false by default, unless it was set to true before: in Sorting.php for instance)
-                if (! isset($obj->wp)) {
+                if ( ! isset($obj->wp) ) {
                     $obj->wp = false;
                 }
 
@@ -459,7 +467,7 @@ class MainAdmin
                 if (isset($obj->src) && $obj->src) {
                     $localSrc = Misc::getLocalSrcIfExist($obj->src);
 
-                    if (! empty($localSrc)) {
+                    if ( ! empty($localSrc) ) {
                         $obj->baseUrl = $localSrc['base_url'];
 
                         if (Sorting::matchesWpCoreCriteria($obj, 'scripts')) {
@@ -592,7 +600,7 @@ class MainAdmin
         $isFrontEndEditView  = Main::instance()->isFrontendEditView;
         $isDashboardEditView = (! $isFrontEndEditView && Main::instance()->isGetAssetsCall);
 
-        if (! $isFrontEndEditView && ! $isDashboardEditView) {
+        if ( ! $isFrontEndEditView && ! $isDashboardEditView ) {
             return;
         }
 
@@ -688,12 +696,12 @@ class MainAdmin
             $stylesList = $stylesBeforeUnload['registered'];
         } else { // "Manage in the Dashboard"
             $stylesListFilterAll = MainFront::instance()->wpStylesFilter($wp_styles, 'registered');
-            $stylesList = $stylesListFilterAll->registered;
+            $stylesList          = $stylesListFilterAll->registered;
         }
 
-        if (! empty($stylesList)) {
+        if ( ! empty($stylesList) ) {
             foreach ($manageStyles as $handle) {
-                if (! isset($stylesList[$handle]) || in_array($handle, MainFront::instance()->getSkipAssets('styles'))) {
+                if ( ! isset($stylesList[$handle]) || in_array($handle, MainFront::instance()->getSkipAssets('styles')) ) {
                     continue;
                 }
 
@@ -701,12 +709,12 @@ class MainAdmin
             }
 
             // Append unloaded ones (if any)
-            if (! empty($stylesBeforeUnload) && ! empty($currentUnloadedAll['styles'])) {
+            if ( ! empty($stylesBeforeUnload) && ! empty($currentUnloadedAll['styles']) ) {
                 foreach ($currentUnloadedAll['styles'] as $sbuHandle) {
-                    if (! in_array($sbuHandle, $manageStyles)) {
+                    if ( ! in_array($sbuHandle, $manageStyles) ) {
                         // Could be an old style that is not loaded anymore
                         // We have to check that
-                        if (! isset($stylesBeforeUnload['registered'][$sbuHandle]) || in_array($sbuHandle, MainFront::instance()->getSkipAssets('styles'))) {
+                        if ( ! isset($stylesBeforeUnload['registered'][$sbuHandle]) || in_array($sbuHandle, MainFront::instance()->getSkipAssets('styles')) ) {
                             continue;
                         }
 
@@ -728,11 +736,11 @@ class MainAdmin
             $scriptsList = $scriptsBeforeUnload['registered'];
         }
 
-        if (! empty($scriptsList)) {
+        if ( ! empty($scriptsList) ) {
             /* These scripts below are used by this plugin (except admin-bar) and they should not show in the list
                as they are loaded only when you (or other admin) manage the assets, never for your website visitors */
             foreach ($manageScripts as $handle) {
-                if (! isset($scriptsList[$handle]) || in_array($handle, MainFront::instance()->getSkipAssets('scripts'))) {
+                if ( ! isset($scriptsList[$handle]) || in_array($handle, MainFront::instance()->getSkipAssets('scripts')) ) {
                     continue;
                 }
 
@@ -740,12 +748,12 @@ class MainAdmin
             }
 
             // Append unloaded ones (if any)
-            if (! empty($scriptsBeforeUnload) && ! empty($currentUnloadedAll['scripts'])) {
+            if ( ! empty($scriptsBeforeUnload) && ! empty($currentUnloadedAll['scripts']) ) {
                 foreach ($currentUnloadedAll['scripts'] as $sbuHandle) {
-                    if (! in_array($sbuHandle, $manageScripts)) {
+                    if ( ! in_array($sbuHandle, $manageScripts) ) {
                         // Could be an old script that is not loaded anymore
                         // We have to check that
-                        if (! isset($scriptsBeforeUnload['registered'][$sbuHandle]) || in_array($sbuHandle, MainFront::instance()->getSkipAssets('scripts'))) {
+                        if ( ! isset($scriptsBeforeUnload['registered'][$sbuHandle]) || in_array($sbuHandle, MainFront::instance()->getSkipAssets('scripts')) ) {
                             continue;
                         }
 
@@ -760,7 +768,7 @@ class MainAdmin
 
             }
 
-        if (! empty($list['styles']) || ! empty($list['scripts'])) {
+        if ( ! empty($list['styles']) || ! empty($list['scripts']) ) {
             Update::updateHandlesInfo( $list );
         }
 
@@ -970,14 +978,14 @@ class MainAdmin
             $list['wpacu_fetched_url'] = Misc::getCurrentPageUrl(false);
             $list['wpacu_fetched_context_is_homepage'] = is_front_page() || is_home();
 
-            if ( ! headers_sent()) {
-                header('X-WPACU-Fetched-Url: '.rawurlencode($list['wpacu_fetched_url']));
+            if ( ! headers_sent() ) {
+                header('X-WPACU-Fetched-Url: ' . rawurlencode($list['wpacu_fetched_url']));
             }
 
             if (isset($_GET['wpacu_print']) && Menu::userCanAccessPlugin()) {
                 // Asset metadata can contain HTML; keep it inside the diagnostic comment.
-                echo '<!-- Enqueued List: '."\n".esc_html(print_r($list, true))."\n".' -->';
-                echo '<!-- Hardcoded List: '."\n".'{wpacu_hardcoded_assets_printed}'."\n".' -->';
+                echo '<!-- Enqueued List: ' . "\n" . esc_html(print_r($list, true)) . "\n" . ' -->';
+                echo '<!-- Hardcoded List: ' . "\n" . '{wpacu_hardcoded_assets_printed}' . "\n" . ' -->';
             }
 
             echo Main::START_DEL_ENQUEUED  . Main::encodeFetchList($list, Main::START_DEL_ENQUEUED) . Main::END_DEL_ENQUEUED; // Loaded via wp_enqueue_scripts()
@@ -990,7 +998,7 @@ class MainAdmin
             });
         } elseif ($isDashboardEditView && isset($_GET['wpacu_just_hardcoded'])) {
             if (isset($_GET['wpacu_print']) && Menu::userCanAccessPlugin()) {
-                echo '<!-- Hardcoded list: '."\n".'{wpacu_hardcoded_assets_printed}'."\n".' -->';
+                echo '<!-- Hardcoded list: ' . "\n" . '{wpacu_hardcoded_assets_printed}' . "\n" . ' -->';
             }
 
             // AJAX call just for the hardcoded assets
@@ -1011,26 +1019,26 @@ class MainAdmin
      * @noinspection PhpUndefinedVariableInspection
      * @noinspection NestedAssignmentsUsageInspection
      */
-	public function ajaxGetJsonListCallback()
+    public function ajaxGetJsonListCallback()
 	{
-		if ( ! isset($_POST['wpacu_nonce']) || ! is_string($_POST['wpacu_nonce']) ) {
-			echo 'Error: The security nonce was not sent for verification. Location: '.__METHOD__;
+        if ( ! isset($_POST['wpacu_nonce']) || ! is_string($_POST['wpacu_nonce']) ) {
+            echo 'Error: The security nonce was not sent for verification. Location: ' . __METHOD__;
             exit();
 		}
 
-		if ( ! wp_verify_nonce(wp_unslash($_POST['wpacu_nonce']), 'wpacu_ajax_get_loaded_assets_nonce') ) {
-			echo 'Error: The nonce security check has failed. Location: '.__METHOD__;
+        if ( ! wp_verify_nonce(wp_unslash($_POST['wpacu_nonce']), 'wpacu_ajax_get_loaded_assets_nonce') ) {
+            echo 'Error: The nonce security check has failed. Location: ' . __METHOD__;
             exit();
 		}
 
         if ( ! Menu::userCanAccessPlugin() ) {
-            echo 'Error: Not enough privileges to perform this action. Location: '.__METHOD__;
+            echo 'Error: Not enough privileges to perform this action. Location: ' . __METHOD__;
             exit();
         }
 
         $pageType = sanitize_key(Misc::getVar('post', 'page_type'));
 
-		$postId = (int)Misc::getVar('post', 'post_id'); // if any (could be home page for instance)
+        $postId = (int)Misc::getVar('post', 'post_id'); // if any (could be home page for instance)
 
         $pageUrl = isset($_POST['page_url']) && is_string($_POST['page_url'])
             ? esc_url_raw(wp_unslash($_POST['page_url']))
@@ -1045,9 +1053,9 @@ class MainAdmin
                 echo '<p><span class="dashicons dashicons-warning"></span> ';
                     echo esc_html__('The requested page URL is not allowed.', 'wp-asset-clean-up');
                 echo '</p>';
-           	echo '</div>';
+            echo '</div>';
 
-           	exit();
+            exit();
         }
 
         if ($redirectedToUrl !== '' && ! self::isAllowedAjaxFetchUrl($redirectedToUrl)) {
@@ -1075,25 +1083,25 @@ class MainAdmin
 
         $emptyAssetsList = array('styles' => array(), 'scripts' => array());
 
-		$postStatus = $postId > 0 ? get_post_status($postId) : false;
+        $postStatus = $postId > 0 ? get_post_status($postId) : false;
 
 		// Not homepage, but a post/page? Check if it's published in case AJAX call
 		// wasn't stopped due to JS errors or other reasons
-		if ($postId > 0 && ! in_array($postStatus, array('publish', 'private'))) {
-			exit(__('The CSS/JS files will be available to manage once the post/page is published.', 'wp-asset-clean-up'));
+        if ($postId > 0 && ! in_array($postStatus, array('publish', 'private'))) {
+            exit(__('The CSS/JS files will be available to manage once the post/page is published.', 'wp-asset-clean-up'));
 		}
 
-		if ($postId > 0) {
-			$type = 'post'; // Post, Page, Media Attachment, Custom Post Type
+        if ($postId > 0) {
+            $type = 'post'; // Post, Page, Media Attachment, Custom Post Type
 		} elseif (self::isLatestPostsHomePage($postId, $pageType)) {
-			$type = 'front_page'; // Homepage (latest posts)
+            $type = 'front_page'; // Homepage (latest posts)
 		} else {
             $type = apply_filters('wpacu_internal_is_dashboard_ajax_call_for_specific_page_type', '');
         }
 
-		$wpacuListE = $wpacuListH = '';
+        $wpacuListE = $wpacuListH = '';
 
-		$settings = new Settings();
+        $settings = new Settings();
 
         $data = array(
             'is_dashboard_view' => true
@@ -1101,9 +1109,10 @@ class MainAdmin
 
 		// If the post status is 'private' only direct method can be used to fetch the assets
 		// as the remote post one will return a 404 error since the page is accessed as a guest visitor
-		if (Main::$domGetType === 'direct' || $postStatus === 'private') {
+        if (Main::$domGetType === 'direct' || $postStatus === 'private') {
             if (isset($_POST['wpacu_prepare_direct'])) {
                 $challenge = Main::newDirectFetchChallenge($fetchUrl);
+
                 if ($challenge === '') {
                     wp_send_json_error();
                 }
@@ -1113,6 +1122,7 @@ class MainAdmin
             $challenge = Misc::getVar('post', Main::FETCH_CHALLENGE_KEY);
             $blocksE   = Misc::getVar('post', 'wpacu_list_e');
             $blocksH   = Misc::getVar('post', 'wpacu_list_h');
+
             if (is_string($blocksE) && is_string($blocksH) && Main::consumeDirectFetchChallenge($challenge, $fetchUrl)) {
                 $wpacuListE = Main::extractVerifiedFetchList($blocksE, Main::START_DEL_ENQUEUED, Main::END_DEL_ENQUEUED, $challenge);
                 $wpacuListH = Main::extractVerifiedFetchList($blocksH, Main::START_DEL_HARDCODED, Main::END_DEL_HARDCODED, $challenge);
@@ -1132,6 +1142,7 @@ class MainAdmin
 
             $challenge    = Main::newFetchChallenge();
             $wpRemotePost = self::requestAssetList($fetchUrl, $challenge, true);
+
             if (is_wp_error($wpRemotePost) && $wpRemotePost->get_error_code() === 'wpacu_asset_list_redirect') {
                 if ($selectedContextIsHomePage === null) {
                     $selectedContextIsHomePage = self::selectedDashboardContextRepresentsHomePage($pageType, $postId, $pageUrl);
@@ -1155,7 +1166,7 @@ class MainAdmin
                 exit();
             }
 
-			$contents = (is_array($wpRemotePost) && isset($wpRemotePost['body']) && (! is_wp_error($wpRemotePost))) ? $wpRemotePost['body'] : '';
+            $contents = (is_array($wpRemotePost) && isset($wpRemotePost['body']) && (! is_wp_error($wpRemotePost))) ? $wpRemotePost['body'] : '';
 
             if ($contents) {
                 $wpacuListE = Main::extractVerifiedFetchList($contents, Main::START_DEL_ENQUEUED, Main::END_DEL_ENQUEUED, $challenge);
@@ -1165,7 +1176,7 @@ class MainAdmin
 			// The list of assets COULD NOT be retrieved via "WP Remote POST" for this server
 			// EITHER the enqueued or hardcoded list of assets HAS TO BE RETRIEVED
 			// Print out the 'error' response to make the user aware about it
-			if ( ! ($wpacuListE || $wpacuListH) ) {
+            if ( ! ($wpacuListE || $wpacuListH) ) {
                 // 'body' is set, and it's not an array
                 if ( is_wp_error($wpRemotePost) ) {
                     // Replace the error object with an array structure to avoid fatal error
@@ -1188,12 +1199,12 @@ class MainAdmin
                 $data['is_wp_error']     = true;
                 $data['wp_remote_post']  = $wpRemotePost;
 
-				if ($type && in_array($type, array('post', 'front_page'))) {
-					$data['page_options'] = MetaBoxes::getPageOptions( $postId, $type );
+                if ($type && in_array($type, array('post', 'front_page'))) {
+                    $data['page_options'] = MetaBoxes::getPageOptions( $postId, $type );
 				}
 
-				self::instance()->parseTemplate('meta-box-loaded', $data, true);
-				exit();
+                self::instance()->parseTemplate('meta-box-loaded', $data, true);
+                exit();
 			}
 		}
 
@@ -1207,8 +1218,8 @@ class MainAdmin
         }
 
 		// [START] Enqueued CSS/JS (most of them or all)
-		$jsonE = base64_decode($wpacuListE);
-		$data['all'] = (array) json_decode($jsonE);
+        $jsonE = base64_decode($wpacuListE);
+        $data['all'] = (array) json_decode($jsonE);
 
         $fetchedUrlFromPayload = isset($data['all']['wpacu_fetched_url'])
             ? esc_url_raw((string)$data['all']['wpacu_fetched_url'])
@@ -1221,7 +1232,7 @@ class MainAdmin
                 $selectedContextIsHomePage = self::selectedDashboardContextRepresentsHomePage($pageType, $postId, $pageUrl);
             }
 
-            if ( ! $selectedContextIsHomePage) {
+            if ( ! $selectedContextIsHomePage ) {
                 self::printDashboardFetchRedirectNotice($fetchUrl, home_url('/'), false);
                 exit();
             }
@@ -1248,21 +1259,21 @@ class MainAdmin
 		// [END] Enqueued CSS/JS (most of them or all)
 
 		// [START] Hardcoded (if any)
-		if ($wpacuListH) {
+        if ($wpacuListH) {
 			// Only set the following variables if there is at least one hardcoded LINK/STYLE/SCRIPT
-			$jsonH                    = base64_decode( $wpacuListH );
-			$data['all']['hardcoded'] = (array) json_decode( $jsonH, ARRAY_A );
+            $jsonH                    = base64_decode( $wpacuListH );
+            $data['all']['hardcoded'] = (array) json_decode( $jsonH, ARRAY_A );
 
-			if ( ! empty($data['all']['hardcoded']['within_conditional_comments']) ) {
-				ObjectCache::wpacu_cache_set( 'wpacu_hardcoded_content_within_conditional_comments', $data['all']['hardcoded']['within_conditional_comments'] );
+            if ( ! empty($data['all']['hardcoded']['within_conditional_comments']) ) {
+                ObjectCache::wpacu_cache_set( 'wpacu_hardcoded_content_within_conditional_comments', $data['all']['hardcoded']['within_conditional_comments'] );
 			}
 		}
 		// [END] Hardcoded (if any)
 
-		$data['current_unloaded_page_level'] = Main::instance()->getAssetsUnloadedPageLevel( $postId, 'dash', true );
+        $data['current_unloaded_page_level'] = Main::instance()->getAssetsUnloadedPageLevel( $postId, 'dash', true );
 
         // e.g. for "Loaded" and "Unloaded" statuses
-		$data['current_unloaded_all'] = isset($data['all']['current_unloaded_all'])
+        $data['current_unloaded_all'] = isset($data['all']['current_unloaded_all'])
                 ? (array)$data['all']['current_unloaded_all']
                 : $emptyAssetsList;
 
@@ -1274,72 +1285,72 @@ class MainAdmin
         }
 
         if ($data['plugin_settings']['assets_list_layout'] === 'by-location') {
-			$data['all'] = Sorting::appendLocation($data['all']);
+            $data['all'] = Sorting::appendLocation($data['all']);
 		} else {
-			$data['all'] = Sorting::sortListByAlpha($data['all']);
+            $data['all'] = Sorting::sortListByAlpha($data['all']);
 		}
 
         $data['fetch_url'] = $fetchUrl;
-		$data['global_unload'] = Main::instance()->getGlobalUnload();
+        $data['global_unload'] = Main::instance()->getGlobalUnload();
 
         $data['is_bulk_unloadable'] = $data['bulk_unloaded_type'] = false;
 
-		$data['bulk_unloaded']['post_type'] = $emptyAssetsList;
+        $data['bulk_unloaded']['post_type'] = $emptyAssetsList;
 
 		// Post Information
-		if ($postId > 0) {
-			$postData = get_post($postId);
+        if ($postId > 0) {
+            $postData = get_post($postId);
 
-			if (isset($postData->post_type) && $postData->post_type) {
+            if (isset($postData->post_type) && $postData->post_type) {
 				// Current Post Type
-				$data['post_type']                  = $postData->post_type;
+                $data['post_type']                  = $postData->post_type;
 
 				// Are there any assets unloaded for this specific post type?
 				// (e.g. page, post, product (from WooCommerce) or another custom post type)
-				$data['bulk_unloaded']['post_type'] = Main::instance()->getBulkUnload('post_type', $data['post_type']);
-				$data['bulk_unloaded_type']         = 'post_type';
-				$data['is_bulk_unloadable']         = true;
-				$data['post_type_has_tax_assoc']    = self::getAllSetTaxonomies($data['post_type']);
+                $data['bulk_unloaded']['post_type'] = Main::instance()->getBulkUnload('post_type', $data['post_type']);
+                $data['bulk_unloaded_type']         = 'post_type';
+                $data['is_bulk_unloadable']         = true;
+                $data['post_type_has_tax_assoc']    = self::getAllSetTaxonomies($data['post_type']);
 			}
 		}
 
 		// DO NOT alter any position as it's already verified and set
 		// This AJAX call is for printing the assets that were already fetched
-		$data = self::instance()->alterAssetObj($data, false);
+        $data = self::instance()->alterAssetObj($data, false);
 
 		$data['wpacu_type'] = $type;
 
 		// e.g. LITE rules: Load it on this page & on all pages of a specific post type
-		$data['load_exceptions_per_page']  = Main::instance()->getLoadExceptionsPageLevel($type, $postId);
-		$data['load_exceptions_post_type'] = ($type === 'post' && $data['post_type']) ? Main::instance()->getLoadExceptionsPostType($data['post_type']) : array();
+        $data['load_exceptions_per_page']  = Main::instance()->getLoadExceptionsPageLevel($type, $postId);
+        $data['load_exceptions_post_type'] = ($type === 'post' && $data['post_type']) ? Main::instance()->getLoadExceptionsPostType($data['post_type']) : array();
 
 		$data = apply_filters('wpacu_internal_data_var_template', $data);
 
 		$data['handle_rows_contracted'] = AssetsManager::getHandleRowStatus();
 
-		$data['total_styles']  = ! empty($data['all']['styles'])  ? count($data['all']['styles'])  : 0;
-		$data['total_scripts'] = ! empty($data['all']['scripts']) ? count($data['all']['scripts']) : 0;
+        $data['total_styles']  = ! empty($data['all']['styles'])  ? count($data['all']['styles'])  : 0;
+        $data['total_scripts'] = ! empty($data['all']['scripts']) ? count($data['all']['scripts']) : 0;
 
-		$data['all_deps'] = self::instance()->getAllDeps($data['all']);
+        $data['all_deps'] = self::instance()->getAllDeps($data['all']);
 
 		$data['preloads'] = Preloads::instance()->getPreloads();
 
 		$data['handle_load_logged_in'] = Main::instance()->getHandleLoadLoggedIn();
 
-		$data['handle_notes'] = AssetsManager::getHandleNotes();
+        $data['handle_notes'] = AssetsManager::getHandleNotes();
 
-		$data['ignore_child'] = Main::instance()->getIgnoreChildren();
+        $data['ignore_child'] = Main::instance()->getIgnoreChildren();
 
-		$data['page_options'] = array();
-		$data['show_page_options'] = false;
+        $data['page_options'] = array();
+        $data['show_page_options'] = false;
 
-		if (in_array($type, array('post', 'front_page'))) {
-			$data['show_page_options'] = true;
-			$data['page_options'] = MetaBoxes::getPageOptions($postId, $type);
+        if (in_array($type, array('post', 'front_page'))) {
+            $data['show_page_options'] = true;
+            $data['page_options'] = MetaBoxes::getPageOptions($postId, $type);
 		}
 
 		self::instance()->parseTemplate('meta-box-loaded', $data, true);
-		exit();
+        exit();
 	}
 
     /**
@@ -1367,6 +1378,7 @@ class MainAdmin
         $maxRedirects = $canonicalOnly ? 5 : 3;
         $requestArgs  = array('redirection' => 0);
         $guestCookies = array();
+
         if ( ! $canonicalOnly ) {
             $requestArgs['timeout'] = 25;
         }
@@ -1383,12 +1395,14 @@ class MainAdmin
 
             $status   = (int)wp_remote_retrieve_response_code($response);
             $location = wp_remote_retrieve_header($response, 'location');
+
             if ( ! in_array($status, array(301, 302, 303, 307, 308), true) || ! is_string($location) || $location === '' ) {
                 return $response;
             }
 
             $nextUrl = Misc::removeManagerQueryArgs(\WP_Http::make_absolute_url($location, $finalUrl), $fetchKeys);
             $allowed = self::isAllowedAjaxFetchUrl($nextUrl);
+
             if ( $canonicalOnly && ( ! $allowed || self::fetchedUrlRedirectedToDifferentLocation($pageUrl, $nextUrl)) ) {
                 return new \WP_Error('wpacu_asset_list_redirect', __('The selected page redirects to a different URL.', 'wp-asset-clean-up'), $nextUrl);
             }
@@ -1402,6 +1416,7 @@ class MainAdmin
             }
 
             $finalUrl = $nextUrl;
+
             if (in_array($status, array(301, 302, 303), true)) {
                 $method = 'GET';
             }
@@ -1424,6 +1439,7 @@ class MainAdmin
     private static function getDashboardRedirectCookieHeaders($response, $from, $to, &$jar)
     {
         $setCookie = wp_remote_retrieve_header($response, 'set-cookie');
+
         if ( ! $jar && ! $setCookie ) {
             return array();
         }
@@ -1432,12 +1448,14 @@ class MainAdmin
         $iriClass = class_exists('WpOrg\\Requests\\Iri') ? 'WpOrg\\Requests\\Iri' : 'Requests_IRI';
         $source   = new $iriClass($from);
         $target   = new $iriClass($to);
+
         if ($source->scheme !== $target->scheme || $source->authority !== $target->authority) {
             $jar = array();
             return array();
         }
 
         $now = time();
+
         if ($setCookie && isset($response['http_response']) && $response['http_response'] instanceof \WP_HTTP_Requests_Response) {
             $raw         = $response['http_response']->get_response_object();
             $cookieClass = class_exists('WpOrg\\Requests\\Cookie') ? 'WpOrg\\Requests\\Cookie' : 'Requests_Cookie';
@@ -1446,6 +1464,7 @@ class MainAdmin
             foreach ($raw->headers->getValues('Set-Cookie') as $line) {
                 $headers               = new $headerClass();
                 $headers['Set-Cookie'] = $line;
+
                 foreach ($cookieClass::parse_from_headers($headers, $source, $now) as $cookie) {
                     $scope       = serialize(array(strtolower($cookie->attributes['domain']), $cookie->attributes['path'], $cookie->name));
                     $jar[$scope] = $cookie;
@@ -1454,9 +1473,11 @@ class MainAdmin
         }
 
         $byPathLength = array();
+
         foreach ($jar as $key => $cookie) {
             // Requests normalizes both expiry attributes to absolute times when it parses the response.
             $deadline = isset($cookie->attributes['max-age']) ? $cookie->attributes['max-age'] : null;
+
             if ($deadline === null && isset($cookie->attributes['expires'])) {
                 $deadline = $cookie->attributes['expires'];
             }
@@ -1476,6 +1497,7 @@ class MainAdmin
         // More specific paths go first. A name-keyed WP HTTP cookies array would discard duplicates.
         krsort($byPathLength, SORT_NUMERIC);
         $pairs = array();
+
         foreach ($byPathLength as $group) {
             $pairs[] = implode('; ', $group);
         }
@@ -1532,7 +1554,7 @@ class MainAdmin
         $requestedParts = wp_parse_url($requestedUrl);
         $finalParts     = wp_parse_url($finalUrl);
 
-        if (! is_array($requestedParts) || ! is_array($finalParts)) {
+        if ( ! is_array($requestedParts) || ! is_array($finalParts) ) {
             return false;
         }
 
@@ -1594,11 +1616,12 @@ class MainAdmin
 
         $requestedQuery = isset($requestedParts['query']) ? $requestedParts['query'] : '';
         $finalQuery     = isset($finalParts['query']) ? $finalParts['query'] : '';
+
         if ($requestedQuery === $finalQuery) {
             return false;
         }
 
-        $ignoredArgs = array_flip(self::getRedirectComparisonIgnoredQueryArgs());
+        $ignoredArgs       = array_flip(self::getRedirectComparisonIgnoredQueryArgs());
         $queryValuesByName = static function ($query) use ($ignoredArgs) {
             $values = array();
 
@@ -1612,6 +1635,7 @@ class MainAdmin
                 $phpKey = array();
                 parse_str($pair[0] . '=1', $phpKey);
                 $root = (string)key($phpKey);
+
                 if (isset($ignoredArgs[$root])) {
                     continue;
                 }
@@ -1964,22 +1988,22 @@ class MainAdmin
 	 *
      * @noinspection NestedAssignmentsUsageInspection
      */
-	public function ajaxLoadRestrictedPageAreaCallback()
+    public function ajaxLoadRestrictedPageAreaCallback()
 	{
         if ( ! Menu::userCanAccessPlugin() ) {
             wp_die('Error: You are not allowed to access this area.');
         }
 
-		if ( ! isset( $_POST['wpacu_nonce'] ) || ! wp_verify_nonce( $_POST['wpacu_nonce'], 'wpacu_ajax_load_page_restricted_area_nonce' ) ) {
-			echo 'Error: The security nonce is not valid.';
-			exit();
+        if ( ! isset( $_POST['wpacu_nonce'] ) || ! wp_verify_nonce( $_POST['wpacu_nonce'], 'wpacu_ajax_load_page_restricted_area_nonce' ) ) {
+            echo 'Error: The security nonce is not valid.';
+            exit();
 		}
 
-		if ( ! isset($_POST['post_id']) ) {
-			wp_die('Error: The requested post ID is missing.');
+        if ( ! isset($_POST['post_id']) ) {
+            wp_die('Error: The requested post ID is missing.');
 		}
 
-		$postId   = (int)Misc::getVar('post', 'post_id'); // Zero is valid for the latest-posts homepage.
+        $postId   = (int)Misc::getVar('post', 'post_id'); // Zero is valid for the latest-posts homepage.
         $pageType = sanitize_key(Misc::getVar('post', 'page_type'));
 
         // A zero post ID is valid only for the non-singular homepage that lists the latest posts.
@@ -1989,12 +2013,12 @@ class MainAdmin
             wp_die('Error: The requested post ID is not valid.');
         }
 
-		$data = array();
+        $data = array();
 
-		$data['post_id']   = Main::instance()->currentPostId = $postId;
-		$data['fetch_url'] = Misc::getPageUrl($postId);
+        $data['post_id']   = Main::instance()->currentPostId = $postId;
+        $data['fetch_url'] = Misc::getPageUrl($postId);
 
-		$data['show_page_options'] = true;
+        $data['show_page_options'] = true;
 
         if ($isLatestPostsHomePage) {
             $data['wpacu_type']          = 'front_page';
@@ -2011,52 +2035,52 @@ class MainAdmin
             }
 
 		    // Current Post Type
-		    $data['post_type']          = $post->post_type;
-		    $data['bulk_unloaded_type'] = 'post_type';
-		    $data['is_bulk_unloadable'] = true;
+            $data['post_type']          = $post->post_type;
+            $data['bulk_unloaded_type'] = 'post_type';
+            $data['is_bulk_unloadable'] = true;
 
-		    $data = self::instance()->setPageTemplate($data);
+            $data = self::instance()->setPageTemplate($data);
         }
 
-		switch (assetCleanUpHasNoLoadMatches($data['fetch_url'])) {
-			case 'is_set_in_settings':
+        switch (assetCleanUpHasNoLoadMatches($data['fetch_url'])) {
+            case 'is_set_in_settings':
 				// The rules from "Settings" -> "Plugin Usage Preferences" -> "Do not load the plugin on certain pages" will be checked
-				$data['status']  = 5;
-				break;
+                $data['status']  = 5;
+                break;
 
-			case 'is_set_in_page':
+            case 'is_set_in_page':
 				// The following option from "Page Options" (within the CSS/JS manager of the targeted page) is set: "Do not load Asset CleanUp Pro on this page (this will disable any functionality of the plugin)"
-				$data['status']  = 6;
-				break;
+                $data['status']  = 6;
+                break;
 
-			default:
-				$data['status'] = 1;
+            default:
+                $data['status'] = 1;
 		}
 
 		self::instance()->parseTemplate('meta-box-restricted-page-load', $data, true);
-		exit();
+        exit();
 	}
 
 	/**
 	 * Make administrator more aware if "TEST MODE" is enabled or not
 	 */
-	public function wpacuHtmlNoticeForAdmin()
+    public function wpacuHtmlNoticeForAdmin()
 	{
-		add_action('wp_footer', static function() {
-			if ((WPACU_GET_LOADED_ASSETS_ACTION === true) || (! apply_filters('wpacu_show_admin_console_notice', true)) || OptimizeCommon::preventAnyFrontendOptimization()) {
-				return;
+        add_action('wp_footer', static function() {
+            if ((WPACU_GET_LOADED_ASSETS_ACTION === true) || (! apply_filters('wpacu_show_admin_console_notice', true)) || OptimizeCommon::preventAnyFrontendOptimization()) {
+                return;
 			}
 
-			if ( ! (Menu::userCanAccessPlugin() && ! is_admin()) ) {
-				return;
+            if ( ! (Menu::userCanAccessPlugin() && ! is_admin()) ) {
+                return;
 			}
 
-			if (Main::instance()->settings['test_mode']) {
-				$testModeNotice = __('Test Mode is enabled. Unload rules and optimizations apply only to logged-in users who can access Asset CleanUp.', 'wp-asset-clean-up');
-				$consoleMessage = WPACU_PLUGIN_TITLE . ': ' . $testModeNotice;
+            if (Main::instance()->settings['test_mode']) {
+                $testModeNotice = __('Test Mode is enabled. Unload rules and optimizations apply only to logged-in users who can access Asset CleanUp.', 'wp-asset-clean-up');
+                $consoleMessage = WPACU_PLUGIN_TITLE . ': ' . $testModeNotice;
 			} else {
-				$consoleMessage = sprintf(__('%s: "LIVE MODE" (test mode is not enabled, thus, all the plugin changes are visible for everyone: you, the logged-in administrator and the regular visitors)', 'wp-asset-clean-up'), WPACU_PLUGIN_TITLE);
-				$testModeNotice = __('The website is in LIVE MODE as "Test Mode" is not enabled. All the plugin changes are visible for everyone: logged-in administrators and regular visitors.', 'wp-asset-clean-up');
+                $consoleMessage = sprintf(__('%s: "LIVE MODE" (test mode is not enabled, thus, all the plugin changes are visible for everyone: you, the logged-in administrator and the regular visitors)', 'wp-asset-clean-up'), WPACU_PLUGIN_TITLE);
+                $testModeNotice = __('The website is in LIVE MODE as "Test Mode" is not enabled. All the plugin changes are visible for everyone: logged-in administrators and regular visitors.', 'wp-asset-clean-up');
 			}
 			?>
             <!--
@@ -2096,12 +2120,13 @@ class MainAdmin
         if ( ! is_file($templateFile) ) {
             throw new \Exception(
             __('The following template file was not found:', 'wp-asset-clean-up') .
-            ' <strong>'.$templateFile.'</strong>'
+            ' <strong>' . $templateFile . '</strong>'
             );
         }
 
         $useFrontendFrame = ($name === 'settings-frontend')
             && \WpAssetCleanUp\FrontendManagerFrame::isEnabled();
+
         if ($useFrontendFrame) {
             $data['frontend_manager_frame'] = true;
         }
@@ -2144,7 +2169,7 @@ class MainAdmin
         $getPageTpl = get_post_meta(Main::instance()->getCurrentPostId(), '_wp_page_template', true);
 
         // Could be a custom post type with no template set
-        if (! $getPageTpl) {
+        if ( ! $getPageTpl ) {
             $getPageTpl = get_page_template();
 
             if (in_array(basename($getPageTpl), array('single.php', 'page.php'))) {
@@ -2152,7 +2177,7 @@ class MainAdmin
             }
         }
 
-        if (! $getPageTpl) {
+        if ( ! $getPageTpl ) {
             return $data;
         }
 
@@ -2169,9 +2194,9 @@ class MainAdmin
 
         if (isset($template) && $template && defined('ABSPATH')) {
             $data['page_template_path'] = str_replace(
-                array(Misc::getWpRootDirPath(), dirname(WP_CONTENT_DIR).'/'),
+                array(Misc::getWpRootDirPath(), dirname(WP_CONTENT_DIR) . '/'),
                 '',
-                '/'.$template
+                '/' . $template
             );
         }
 

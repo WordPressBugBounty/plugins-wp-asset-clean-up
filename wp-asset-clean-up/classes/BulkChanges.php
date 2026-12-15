@@ -33,8 +33,8 @@ class BulkChanges
      */
     public function __construct()
     {
-	    $this->wpacuFor      = sanitize_text_field(Misc::getVar('request', 'wpacu_for',       $this->wpacuFor));
-	    $this->wpacuPostType = sanitize_text_field(Misc::getVar('request', 'wpacu_post_type', $this->wpacuPostType));
+        $this->wpacuFor      = sanitize_text_field(Misc::getVar('request', 'wpacu_for',       $this->wpacuFor));
+        $this->wpacuPostType = sanitize_text_field(Misc::getVar('request', 'wpacu_post_type', $this->wpacuPostType));
 
         if (Misc::getVar('request', 'wpacu_update') == 1) {
             $this->update();
@@ -88,18 +88,18 @@ class BulkChanges
         } elseif ($this->wpacuFor === 'post_types') {
             if (strpos($this->wpacuPostType, 'wpacu_custom_post_type_archive') === false) {
 	            // For the singular page belonging to the post type (e.g. /news/the-post-title-here/)
-	            $values = Main::instance()->getBulkUnload( 'post_type', $this->wpacuPostType );
+                $values = Main::instance()->getBulkUnload( 'post_type', $this->wpacuPostType );
             }
         }
 
         $values = apply_filters('wpacu_internal_bulk_changes_get_count', $values, $this);
 
-	    if ( ! empty($values['styles']) ) {
-		    sort($values['styles']);
+        if ( ! empty($values['styles']) ) {
+            sort($values['styles']);
 	    }
 
-	    if ( ! empty($values['scripts']) ) {
-		    sort($values['scripts']);
+        if ( ! empty($values['scripts']) ) {
+            sort($values['scripts']);
 	    }
 
         return $values;
@@ -110,7 +110,7 @@ class BulkChanges
      */
     public function pageBulkUnloads()
     {
-	    $this->data['assets_info'] = Main::getHandlesInfo();
+        $this->data['assets_info'] = Main::getHandlesInfo();
 	    $this->data = apply_filters('wpacu_internal_bulk_changes_page_bulk_unloads_data', $this->data, $this);
 
         if ( ! isset($this->data['values']) ) {
@@ -118,14 +118,14 @@ class BulkChanges
              * Bulk Unloaded (page types)
              * e.g. Everywhere, Posts, Pages &amp; Custom Post Types, Taxonomies, etc.
             */
-	        $this->data['for'] = $this->wpacuFor;
+            $this->data['for'] = $this->wpacuFor;
 
-	        if ( $this->wpacuFor === 'post_types' ) {
-		        $this->data['post_type'] = $this->wpacuPostType;
+            if ( $this->wpacuFor === 'post_types' ) {
+                $this->data['post_type'] = $this->wpacuPostType;
 
 		        // Get All Public Post Types List
-		        $postTypes                     = get_post_types( array( 'public' => true ) );
-		        $this->data['post_types_list'] = MiscAdmin::filterPostTypesList( $postTypes );
+                $postTypes                     = get_post_types( array( 'public' => true ) );
+                $this->data['post_types_list'] = MiscAdmin::filterPostTypesList( $postTypes );
 	        }
 
             $this->data = apply_filters('wpacu_internal_bulk_changes_page_bulk_unloads_common_data', $this->data, $this);
@@ -145,21 +145,21 @@ class BulkChanges
 	 * @param $postTypesList
 	 * @param $currentPostType
 	 */
-	public static function buildPostTypesListDd($postTypesList, $currentPostType)
+    public static function buildPostTypesListDd($postTypesList, $currentPostType)
     {
         $ddList = array();
 
-	    foreach ($postTypesList as $postTypeKey => $postTypeValue) {
-	        if (in_array($postTypeKey, array('post', 'page', 'attachment'))) {
-		        $ddList['WordPress (default)'][$postTypeKey] = $postTypeValue;
+        foreach ($postTypesList as $postTypeKey => $postTypeValue) {
+            if (in_array($postTypeKey, array('post', 'page', 'attachment'))) {
+                $ddList['WordPress (default)'][$postTypeKey] = $postTypeValue;
             } else {
-		        $ddList['Custom Post Types (Singular pages)'][$postTypeKey] = $postTypeValue;
+                $ddList['Custom Post Types (Singular pages)'][$postTypeKey] = $postTypeValue;
 
-		        $list = Main::instance()->getBulkUnload('custom_post_type_archive_'.$postTypeKey);
+                $list = Main::instance()->getBulkUnload('custom_post_type_archive_' . $postTypeKey);
 
 		        // At least one of the buckets ('styles' or 'scripts') needs to contain something
-		        if (! empty($list['styles']) || ! empty($list['scripts'])) {
-			        $ddList['Custom Post Types (Archive pages)'][ 'wpacu_custom_post_type_archive_'.$postTypeKey ] = $postTypeValue. ' (archive page)';
+                if ( ! empty($list['styles']) || ! empty($list['scripts']) ) {
+                    $ddList['Custom Post Types (Archive pages)'][ 'wpacu_custom_post_type_archive_' . $postTypeKey ] = $postTypeValue . ' (archive page)';
 		        }
             }
 	    }
@@ -167,15 +167,17 @@ class BulkChanges
         <select id="wpacu_post_type_select" name="wpacu_post_type">
 		    <?php
             foreach ($ddList as $groupLabel => $groupPostTypesList) {
-                echo '<optgroup label="'.$groupLabel.'">';
+                echo '<optgroup label="' . $groupLabel . '">';
 
                 foreach ($groupPostTypesList as $postTypeKey => $postTypeValue) {
                     ?>
-                    <option <?php if ($currentPostType === $postTypeKey) { echo 'selected="selected"'; } ?> value="<?php echo esc_attr($postTypeKey); ?>"><?php echo esc_html($postTypeValue); ?></option>
+                    <option <?php if ($currentPostType === $postTypeKey) {
+                        echo 'selected="selected"';
+                    } ?> value="<?php echo esc_attr($postTypeKey); ?>"><?php echo esc_html($postTypeValue); ?></option>
 		            <?php
                 }
 
-	            echo '</optgroup>';
+                echo '</optgroup>';
             }
             ?>
         </select>
@@ -191,7 +193,7 @@ class BulkChanges
             return;
         }
 
-	    check_admin_referer('wpacu_bulk_unloads_update', 'wpacu_bulk_unloads_update_nonce');
+        check_admin_referer('wpacu_bulk_unloads_update', 'wpacu_bulk_unloads_update_nonce');
 
         $wpacuUpdate = new Update;
 
@@ -203,11 +205,11 @@ class BulkChanges
             }
         }
 
-	    if ($this->wpacuFor === 'post_types' && strpos($this->wpacuPostType, 'wpacu_custom_post_type_archive_') === false) {
-		    $removed = $wpacuUpdate->removeBulkUnloads(array(), array(), 'post_type', $this->wpacuPostType, 'post');
+        if ($this->wpacuFor === 'post_types' && strpos($this->wpacuPostType, 'wpacu_custom_post_type_archive_') === false) {
+            $removed = $wpacuUpdate->removeBulkUnloads(array(), array(), 'post_type', $this->wpacuPostType, 'post');
 
-		    if ($removed) {
-			    add_action('wpacu_admin_notices', array($this, 'noticePostTypesRemoved'));
+            if ($removed) {
+                add_action('wpacu_admin_notices', array($this, 'noticePostTypesRemoved'));
 		    }
 	    }
 
@@ -233,13 +235,13 @@ class BulkChanges
 	/**
 	 *
 	 */
-	public function noticePostTypesRemoved()
+    public function noticePostTypesRemoved()
 	{
 		?>
         <div class="updated notice wpacu-notice is-dismissible">
             <p><span class="dashicons dashicons-yes"></span>
 				<?php
-				echo sprintf(
+                echo sprintf(
 					__('The selected styles/scripts were removed from the unload list for <strong><u>%s</u></strong> post type and they will now load in the pages/posts, unless you have other rules that would prevent them from loading.', 'wp-asset-clean-up'),
 					$this->wpacuPostType
 				);

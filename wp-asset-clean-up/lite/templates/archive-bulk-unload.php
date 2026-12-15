@@ -5,7 +5,7 @@ if ( ! defined('ABSPATH') || ! isset($term, $obj, $assetTypeS) ) {
 
 $type     = $assetTypeS === 'style' ? 'styles' : 'scripts';
 $unloaded = isset($data['bulk_unloaded']['taxonomy'][$type]) ? $data['bulk_unloaded']['taxonomy'][$type] : array();
-$hasRule  = in_array($obj->handle, $unloaded, true);
+$hasRule  = in_array((string)$obj->handle, $unloaded, true);
 $scope    = $term->taxonomy === 'category' ? __('category', 'wp-asset-clean-up') : __('tag', 'wp-asset-clean-up');
 ?>
 <div class="wpacu_asset_options_wrap">

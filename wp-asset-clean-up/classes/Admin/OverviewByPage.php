@@ -82,7 +82,7 @@ class OverviewByPage
         if ($kind === 'taxonomy' || $kind === 'taxonomy_all') {
             // Plugins Manager stores all-archive references with an internal "_all" suffix.
             $taxonomyName = $kind === 'taxonomy_all' ? substr($value, 0, -4) : $value;
-            $tax = get_taxonomy($taxonomyName);
+            $tax          = get_taxonomy($taxonomyName);
 
             $fallbackLabels = array(
                 'category'          => __('Categories', 'wp-asset-clean-up'),
@@ -196,7 +196,7 @@ class OverviewByPage
         if ($target === 'archive_types') {
             foreach (explode(',', $value) as $archive) {
                 $archive = trim($archive);
-                $groups = array_merge($groups, strpos($archive, 'cpt_') === 0
+                $groups  = array_merge($groups, strpos($archive, 'cpt_') === 0
                     ? array(self::scope('custom_post_type_archive_' . substr($archive, 4)))
                     : self::alternativeGroups($archive, ''));
             }
@@ -290,7 +290,7 @@ class OverviewByPage
             self::$groups[self::scope('post', $row['post_id'])]['page_options_results']['posts'][] = $row;
         }
 
-        if (!empty($data['page_options_results']['homepage']['options'])) {
+        if ( ! empty($data['page_options_results']['homepage']['options']) ) {
             self::$groups[self::scope('home_page')]['page_options_results']['homepage'] = $data['page_options_results']['homepage'];
         }
 
@@ -303,7 +303,7 @@ class OverviewByPage
                 }
 
                 $rules = $plugin['rules'];
-                $keys = array_unique(array_merge((array)$rules['status'], array_keys($rules)));
+                $keys  = array_unique(array_merge((array)$rules['status'], array_keys($rules)));
 
                 foreach ($keys as $key) {
                     if (strpos($key, 'load_') !== 0 && strpos($key, 'unload_') !== 0) {
@@ -342,7 +342,7 @@ class OverviewByPage
                         $parts[self::scope($scope)] = $rule;
                     }
                     foreach ($parts as $group => $part) {
-                        if (!isset(self::$groups[$group]['plugins_with_rules'][$location][$index])) {
+                        if ( ! isset(self::$groups[$group]['plugins_with_rules'][$location][$index]) ) {
                             $copy = $plugin;
 
                             $copy['_overview_has_unloads'] = (bool)array_filter((array)$rules['status'], static function ($status) use ($rules) {
@@ -377,7 +377,7 @@ class OverviewByPage
 
         foreach (isset($data['critical_css_overview']['locations']) ? $data['critical_css_overview']['locations'] : array() as $locationKey => $location) {
             foreach ($location['rules'] as $rule) {
-                if ( ! empty($rule['object_id']) && $rule['storage_type'] === 'post_meta') {
+                if ( ! empty($rule['object_id']) && $rule['storage_type'] === 'post_meta' ) {
                     $group = self::scope('post', $rule['object_id']);
                 } elseif ( ! empty($rule['object_id']) && $rule['storage_type'] === 'term_meta') {
                     $group = self::scope('term', $rule['object_id']);

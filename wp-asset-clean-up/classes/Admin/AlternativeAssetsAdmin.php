@@ -18,6 +18,9 @@ use WpAssetCleanUp\OptimiseAssets\OptimizeCommon;
  */
 class AlternativeAssetsAdmin
 {
+    /**
+     *
+     */
     const MANAGE_NONCE_ACTION = 'wpacu_alternative_assets_manage';
 
     /**
@@ -25,10 +28,29 @@ class AlternativeAssetsAdmin
      */
     const MANAGE_NONCE_FIELD = 'wpacu_alternative_assets_manage_nonce';
 
+    /**
+     *
+     */
     const TOGGLE_NONCE_ACTION = 'wpacu_alternative_assets_toggle';
+
+    /**
+     *
+     */
     const GLOBAL_STATUS_NONCE_ACTION = 'wpacu_alternative_assets_global_status';
+
+    /**
+     *
+     */
     const FETCH_NONCE_ACTION  = 'wpacu_alternative_assets_fetch';
+
+    /**
+     *
+     */
     const SOURCE_NONCE_ACTION = 'wpacu_alternative_assets_source';
+
+    /**
+     *
+     */
     const SOURCE_MAX_BYTES = 2097152;
 
     /** @var AlternativeAssetsAdmin|null */
@@ -63,7 +85,7 @@ class AlternativeAssetsAdmin
 
         $this->initialized = true;
 
-        add_action('admin_init', array($this, 'handlePostActions'));
+        add_action('admin_init',            array($this, 'handlePostActions'));
         add_action('admin_enqueue_scripts', array($this, 'enqueueAssets'));
 
         add_action('wp_ajax_' . WPACU_PLUGIN_ID . '_alternative_assets_search_posts', array(AlternativeAssetsChoices::class, 'ajaxSearchSingularPosts'));
@@ -82,12 +104,13 @@ class AlternativeAssetsAdmin
      */
     public function ajaxUpdateGlobalStatus()
     {
-        if (! Menu::userCanManageAlternativeAssets()) {
+        if ( ! Menu::userCanManageAlternativeAssets() ) {
             wp_send_json_error(array('message' => __('You are not allowed to manage Alternative Assets.', 'wp-asset-clean-up')), 403);
         }
 
         $status = isset($_POST['status']) && is_string($_POST['status']) ? wp_unslash($_POST['status']) : '';
-        $nonce = isset($_POST['nonce']) && is_string($_POST['nonce']) ? wp_unslash($_POST['nonce']) : '';
+        $nonce  = isset($_POST['nonce']) && is_string($_POST['nonce']) ? wp_unslash($_POST['nonce']) : '';
+
         if (! isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] !== 'POST'
             || ! in_array($status, array('on', 'off'), true)
             || ! wp_verify_nonce($nonce, self::GLOBAL_STATUS_NONCE_ACTION)) {
@@ -95,18 +118,20 @@ class AlternativeAssetsAdmin
         }
 
         $settingsAdmin = new SettingsAdmin();
-        $writeResult = $settingsAdmin->updateOption('alternative_assets_status', $status);
+        $writeResult   = $settingsAdmin->updateOption('alternative_assets_status', $status);
         // Read storage again: an update may fail, or a filter may reject it.
-        $stored = (new \WpAssetCleanUp\Settings())->getAllStored(true);
+        $stored      = (new \WpAssetCleanUp\Settings())->getAllStored(true);
         $savedStatus = isset($stored['alternative_assets_status']) && $stored['alternative_assets_status'] === 'off' ? 'off' : 'on';
+
         if ($savedStatus !== $status) {
             // Report only this switch's state, never the full settings or database errors.
             // This distinguishes a rejected write from a normalized/cached read mismatch.
             $rawSettings = get_option(WPACU_PLUGIN_ID . '_settings');
             $rawSettings = is_string($rawSettings) ? json_decode($rawSettings, true) : $rawSettings;
-            $rawStatus = is_array($rawSettings) && isset($rawSettings['alternative_assets_status'])
+            $rawStatus   = is_array($rawSettings) && isset($rawSettings['alternative_assets_status'])
                 ? $rawSettings['alternative_assets_status'] : 'missing';
-            if (! in_array($rawStatus, array('on', 'off', 'missing'), true)) {
+
+            if ( ! in_array($rawStatus, array('on', 'off', 'missing'), true) ) {
                 $rawStatus = 'invalid';
             }
             wp_send_json_error(array(
@@ -167,6 +192,7 @@ class AlternativeAssetsAdmin
         // Reject unsupported editor URLs before the admin header sends output.
         $requestedRule = AlternativeAssets::getRule(absint(Misc::getVar('get', 'edit_rule', 0)));
         $requestedType = $requestedRule ? $requestedRule['type'] : AlternativeAssets::sanitizeAssetType(Misc::getVar('get', 'asset_type', 'css'));
+
         if ($requestedType !== '' && ! AlternativeAssets::supportsAssetType($requestedType) && ! $this->isJavaScriptUpgradePage()) {
             wp_die(esc_html__('JavaScript alternatives require Asset CleanUp Pro.', 'wp-asset-clean-up'), '', array('response' => 403));
         }
@@ -184,8 +210,9 @@ class AlternativeAssetsAdmin
         check_admin_referer(self::MANAGE_NONCE_ACTION, Misc::getPostNonceFieldName(self::MANAGE_NONCE_FIELD));
 
         if ($action === 'delete') {
-            $ruleId    = absint(Misc::getVar('post', 'rule_id', 0));
-            $rule = AlternativeAssets::getRule($ruleId);
+            $ruleId = absint(Misc::getVar('post', 'rule_id', 0));
+            $rule   = AlternativeAssets::getRule($ruleId);
+
             if ($rule && ! AlternativeAssets::supportsAssetType($rule['type'])) {
                 wp_die(esc_html__('JavaScript alternatives require Asset CleanUp Pro.', 'wp-asset-clean-up'), '', array('response' => 403));
             }
@@ -212,6 +239,7 @@ class AlternativeAssetsAdmin
 
         if ($ruleId > 0) {
             $existingRule = AlternativeAssets::getRule($ruleId);
+
             if ( ! $existingRule ) {
                 $this->errors[] = __('The requested Alternative Asset rule was not found.', 'wp-asset-clean-up');
                 return;
@@ -223,7 +251,8 @@ class AlternativeAssetsAdmin
 
         $outputMode = array_key_exists('output_mode', $_POST) ? $_POST['output_mode']
             : ($ruleId > 0 ? AlternativeAssets::getOutputMode($existingRule) : 'inherit');
-        if ( ! in_array($outputMode, array('inherit', 'minified', 'unminified'), true)) {
+
+        if ( ! in_array($outputMode, array('inherit', 'minified', 'unminified'), true) ) {
             $this->errors[] = __('Choose a valid output option.', 'wp-asset-clean-up');
         }
 
@@ -263,10 +292,11 @@ class AlternativeAssetsAdmin
         }
 
         $targetsRequiringValue = array('post_type', 'post_ids', 'taxonomy', 'taxonomy_term', 'cpt_archive', 'regex', 'post_tax_term', 'archive_types', 'author', 'user_role');
-        $detectedChoices = $this->getTargetChoices();
+        $detectedChoices       = $this->getTargetChoices();
 
         foreach ($targets as $target => $targetValue) {
             $target = (string)$target;
+
             if ( ! in_array($target, $allowedTargets, true) ) {
                 $this->errors[] = __('The selected location rule is not valid.', 'wp-asset-clean-up');
             }
@@ -321,19 +351,27 @@ class AlternativeAssetsAdmin
         $this->redirectAfterAction($ruleId > 0 ? 'updated' : 'created', $assetType, $ruleId);
     }
 
+    /**
+     * Collect the sanitized page targets submitted with the Alternative Asset form.
+     *
+     * @return array Target keys mapped to their values; only 'everywhere' when that target is selected.
+     */
     public function getPostedTargets()
     {
         $selected = isset($_POST['targets']) && is_array($_POST['targets']) ? $_POST['targets'] : array();
-        $values = isset($_POST['target_values']) && is_array($_POST['target_values']) ? $_POST['target_values'] : array();
-        $targets = array();
+        $values   = isset($_POST['target_values']) && is_array($_POST['target_values']) ? $_POST['target_values'] : array();
+        $targets  = array();
+
         foreach ($selected as $target) {
             if ( ! is_string($target) ) {
                 continue;
             }
             $key = sanitize_key(wp_unslash($target));
             $targets[$key] = isset($values[$key]) && is_string($values[$key]) ? trim(wp_unslash($values[$key])) : '';
+
             if (in_array($key, array('post_type', 'taxonomy', 'cpt_archive', 'archive_types', 'user_role'), true) && isset($values[$key]) && is_array($values[$key])) {
                 $slugs = array();
+
                 foreach ($values[$key] as $slug) {
                     if (is_string($slug) && $slug !== '') {
                         $slugs[] = sanitize_key(wp_unslash($slug));
@@ -388,19 +426,20 @@ class AlternativeAssetsAdmin
             return;
         }
 
-        $assetSuffix = ((defined('SCRIPT_DEBUG') && SCRIPT_DEBUG) || isset($_GET['wpacu_debug'])) ? '' : '.min';
+        $assetSuffix   = ((defined('SCRIPT_DEBUG') && SCRIPT_DEBUG) || isset($_GET['wpacu_debug'])) ? '' : '.min';
         $assetBasePath = WPACU_PLUGIN_DIR . '/assets/wpacu-alternative-assets' . $assetSuffix;
-        $cssVersion = WPACU_PLUGIN_VERSION;
-        $jsVersion = WPACU_PLUGIN_VERSION;
+        $cssVersion    = WPACU_PLUGIN_VERSION;
+        $jsVersion     = WPACU_PLUGIN_VERSION;
+
         if (is_file($assetBasePath . '.css')) {
             $cssVersion .= '.' . filemtime($assetBasePath . '.css');
         }
         if (is_file($assetBasePath . '.js')) {
             $jsVersion .= '.' . filemtime($assetBasePath . '.js');
         }
-        $editorSettings = false;
+        $editorSettings     = false;
         $scriptDependencies = array('jquery');
-        $isForm = Misc::getVar('get', 'wpacu_alt_view', '') === 'form' || absint(Misc::getVar('get', 'edit_rule', 0)) > 0;
+        $isForm             = Misc::getVar('get', 'wpacu_alt_view', '') === 'form' || absint(Misc::getVar('get', 'edit_rule', 0)) > 0;
 
         if ($isForm) {
             if (defined('WPACU_LITE_PLUGIN_VERSION') && ! defined('WPACU_PRO_PLUGIN_VERSION')) {
@@ -429,8 +468,9 @@ class AlternativeAssetsAdmin
 
             if ($editorSettings) {
                 wp_enqueue_script(WPACU_PLUGIN_ID . '-css-tree', WPACU_PLUGIN_URL . '/assets/vendor/css-tree/3.2.1/csstree.min.js', array(), '3.2.1', true);
-                $lintFile = '/assets/wpacu-alternative-assets-css-lint' . $assetSuffix . '.js';
+                $lintFile    = '/assets/wpacu-alternative-assets-css-lint' . $assetSuffix . '.js';
                 $lintVersion = WPACU_PLUGIN_VERSION;
+
                 if (is_file(WPACU_PLUGIN_DIR . $lintFile)) {
                     $lintVersion .= '.' . filemtime(WPACU_PLUGIN_DIR . $lintFile);
                 }
@@ -466,11 +506,11 @@ class AlternativeAssetsAdmin
                 'fetchNonce'  => wp_create_nonce(self::FETCH_NONCE_ACTION),
                 'sourceNonce' => wp_create_nonce(self::SOURCE_NONCE_ACTION),
                 'sourceAction' => WPACU_PLUGIN_ID . '_alternative_assets_source',
-                'toggleAction'=> WPACU_PLUGIN_ID . '_alternative_assets_toggle',
+                'toggleAction' => WPACU_PLUGIN_ID . '_alternative_assets_toggle',
                 'fetchAction' => WPACU_PLUGIN_ID . '_alternative_assets_fetch',
                 'postSearchAction' => WPACU_PLUGIN_ID . '_alternative_assets_search_posts',
                 'postSearchNonce'  => wp_create_nonce(WPACU_PLUGIN_ID . '_alternative_assets_search_posts'),
-                'termSearchAction'=> WPACU_PLUGIN_ID . '_alternative_assets_search_terms',
+                'termSearchAction' => WPACU_PLUGIN_ID . '_alternative_assets_search_terms',
                 'termSearchNonce' => wp_create_nonce(WPACU_PLUGIN_ID . '_alternative_assets_search_terms'),
                 'authorSearchAction' => WPACU_PLUGIN_ID . '_alternative_assets_search_authors',
                 'authorSearchNonce' => wp_create_nonce(WPACU_PLUGIN_ID . '_alternative_assets_search_authors'),
@@ -635,36 +675,48 @@ class AlternativeAssetsAdmin
             wp_send_json_error(array('message' => __('The security check has failed.', 'wp-asset-clean-up')), 403);
         }
 
-        $type = AlternativeAssets::sanitizeAssetType(Misc::getVar('post', 'asset_type', ''));
+        $type   = AlternativeAssets::sanitizeAssetType(Misc::getVar('post', 'asset_type', ''));
         $handle = AlternativeAssets::sanitizeHandle(Misc::getVar('post', 'handle', ''));
         $assets = AlternativeAssets::getDetectedAssets();
-        $key = $type . '|' . $handle;
-        if ( ! AlternativeAssets::supportsAssetType($type) || $handle === '' || empty($assets[$key]['src'])) {
+        $key    = $type . '|' . $handle;
+
+        if ( ! AlternativeAssets::supportsAssetType($type) || $handle === '' || empty($assets[$key]['src']) ) {
             wp_send_json_error(array('message' => __('Choose a detected handle, or use Find more assets to locate its original file.', 'wp-asset-clean-up')), 400);
         }
 
         // Resolve the URL server-side; never accept a file path or URL from the request.
         $source = $this->readOriginalSource($assets[$key]['src'], $type);
+
         if (is_wp_error($source)) {
             wp_send_json_error(array('message' => $source->get_error_message()), 400);
         }
         wp_send_json_success(array('source' => $source));
     }
 
-    /** Read a detected source without executing it or changing the original file. */
+    /**
+     * Read a detected source without executing it or changing the original file.
+     *
+     * @param string $url
+     * @param string $type 'css' or 'js'
+     *
+     * @return string|\WP_Error
+     */
     private function readOriginalSource($url, $type)
     {
         if ( ! in_array(strtolower((string)wp_parse_url($url, PHP_URL_SCHEME)), array('http', 'https'), true) ) {
             return new \WP_Error('invalid_source', __('The original file URL is not valid.', 'wp-asset-clean-up'));
         }
 
-        $source = false;
+        $source    = false;
         $localPath = OptimizeCommon::getLocalAssetPath($url, $type);
+
         if ($localPath) {
-            $realPath = realpath($localPath);
+            $realPath    = realpath($localPath);
             $allowedPath = false;
+
             foreach (array(ABSPATH, WP_CONTENT_DIR) as $root) {
                 $realRoot = realpath($root);
+
                 if ($realPath && $realRoot && strpos($realPath, rtrim($realRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR) === 0) {
                     $allowedPath = true;
                     break;
@@ -682,14 +734,16 @@ class AlternativeAssetsAdmin
                 'limit_response_size' => self::SOURCE_MAX_BYTES + 1,
                 'cookies' => array()
             ));
+
             if (is_wp_error($response)) {
                 return new \WP_Error('source_fetch_failed', __('The original file could not be fetched. You can still open its link and paste the content manually.', 'wp-asset-clean-up'));
             }
             $status = (int)wp_remote_retrieve_response_code($response);
+
             if ($status !== 200) {
                 return new \WP_Error('source_http_error', sprintf(__('The original file returned HTTP status %d.', 'wp-asset-clean-up'), $status));
             }
-            $mime = strtolower(trim(explode(';', (string)wp_remote_retrieve_header($response, 'content-type'))[0]));
+            $mime         = strtolower(trim(explode(';', (string)wp_remote_retrieve_header($response, 'content-type'))[0]));
             $allowedMimes = $type === 'css' ? array('text/css') : array('text/javascript', 'application/javascript', 'application/x-javascript', 'text/ecmascript', 'application/ecmascript');
             // Static files are sometimes served without a specific content type.
             if (in_array($mime, array('', 'text/plain', 'application/octet-stream'), true)
@@ -715,6 +769,11 @@ class AlternativeAssetsAdmin
         return $source;
     }
 
+    /**
+     * AJAX handler: fetch the CSS/JS assets loaded on a page URL from this website and update the detected handles.
+     *
+     * @return void
+     */
     public function ajaxFetchAssets()
     {
         if ( ! Menu::userCanManageAlternativeAssets() ) {
@@ -761,11 +820,13 @@ class AlternativeAssetsAdmin
     {
         $challenge = Main::newFetchChallenge();
         $response  = MainAdmin::requestAssetList($pageUrl, $challenge, false, $currentUrl);
+
         if (is_wp_error($response)) {
             return $response;
         }
 
         $statusCode = (int)wp_remote_retrieve_response_code($response);
+
         if ($statusCode < 200 || $statusCode >= 300) {
             return new \WP_Error(
                 'wpacu_alt_assets_http_error',
@@ -774,6 +835,7 @@ class AlternativeAssetsAdmin
         }
 
         $responseBody = (string)wp_remote_retrieve_body($response);
+
         if ($responseBody === '') {
             return new \WP_Error('wpacu_alt_assets_empty_response', __('The fetched page returned an empty response.', 'wp-asset-clean-up'));
         }
@@ -809,8 +871,10 @@ class AlternativeAssetsAdmin
     public function getTargetChoices()
     {
         $choices = array('post_type' => array(), 'taxonomy' => array(), 'cpt_archive' => array());
+
         foreach (MiscAdmin::filterPostTypesList(get_post_types(array('public' => true))) as $slug => $unused) {
             $type = get_post_type_object($slug);
+
             if ($type && is_post_type_viewable($type)) {
                 $choices['post_type'][$slug] = $type->labels->name . ' (' . $slug . ')';
             }
@@ -828,24 +892,32 @@ class AlternativeAssetsAdmin
             'author' => __('All author archives', 'wp-asset-clean-up'),
             '404' => __('404 pages', 'wp-asset-clean-up')
         );
+
         foreach ($choices['cpt_archive'] as $slug => $label) {
             $choices['archive_types']['cpt_' . $slug] = $label;
         }
         $choices['user_role'] = array();
+
         foreach (wp_roles()->roles as $slug => $role) {
             $choices['user_role'][$slug] = translate_user_role($role['name']);
         }
         return $choices;
     }
 
+    /**
+     * Build a short list of public pages (homepage, posts page, WooCommerce pages, recent posts) suggested for fetching assets.
+     *
+     * @return array List of arrays with 'url' and 'label' keys.
+     */
     private function getSuggestedPages()
     {
-        $pages = array();
+        $pages   = array();
         $addPage = static function ($url, $label) use (&$pages) {
             if ( ! is_string($url) || $url === '' ) {
                 return;
             }
             $key = untrailingslashit($url);
+
             if ( ! isset($pages[$key]) ) {
                 $pages[$key] = array('url' => $url, 'label' => $label);
             }
@@ -853,6 +925,7 @@ class AlternativeAssetsAdmin
 
         $addPage(home_url('/'), __('Homepage', 'wp-asset-clean-up'));
         $postsPage = (int)get_option('page_for_posts');
+
         if (get_option('show_on_front') === 'page' && $postsPage > 0 && get_post_status($postsPage) === 'publish') {
             $addPage(get_permalink($postsPage), __('Posts page', 'wp-asset-clean-up'));
         }
@@ -860,6 +933,7 @@ class AlternativeAssetsAdmin
         if (function_exists('wc_get_page_id')) {
             foreach (array('shop', 'cart', 'checkout') as $pageName) {
                 $pageId = (int)wc_get_page_id($pageName);
+
                 if ($pageId > 0 && get_post_status($pageId) === 'publish') {
                     $addPage(get_permalink($pageId), get_the_title($pageId));
                 }
@@ -867,6 +941,7 @@ class AlternativeAssetsAdmin
         }
 
         $postTypes = get_post_types(array('public' => true), 'objects');
+
         foreach ($postTypes as $postType) {
             if ($postType->name === 'attachment' || ! is_post_type_viewable($postType)) {
                 continue;
@@ -878,6 +953,7 @@ class AlternativeAssetsAdmin
                 'orderby' => 'date', 'order' => 'DESC',
                 'update_post_meta_cache' => false, 'update_post_term_cache' => false
             ));
+
             foreach ($posts as $post) {
                 $addPage(get_permalink($post), $postType->labels->singular_name . ': ' . get_the_title($post));
             }
@@ -889,17 +965,25 @@ class AlternativeAssetsAdmin
         return array_values($pages);
     }
 
-    /** Compare byte counts supplied by the caller, without generating or fetching assets. */
+    /**
+     * Compare byte counts supplied by the caller, without generating or fetching assets.
+     *
+     * @param int $originalBytes
+     * @param int $alternativeBytes
+     *
+     * @return array
+     */
     public static function getSourceSizeComparison($originalBytes, $alternativeBytes)
     {
-        $originalBytes = max(0, (int)$originalBytes);
+        $originalBytes    = max(0, (int)$originalBytes);
         $alternativeBytes = max(0, (int)$alternativeBytes);
-        $comparison = array(
+        $comparison       = array(
             'original_bytes' => $originalBytes,
             'alternative_bytes' => $alternativeBytes,
             'state' => 'unknown',
             'label' => __('Comparison unavailable', 'wp-asset-clean-up')
         );
+
         if ($originalBytes === 0 || $alternativeBytes === 0) {
             return $comparison;
         }
@@ -909,8 +993,8 @@ class AlternativeAssetsAdmin
             return $comparison;
         }
 
-        $smaller = $alternativeBytes < $originalBytes;
-        $percent = abs($originalBytes - $alternativeBytes) / $originalBytes * 100;
+        $smaller     = $alternativeBytes < $originalBytes;
+        $percent     = abs($originalBytes - $alternativeBytes) / $originalBytes * 100;
         $percentText = number_format_i18n($percent, 1);
         // Avoid displaying 0% for a real change, or 100% when some code remains.
         if ($percent < 0.1) {
@@ -942,6 +1026,7 @@ class AlternativeAssetsAdmin
 
         if ( ! $editRule && ! empty($this->errors) && isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' ) {
             $postedType = AlternativeAssets::sanitizeAssetType(Misc::getVar('post', 'asset_type', ''));
+
             if ($postedType !== '') {
                 $assetType = $postedType;
             }
@@ -952,7 +1037,8 @@ class AlternativeAssetsAdmin
         }
 
         $isUpgradePage = $this->isJavaScriptUpgradePage();
-        if ( ! AlternativeAssets::supportsAssetType($assetType) && ! $isUpgradePage) {
+
+        if ( ! AlternativeAssets::supportsAssetType($assetType) && ! $isUpgradePage ) {
             wp_die(esc_html__('JavaScript alternatives require Asset CleanUp Pro.', 'wp-asset-clean-up'), '', array('response' => 403));
         }
 
@@ -999,8 +1085,8 @@ class AlternativeAssetsAdmin
             'edit_rule'      => $editRule,
             'edit_source'    => $editRule ? AlternativeAssets::getSource($editRule['id']) : '',
             'registry'       => $isUpgradePage ? array() : AlternativeAssets::getDetectedAssets(),
-            'suggested_pages'=> $mode === 'form' ? $this->getSuggestedPages() : array(),
-            'target_choices'=> $mode === 'form' ? $this->getTargetChoices() : array(),
+            'suggested_pages' => $mode === 'form' ? $this->getSuggestedPages() : array(),
+            'target_choices' => $mode === 'form' ? $this->getTargetChoices() : array(),
             'target_groups' => array(
                 __('Site scope', 'wp-asset-clean-up') => array('everywhere', 'homepage'),
                 __('Posts, pages and individual content', 'wp-asset-clean-up') => array('post_ids', 'post_type', 'post_tax_term'),

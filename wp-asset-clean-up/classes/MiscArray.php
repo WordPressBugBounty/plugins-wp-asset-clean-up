@@ -238,6 +238,25 @@ class MiscArray
     }
 
     /**
+     * Keep unload handles in order and reindex after filtering so JSON encodes a list.
+     * Only pass the handles for one scope, never the keyed rule map.
+     *
+     * @param array $handles
+     *
+     * @return array
+     */
+    public static function normalizeUnloadHandles($handles)
+    {
+        if ( ! is_array($handles) ) {
+            return array();
+        }
+
+        $handles = self::filterList(array_filter($handles, 'is_scalar'));
+
+        return array_values(array_unique($handles));
+    }
+
+    /**
      * @param $list
      * @param string $for
      *

@@ -21,7 +21,7 @@ class DebugRuleState
             return self::$states;
         }
 
-        $globalData = wpacuGetGlobalData();
+        $globalData    = wpacuGetGlobalData();
         $stylePreloads = isset($globalData['styles']['preloads']) && is_array($globalData['styles']['preloads'])
             ? array_filter($globalData['styles']['preloads']) : array();
         $scriptPreloads = isset($globalData['scripts']['preloads']) && is_array($globalData['scripts']['preloads'])
@@ -109,6 +109,7 @@ class DebugRuleState
         global $wpdb;
 
         $metaKey = '_' . WPACU_PLUGIN_ID . '_data';
+
         foreach (array($wpdb->postmeta, $wpdb->termmeta, $wpdb->usermeta) as $tableName) {
             $values = $wpdb->get_col($wpdb->prepare(
                 "SELECT meta_value FROM `{$tableName}` WHERE meta_key=%s AND meta_value LIKE %s",
@@ -146,6 +147,7 @@ class DebugRuleState
         }
 
         global $wpdb;
+
         $metaKey = '_' . WPACU_PLUGIN_ID . '_no_load';
 
         foreach (array($wpdb->postmeta, $wpdb->termmeta, $wpdb->usermeta) as $tableName) {
@@ -179,7 +181,7 @@ class DebugRuleState
             return;
         }
 
-        if ( ! is_string($data)) {
+        if ( ! is_string($data) ) {
             return;
         }
 

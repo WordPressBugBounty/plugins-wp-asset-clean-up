@@ -8,10 +8,16 @@ use WpAssetCleanUp\OptimiseAssets\AlternativeAssets;
 /** Transfer both asset types; runtime availability is enforced separately. */
 class AlternativeAssetsTransfer
 {
+    /**
+     * Export all Alternative Assets rules and their sources.
+     *
+     * @return array
+     */
     public static function exportSection()
     {
-        $rules = array();
+        $rules   = array();
         $sources = array();
+
         foreach (AlternativeAssets::getRules() as $rule) {
             $rules[] = $rule;
             $sources[$rule['id']] = AlternativeAssets::getSource($rule['id']);
@@ -35,6 +41,7 @@ class AlternativeAssetsTransfer
 
         $section = $valuesArray['alternative_assets'];
         $invalid = __('The Alternative Assets section is invalid or incomplete. No data was imported.', 'wp-asset-clean-up');
+
         if ( ! is_array($section) || ! isset($section['version'], $section['rules'], $section['sources'])
             || $section['version'] !== 1 || ! is_array($section['rules']) || ! is_array($section['sources'])) {
             return $invalid;
@@ -55,6 +62,7 @@ class AlternativeAssetsTransfer
         $requiresValue = array('post_type', 'post_ids', 'taxonomy', 'taxonomy_term', 'cpt_archive',
             'regex', 'post_tax_term', 'archive_types', 'user_role');
         $ids = array();
+
         foreach ($section['rules'] as $rule) {
             if ( ! is_array($rule) || ! isset($rule['id'], $rule['type'], $rule['handle'], $rule['enabled'], $rule['targets'])
                 || ! is_int($rule['id']) || $rule['id'] < 1 || $rule['id'] > AlternativeAssets::MAX_RULE_ID || isset($ids[$rule['id']])
@@ -65,7 +73,7 @@ class AlternativeAssetsTransfer
                 return $invalid;
             }
             foreach (array('priority', 'created', 'updated') as $integerKey) {
-                if ( ! isset($rule[$integerKey]) || ! is_int($rule[$integerKey])) {
+                if ( ! isset($rule[$integerKey]) || ! is_int($rule[$integerKey]) ) {
                     return $invalid;
                 }
             }
@@ -78,16 +86,19 @@ class AlternativeAssetsTransfer
             }
             $id = $rule['id'];
             $ids[$id] = true;
+
             if ( ! isset($section['sources'][$id]) || ! is_string($section['sources'][$id])
                 || trim($section['sources'][$id]) === '') {
                 return $invalid;
             }
             $source = $section['sources'][$id];
+
             if (AlternativeAssets::sourceStartsWithHtmlWrapper($rule['type'], $source)) {
                 return $invalid;
             }
             foreach ($rule['targets'] as $target => $value) {
                 $target = (string)$target;
+
                 if ( ! in_array($target, $allowedTargets, true) || ! is_string($value)
                     || (in_array($target, $requiresValue, true) && trim($value) === '')) {
                     return $invalid;
@@ -117,7 +128,7 @@ class AlternativeAssetsTransfer
         }
         // Never accept arbitrary option names, orphan sources or generated file paths.
         foreach ($section['sources'] as $id => $source) {
-            if ( ! is_int($id) || ! isset($ids[$id])) {
+            if ( ! is_int($id) || ! isset($ids[$id]) ) {
                 return $invalid;
             }
         }
@@ -127,6 +138,10 @@ class AlternativeAssetsTransfer
     /**
      * Replace the complete CSS/JavaScript snapshot in either edition.
      * Return the common import-notice keys, or an empty array on rejected input.
+     *
+     * @param array $section
+     *
+     * @return array
      */
     public static function importSection($section)
     {
@@ -139,18 +154,20 @@ class AlternativeAssetsTransfer
             return array('alternative_assets');
         }
         $previous = AlternativeAssets::getRules();
-        $rules = array();
-        $ids = array();
+        $rules    = array();
+        $ids      = array();
+
         foreach ($previous as $rule) {
             AlternativeAssets::retainGeneratedFiles($rule['id']);
         }
         $notices = array('alternative_assets');
+
         foreach ($section['rules'] as $rule) {
-            if ( ! AlternativeAssets::supportsAssetType($rule['type'])) {
+            if ( ! AlternativeAssets::supportsAssetType($rule['type']) ) {
                 $notices[] = 'alternative_assets_js_stored';
             }
-            $source = $section['sources'][$rule['id']];
-            $id = $rule['id'];
+            $source     = $section['sources'][$rule['id']];
+            $id         = $rule['id'];
             $normalized = array_intersect_key($rule, array_flip(array('id', 'type', 'handle', 'enabled', 'priority', 'created', 'updated')));
             $normalized['id'] = $id;
             $normalized['targets'] = AlternativeAssets::getRuleTargets($rule);
@@ -163,7 +180,7 @@ class AlternativeAssetsTransfer
         }
         AlternativeAssets::saveRules($rules);
         foreach ($previous as $rule) {
-            if ( ! isset($ids[$rule['id']])) {
+            if ( ! isset($ids[$rule['id']]) ) {
                 delete_option(AlternativeAssets::SOURCE_OPTION_PREFIX . $rule['id']);
             }
         }

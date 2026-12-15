@@ -3,6 +3,8 @@ namespace WpAssetCleanUpLite;
 
 use WpAssetCleanUp\Admin\MiscAdmin;
 use WpAssetCleanUp\Admin\PluginsManagerAdmin;
+use WpAssetCleanUp\AdminBarSavings;
+use WpAssetCleanUp\AssetsManager;
 use WpAssetCleanUp\FrontendManagerFrame;
 use WpAssetCleanUp\Main;
 use WpAssetCleanUp\OwnAssets;
@@ -19,24 +21,33 @@ class FrontendPluginsPreview
      */
     public static function workspaces($workspaces)
     {
-        if (!is_404() && !empty(Main::instance()->settings['frontend_show'])
-            && Main::canShowFrontendManager() && PluginsManagerAdmin::currentUserCanViewManager()) {
-            $workspaces['plugins'] = __('Plugins Manager', 'wp-asset-clean-up') . ' · ' . __('Preview', 'wp-asset-clean-up');
+        $previewRequested = isset($_GET['wpacu_manager']) && $_GET['wpacu_manager'] === 'plugins';
+        $showPreview = isset($workspaces['assets']) || $previewRequested || ! empty(Main::instance()->settings['frontend_show']);
+
+        if ( ! $showPreview || is_404() || ! Main::canShowFrontendManager() || ! PluginsManagerAdmin::currentUserCanViewManager() ) {
+            return $workspaces;
         }
+
+        if ( $previewRequested && ! isset($workspaces['assets']) && AssetsManager::currentUserCanViewAssetsList() ) {
+            $workspaces['assets'] = __('CSS/JS Manager', 'wp-asset-clean-up');
+        }
+        $workspaces['plugins'] = __('Plugins Manager', 'wp-asset-clean-up');
         return $workspaces;
     }
 
     /**
-     * Mark the Lite Plugins Manager preview without changing other workspace icons.
-     *
-     * @param string $icon
-     * @param string $workspace
-     *
-     * @return string
+     * @param array $extra
+     * @return array
      */
-    public static function workspaceIcon($icon, $workspace)
+    public static function addAssetCount($extra)
     {
-        return $workspace === 'plugins' ? 'lock' : $icon;
+        $lists = AdminBarLite::filterUnloadedAssetsLists(Main::instance()->allUnloadedAssets);
+        $unloads = AdminBarSavings::partitionUnloads(array(
+            'styles'  => isset($lists['styles']) ? (array)$lists['styles'] : array(),
+            'scripts' => isset($lists['scripts']) ? (array)$lists['scripts'] : array()
+        ));
+        $extra['tab_unload_counts']['assets'] = count($unloads['active']['styles']) + count($unloads['active']['scripts']);
+        return $extra;
     }
 
     /**

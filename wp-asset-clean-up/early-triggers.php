@@ -317,7 +317,7 @@ if ( ! function_exists('wpacuEndsWith') ) {
 }
 
 if ( ! function_exists('assetCleanUpClearAutoptimizeCache') ) {
-	/*
+	/**
 	 * By default Autoptimize Cache is cleared after certain Asset CleanUp actions
 	 *
 	 * To be set in wp-config.php if necessary to deactivate this behaviour
@@ -332,7 +332,7 @@ if ( ! function_exists('assetCleanUpClearAutoptimizeCache') ) {
 }
 
 if ( ! function_exists('assetCleanUpClearCacheEnablerCache') ) {
-	/*
+	/**
 	 * By default "Cache Enabler" Cache is cleared after certain Asset CleanUp actions
 	 *
 	 * To be set in wp-config.php if necessary to deactivate this behaviour
@@ -423,7 +423,8 @@ if ( ! function_exists('wpacuUriHasAnyPublicWpQuery') ) {
 
 if ( ! function_exists('wpacuUriHasOnlyQueryStringsToIgnoreFromPredefinedList') ) {
     /**
-     * @param $whitelist
+     * @param string $parseTargetUriCleanQuery
+     * @param array  $whitelist
      *
      * @return bool
      */
@@ -921,6 +922,13 @@ if ( ! function_exists('assetCleanUpRequestUriHasAnyPublicVar') ) {
 }
 
 if ( ! function_exists('wpacuPaginationHasAlternateDocument') ) {
+    /**
+     * Whether the query arguments route to a REST or sitemap document instead of a paginated page.
+     *
+     * @param array $args
+     *
+     * @return bool
+     */
     function wpacuPaginationHasAlternateDocument($args)
     {
         return ! empty($args['rest_route']) || ! empty($args['sitemap']) || ! empty($args['sitemap-stylesheet']);
@@ -928,7 +936,17 @@ if ( ! function_exists('wpacuPaginationHasAlternateDocument') ) {
 }
 
 if ( ! function_exists('wpacuGetEarlyPaginationQuery') ) {
-    // Use the saved rules only. The MU loader runs before WP_Rewrite and WP_Query exist.
+    /**
+     * Resolves a request path to its query arguments using the saved rewrite rules.
+     *
+     * Use the saved rules only. The MU loader runs before WP_Rewrite and WP_Query exist.
+     *
+     * @param string $path
+     * @param string $homePath
+     * @param string $queryString
+     *
+     * @return array An empty array when no rule matches or the request is not a plain page.
+     */
     function wpacuGetEarlyPaginationQuery($path, $homePath, $queryString = '')
     {
         $rules = get_option('rewrite_rules');
@@ -990,6 +1008,15 @@ if ( ! function_exists('wpacuGetEarlyPaginationQuery') ) {
 }
 
 if ( ! function_exists('wpacuPostHasContentSegment') ) {
+    /**
+     * Whether the post has the requested <!--nextpage--> segment and, when given, owns the resolved query.
+     *
+     * @param int|string $postId
+     * @param int|string $segment
+     * @param array      $objectQuery
+     *
+     * @return bool
+     */
     function wpacuPostHasContentSegment($postId, $segment, $objectQuery = array())
     {
         $post = get_post($postId);

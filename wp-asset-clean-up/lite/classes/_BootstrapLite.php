@@ -39,7 +39,7 @@ class _BootstrapLite
         Admin\ArchiveEditor::registerHooks();
 
         add_filter('wpacu_internal_frontend_workspaces', array(FrontendPluginsPreview::class, 'workspaces'));
-        add_filter('wpacu_internal_frontend_workspace_icon', array(FrontendPluginsPreview::class, 'workspaceIcon'), 10, 2);
+        add_filter('wpacu_internal_frontend_frame_extra', array(FrontendPluginsPreview::class, 'addAssetCount'));
         add_action('wp_footer', array(FrontendPluginsPreview::class, 'render'), PHP_INT_MAX);
         add_action('template_redirect', array(FrontendPluginsPreview::class, 'preventCaching'));
 
@@ -171,7 +171,9 @@ class _BootstrapLite
 
             add_filter('wpacu_internal_should_stop_frontend_edit_view_output',          array(MainAdminLite::class, 'filterShouldStopFrontendEditViewOutput'), 10, 4);
             add_filter('wpacu_internal_misc_get_page_url_admin_area',                 array(MainAdminLite::class, 'filterAdminAreaPageUrl'), 10, 2);
-            add_filter('wpacu_internal_object_data',                                  array(MainAdminLite::class, 'filterObjectDataForArchivePreview'), 20, 1);
+            if (is_admin() && isset($_GET['page']) && $_GET['page'] === WPACU_PLUGIN_ID . '_assets_manager') {
+                add_filter('wpacu_internal_object_data', array(MainAdminLite::class, 'filterObjectDataForArchivePreview'), 20);
+            }
             add_filter('wpacu_internal_template_file_path',                             array(MainAdminLite::class, 'filterTemplateFilePath'), 10, 3);
             add_filter('wpacu_internal_is_dashboard_ajax_call_for_specific_page_type', array(MainAdminLite::class, 'filterIsDashboardAjaxCallForSpecificPageType'));
             add_filter('wpacu_internal_get_assets_type',                                array(MainAdminLite::class, 'filterGetAssetsType'), 10, 2);

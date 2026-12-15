@@ -76,7 +76,7 @@ class FontsGoogleFilteredCss
         $sourceHash = hash('sha256', $sourceCss);
 
         $version = isset($entry['processed_at']) ? (string) max(0, (int) $entry['processed_at']) : '0';
-        $hash = substr(hash('sha256', $sourceHash . '|' . $version . '|' . implode("\n", $tokens)), 0, 20);
+        $hash    = substr(hash('sha256', $sourceHash . '|' . $version . '|' . implode("\n", $tokens)), 0, 20);
 
         $sourceDirectory = dirname($entry['local_css_path']);
         $targetDirectory = $sourceDirectory;
@@ -84,10 +84,10 @@ class FontsGoogleFilteredCss
         $extension = substr($entry['local_css_path'], -8) === '.min.css' ? '.min.css' : '.css';
 
         $targetPath = $targetDirectory . '/filtered-' . $hash . $extension;
-        $targetUrl = rtrim(dirname($entry['local_css_url']), '/') . '/' . basename($targetPath);
+        $targetUrl  = rtrim(dirname($entry['local_css_url']), '/') . '/' . basename($targetPath);
 
-        if (! is_file($targetPath)) {
-            if (! is_dir($targetDirectory) && ! @mkdir($targetDirectory, 0755, true) && ! is_dir($targetDirectory)) {
+        if ( ! is_file($targetPath) ) {
+            if ( ! is_dir($targetDirectory) && ! @mkdir($targetDirectory, 0755, true) && ! is_dir($targetDirectory) ) {
                 return array('status' => 'error', 'url' => '', 'path' => '', 'error' => 'The filtered stylesheet directory could not be created.');
             }
 

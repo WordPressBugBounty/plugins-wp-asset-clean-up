@@ -76,6 +76,8 @@ class SettingsAdminOnlyForAdmin
     }
 
     /**
+     * @param array $settings
+     *
      * @return void
      */
     public static function filterSettingsOnFormSubmit($settings = array())
@@ -96,6 +98,7 @@ class SettingsAdminOnlyForAdmin
         // stores visibility in each site's settings, including on export/import.
         if ( ! is_multisite() ) {
             global $wpdb;
+
             $metaKeyTargeted = WPACU_PLUGIN_ID . '_user_chosen_for_access_to_assets_manager';
             $wpdb->delete($wpdb->usermeta, array('meta_key' => $metaKeyTargeted));
 
@@ -220,7 +223,7 @@ class SettingsAdminOnlyForAdmin
      */
     public static function getAllUsersWithPluginAccess()
     {
-        $eligibleUsers = array();
+        $eligibleUsers             = array();
         $usersWithPluginCapability = get_users(array(
             'capability' => Menu::$pluginAccessCap,
             'orderby'    => 'user_nicename',
@@ -302,10 +305,10 @@ class SettingsAdminOnlyForAdmin
 
         global $wpdb;
 
-        $queryLike = '%' . $wpdb->esc_like($queryTerm) . '%';
-        $candidateLimit = self::$nonAdminUsersSearchResultsLimit * 5;
+        $queryLike        = '%' . $wpdb->esc_like($queryTerm) . '%';
+        $candidateLimit   = self::$nonAdminUsersSearchResultsLimit * 5;
         $excludedUsersSql = '';
-        $prepareValues = array(
+        $prepareValues    = array(
             $queryLike,
             $queryLike,
             $queryLike,
@@ -315,7 +318,7 @@ class SettingsAdminOnlyForAdmin
 
         if ( ! empty($excludedUserIds) ) {
             $excludedUsersSql = ' AND u.ID NOT IN (' . implode(', ', array_fill(0, count($excludedUserIds), '%d')) . ')';
-            $prepareValues = array_merge($prepareValues, $excludedUserIds);
+            $prepareValues    = array_merge($prepareValues, $excludedUserIds);
         }
 
         $prepareValues[] = $candidateLimit;
@@ -337,7 +340,7 @@ class SettingsAdminOnlyForAdmin
             $prepareValues
         );
 
-        $rows = $wpdb->get_results($sqlSearchQuery, ARRAY_A);
+        $rows    = $wpdb->get_results($sqlSearchQuery, ARRAY_A);
         $results = array();
 
         foreach ($rows as $row) {
@@ -575,7 +578,7 @@ class SettingsAdminOnlyForAdmin
     {
         // Slow query for websites with lots of websites
         // Cache for the result for one day (it won't affect the functionality of the plugin)
-        $transientKeyCache = WPACU_PLUGIN_ID.'_total_non_admin_users';
+        $transientKeyCache = WPACU_PLUGIN_ID . '_total_non_admin_users';
 
         $totalNonAdminUsers = get_transient($transientKeyCache);
 

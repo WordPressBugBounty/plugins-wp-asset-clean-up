@@ -40,115 +40,495 @@ namespace WpAssetCleanUp\ThirdParty;
  */
 class Browser
 {
+    /**
+     * @var string
+     */
     private $_agent = '';
+
+    /**
+     * @var string
+     */
     private $_browser_name = '';
+
+    /**
+     * @var string
+     */
     private $_version = '';
+
+    /**
+     * @var string
+     */
     private $_platform = '';
+
+    /**
+     * @var string
+     */
     private $_os = '';
+
+    /**
+     * @var bool
+     */
     private $_is_aol = false;
+
+    /**
+     * @var bool
+     */
     private $_is_mobile = false;
+
+    /**
+     * @var bool
+     */
     private $_is_tablet = false;
+
+    /**
+     * @var bool
+     */
     private $_is_robot = false;
+
+    /**
+     * @var bool
+     */
     private $_is_facebook = false;
+
+    /**
+     * @var string
+     */
     private $_aol_version = '';
 
+    /**
+     *
+     */
     const BROWSER_UNKNOWN = 'unknown';
+
+    /**
+     *
+     */
     const VERSION_UNKNOWN = 'unknown';
 
+    /**
+     *
+     */
     const BROWSER_OPERA = 'Opera'; // http://www.opera.com/
+
+    /**
+     *
+     */
     const BROWSER_OPERA_MINI = 'Opera Mini'; // http://www.opera.com/mini/
+
+    /**
+     *
+     */
     const BROWSER_WEBTV = 'WebTV'; // http://www.webtv.net/pc/
+
+    /**
+     *
+     */
     const BROWSER_EDGE = 'Edge'; // https://www.microsoft.com/edge
+
+    /**
+     *
+     */
     const BROWSER_IE = 'Internet Explorer'; // http://www.microsoft.com/ie/
+
+    /**
+     *
+     */
     const BROWSER_POCKET_IE = 'Pocket Internet Explorer'; // http://en.wikipedia.org/wiki/Internet_Explorer_Mobile
+
+    /**
+     *
+     */
     const BROWSER_KONQUEROR = 'Konqueror'; // http://www.konqueror.org/
+
+    /**
+     *
+     */
     const BROWSER_ICAB = 'iCab'; // http://www.icab.de/
+
+    /**
+     *
+     */
     const BROWSER_OMNIWEB = 'OmniWeb'; // http://www.omnigroup.com/applications/omniweb/
+
+    /**
+     *
+     */
     const BROWSER_FIREBIRD = 'Firebird'; // http://www.ibphoenix.com/
+
+    /**
+     *
+     */
     const BROWSER_FIREFOX = 'Firefox'; // http://www.mozilla.com/en-US/firefox/firefox.html
+
+    /**
+     *
+     */
     const BROWSER_ICEWEASEL = 'Iceweasel'; // http://www.geticeweasel.org/
+
+    /**
+     *
+     */
     const BROWSER_SHIRETOKO = 'Shiretoko'; // http://wiki.mozilla.org/Projects/shiretoko
+
+    /**
+     *
+     */
     const BROWSER_MOZILLA = 'Mozilla'; // http://www.mozilla.com/en-US/
+
+    /**
+     *
+     */
     const BROWSER_AMAYA = 'Amaya'; // http://www.w3.org/Amaya/
+
+    /**
+     *
+     */
     const BROWSER_LYNX = 'Lynx'; // http://en.wikipedia.org/wiki/Lynx
+
+    /**
+     *
+     */
     const BROWSER_SAFARI = 'Safari'; // http://apple.com
+
+    /**
+     *
+     */
     const BROWSER_IPHONE = 'iPhone'; // http://apple.com
+
+    /**
+     *
+     */
     const BROWSER_IPOD = 'iPod'; // http://apple.com
+
+    /**
+     *
+     */
     const BROWSER_IPAD = 'iPad'; // http://apple.com
+
+    /**
+     *
+     */
     const BROWSER_CHROME = 'Chrome'; // http://www.google.com/chrome
+
+    /**
+     *
+     */
     const BROWSER_ANDROID = 'Android'; // http://www.android.com/
+
+    /**
+     *
+     */
     const BROWSER_GOOGLEBOT = 'GoogleBot'; // http://en.wikipedia.org/wiki/Googlebot
 
+    /**
+     *
+     */
     const BROWSER_YANDEXBOT = 'YandexBot'; // http://yandex.com/bots
+
+    /**
+     *
+     */
     const BROWSER_YANDEXIMAGERESIZER_BOT = 'YandexImageResizer'; // http://yandex.com/bots
+
+    /**
+     *
+     */
     const BROWSER_YANDEXIMAGES_BOT = 'YandexImages'; // http://yandex.com/bots
+
+    /**
+     *
+     */
     const BROWSER_YANDEXVIDEO_BOT = 'YandexVideo'; // http://yandex.com/bots
+
+    /**
+     *
+     */
     const BROWSER_YANDEXMEDIA_BOT = 'YandexMedia'; // http://yandex.com/bots
+
+    /**
+     *
+     */
     const BROWSER_YANDEXBLOGS_BOT = 'YandexBlogs'; // http://yandex.com/bots
+
+    /**
+     *
+     */
     const BROWSER_YANDEXFAVICONS_BOT = 'YandexFavicons'; // http://yandex.com/bots
+
+    /**
+     *
+     */
     const BROWSER_YANDEXWEBMASTER_BOT = 'YandexWebmaster'; // http://yandex.com/bots
+
+    /**
+     *
+     */
     const BROWSER_YANDEXDIRECT_BOT = 'YandexDirect'; // http://yandex.com/bots
+
+    /**
+     *
+     */
     const BROWSER_YANDEXMETRIKA_BOT = 'YandexMetrika'; // http://yandex.com/bots
+
+    /**
+     *
+     */
     const BROWSER_YANDEXNEWS_BOT = 'YandexNews'; // http://yandex.com/bots
+
+    /**
+     *
+     */
     const BROWSER_YANDEXCATALOG_BOT = 'YandexCatalog'; // http://yandex.com/bots
 
+    /**
+     *
+     */
     const BROWSER_SLURP = 'Yahoo! Slurp'; // http://en.wikipedia.org/wiki/Yahoo!_Slurp
+
+    /**
+     *
+     */
     const BROWSER_W3CVALIDATOR = 'W3C Validator'; // http://validator.w3.org/
+
+    /**
+     *
+     */
     const BROWSER_BLACKBERRY = 'BlackBerry'; // http://www.blackberry.com/
+
+    /**
+     *
+     */
     const BROWSER_ICECAT = 'IceCat'; // http://en.wikipedia.org/wiki/GNU_IceCat
+
+    /**
+     *
+     */
     const BROWSER_NOKIA_S60 = 'Nokia S60 OSS Browser'; // http://en.wikipedia.org/wiki/Web_Browser_for_S60
+
+    /**
+     *
+     */
     const BROWSER_NOKIA = 'Nokia Browser'; // * all other WAP-based browsers on the Nokia Platform
+
+    /**
+     *
+     */
     const BROWSER_MSN = 'MSN Browser'; // http://explorer.msn.com/
+
+    /**
+     *
+     */
     const BROWSER_MSNBOT = 'MSN Bot'; // http://search.msn.com/msnbot.htm
+
+    /**
+     *
+     */
     const BROWSER_BINGBOT = 'Bing Bot'; // http://en.wikipedia.org/wiki/Bingbot
+
+    /**
+     *
+     */
     const BROWSER_VIVALDI = 'Vivalidi'; // https://vivaldi.com/
+
+    /**
+     *
+     */
     const BROWSER_YANDEX = 'Yandex'; // https://browser.yandex.ua/
 
+    /**
+     *
+     */
     const BROWSER_NETSCAPE_NAVIGATOR = 'Netscape Navigator'; // http://browser.netscape.com/ (DEPRECATED)
+
+    /**
+     *
+     */
     const BROWSER_GALEON = 'Galeon'; // http://galeon.sourceforge.net/ (DEPRECATED)
+
+    /**
+     *
+     */
     const BROWSER_NETPOSITIVE = 'NetPositive'; // http://en.wikipedia.org/wiki/NetPositive (DEPRECATED)
+
+    /**
+     *
+     */
     const BROWSER_PHOENIX = 'Phoenix'; // http://en.wikipedia.org/wiki/History_of_Mozilla_Firefox (DEPRECATED)
+
+    /**
+     *
+     */
     const BROWSER_PLAYSTATION = "PlayStation";
+
+    /**
+     *
+     */
     const BROWSER_SAMSUNG = "SamsungBrowser";
+
+    /**
+     *
+     */
     const BROWSER_SILK = "Silk";
+
+    /**
+     *
+     */
     const BROWSER_I_FRAME = "Iframely";
+
+    /**
+     *
+     */
     const BROWSER_COCOA = "CocoaRestClient";
 
+    /**
+     *
+     */
     const PLATFORM_UNKNOWN = 'unknown';
+
+    /**
+     *
+     */
     const PLATFORM_WINDOWS = 'Windows';
+
+    /**
+     *
+     */
     const PLATFORM_WINDOWS_CE = 'Windows CE';
+
+    /**
+     *
+     */
     const PLATFORM_APPLE = 'Apple';
+
+    /**
+     *
+     */
     const PLATFORM_LINUX = 'Linux';
+
+    /**
+     *
+     */
     const PLATFORM_OS2 = 'OS/2';
+
+    /**
+     *
+     */
     const PLATFORM_BEOS = 'BeOS';
+
+    /**
+     *
+     */
     const PLATFORM_IPHONE = 'iPhone';
+
+    /**
+     *
+     */
     const PLATFORM_IPOD = 'iPod';
+
+    /**
+     *
+     */
     const PLATFORM_IPAD = 'iPad';
+
+    /**
+     *
+     */
     const PLATFORM_BLACKBERRY = 'BlackBerry';
+
+    /**
+     *
+     */
     const PLATFORM_NOKIA = 'Nokia';
+
+    /**
+     *
+     */
     const PLATFORM_FREEBSD = 'FreeBSD';
+
+    /**
+     *
+     */
     const PLATFORM_OPENBSD = 'OpenBSD';
+
+    /**
+     *
+     */
     const PLATFORM_NETBSD = 'NetBSD';
+
+    /**
+     *
+     */
     const PLATFORM_SUNOS = 'SunOS';
+
+    /**
+     *
+     */
     const PLATFORM_OPENSOLARIS = 'OpenSolaris';
+
+    /**
+     *
+     */
     const PLATFORM_ANDROID = 'Android';
+
+    /**
+     *
+     */
     const PLATFORM_PLAYSTATION = "Sony PlayStation";
+
+    /**
+     *
+     */
     const PLATFORM_ROKU = "Roku";
+
+    /**
+     *
+     */
     const PLATFORM_APPLE_TV = "Apple TV";
+
+    /**
+     *
+     */
     const PLATFORM_TERMINAL = "Terminal";
+
+    /**
+     *
+     */
     const PLATFORM_FIRE_OS = "Fire OS";
+
+    /**
+     *
+     */
     const PLATFORM_SMART_TV = "SMART-TV";
+
+    /**
+     *
+     */
     const PLATFORM_CHROME_OS = "Chrome OS";
+
+    /**
+     *
+     */
     const PLATFORM_JAVA_ANDROID = "Java/Android";
+
+    /**
+     *
+     */
     const PLATFORM_POSTMAN = "Postman";
+
+    /**
+     *
+     */
     const PLATFORM_I_FRAME = "Iframely";
 
+    /**
+     *
+     */
     const OPERATING_SYSTEM_UNKNOWN = 'unknown';
 
 	/**
 	 * @param $userAgent
 	 */
-	public function __construct($userAgent = '')
+    public function __construct($userAgent = '')
     {
         if ($userAgent != '') {
             $this->setUserAgent($userAgent);
@@ -496,6 +876,7 @@ class Browser
     {
         if (stripos($this->_agent, 'blackberry') !== false) {
             $aresult = explode('/', stristr($this->_agent, "BlackBerry"));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion($aversion[0]);
@@ -518,6 +899,7 @@ class Browser
 
         if (stripos($this->_agent, 'aol') !== false) {
             $aversion = explode(' ', stristr($this->_agent, 'AOL'));
+
             if (isset($aversion[1])) {
                 $this->setAol(true);
                 $this->setAolVersion(preg_replace('/[^0-9\.a-z]/i', '', $aversion[1]));
@@ -535,6 +917,7 @@ class Browser
     {
         if (stripos($this->_agent, 'googlebot') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'googlebot'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion(str_replace(';', '', $aversion[0]));
@@ -554,6 +937,7 @@ class Browser
     {
         if (stripos($this->_agent, 'YandexBot') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'YandexBot'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion(str_replace(';', '', $aversion[0]));
@@ -573,6 +957,7 @@ class Browser
     {
         if (stripos($this->_agent, 'YandexImageResizer') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'YandexImageResizer'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion(str_replace(';', '', $aversion[0]));
@@ -592,6 +977,7 @@ class Browser
     {
         if (stripos($this->_agent, 'YandexCatalog') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'YandexCatalog'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion(str_replace(';', '', $aversion[0]));
@@ -611,6 +997,7 @@ class Browser
     {
         if (stripos($this->_agent, 'YandexNews') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'YandexNews'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion(str_replace(';', '', $aversion[0]));
@@ -630,6 +1017,7 @@ class Browser
     {
         if (stripos($this->_agent, 'YandexMetrika') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'YandexMetrika'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion(str_replace(';', '', $aversion[0]));
@@ -649,6 +1037,7 @@ class Browser
     {
         if (stripos($this->_agent, 'YandexDirect') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'YandexDirect'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion(str_replace(';', '', $aversion[0]));
@@ -668,6 +1057,7 @@ class Browser
     {
         if (stripos($this->_agent, 'YandexWebmaster') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'YandexWebmaster'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion(str_replace(';', '', $aversion[0]));
@@ -687,6 +1077,7 @@ class Browser
     {
         if (stripos($this->_agent, 'YandexFavicons') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'YandexFavicons'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion(str_replace(';', '', $aversion[0]));
@@ -706,6 +1097,7 @@ class Browser
     {
         if (stripos($this->_agent, 'YandexBlogs') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'YandexBlogs'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion(str_replace(';', '', $aversion[0]));
@@ -725,6 +1117,7 @@ class Browser
     {
         if (stripos($this->_agent, 'YandexMedia') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'YandexMedia'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion(str_replace(';', '', $aversion[0]));
@@ -744,6 +1137,7 @@ class Browser
     {
         if (stripos($this->_agent, 'YandexVideo') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'YandexVideo'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion(str_replace(';', '', $aversion[0]));
@@ -763,6 +1157,7 @@ class Browser
     {
         if (stripos($this->_agent, 'YandexImages') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'YandexImages'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion(str_replace(';', '', $aversion[0]));
@@ -782,6 +1177,7 @@ class Browser
     {
         if (stripos($this->_agent, "msnbot") !== false) {
             $aresult = explode("/", stristr($this->_agent, "msnbot"));
+
             if (isset($aresult[1])) {
                 $aversion = explode(" ", $aresult[1]);
                 $this->setVersion(str_replace(";", '', $aversion[0]));
@@ -801,6 +1197,7 @@ class Browser
     {
         if (stripos($this->_agent, "bingbot") !== false) {
             $aresult = explode("/", stristr($this->_agent, "bingbot"));
+
             if (isset($aresult[1])) {
                 $aversion = explode(" ", $aresult[1]);
                 $this->setVersion(str_replace(";", '', $aversion[0]));
@@ -820,6 +1217,7 @@ class Browser
     {
         if (stripos($this->_agent, 'W3C-checklink') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'W3C-checklink'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion($aversion[0]);
@@ -828,8 +1226,9 @@ class Browser
             }
         } else if (stripos($this->_agent, 'W3C_Validator') !== false) {
             // Some of the Validator versions do not delineate w/ a slash - add it back in
-            $ua = str_replace("W3C_Validator ", "W3C_Validator/", $this->_agent);
+            $ua      = str_replace("W3C_Validator ", "W3C_Validator/", $this->_agent);
             $aresult = explode('/', stristr($ua, 'W3C_Validator'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion($aversion[0]);
@@ -852,6 +1251,7 @@ class Browser
     {
         if (stripos($this->_agent, 'slurp') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'Slurp'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion($aversion[0]);
@@ -872,6 +1272,7 @@ class Browser
     {
         if (stripos($this->_agent, 'Edge/') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'Edge'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion($aversion[0]);
@@ -901,6 +1302,7 @@ class Browser
             $this->setBrowser(self::BROWSER_IE);
             $this->setVersion('1.0');
             $aresult = stristr($this->_agent, '/');
+
             if (preg_match('/308|425|426|474|0b1/i', $aresult)) {
                 $this->setVersion('1.5');
             }
@@ -910,6 +1312,7 @@ class Browser
             // See if the browser is the odd MSN Explorer
             if (stripos($this->_agent, 'msnb') !== false) {
                 $aresult = explode(' ', stristr(str_replace(';', '; ', $this->_agent), 'MSN'));
+
                 if (isset($aresult[1])) {
                     $this->setBrowser(self::BROWSER_MSN);
                     $this->setVersion(str_replace(array('(', ')', ';'), '', $aresult[1]));
@@ -917,6 +1320,7 @@ class Browser
                 }
             }
             $aresult = explode(' ', stristr(str_replace(';', '; ', $this->_agent), 'msie'));
+
             if (isset($aresult[1])) {
                 $this->setBrowser(self::BROWSER_IE);
                 $this->setVersion(str_replace(array('(', ')', ';'), '', $aresult[1]));
@@ -950,6 +1354,7 @@ class Browser
         else if (stripos($this->_agent, 'trident') !== false) {
             $this->setBrowser(self::BROWSER_IE);
             $result = explode('rv:', $this->_agent);
+
             if (isset($result[1])) {
                 $this->setVersion(preg_replace('/[^0-9.]+/', '', $result[1]));
                 $this->_agent = str_replace(array("Mozilla", "Gecko"), "MSIE", $this->_agent);
@@ -957,6 +1362,7 @@ class Browser
         } // Test for Pocket IE
         else if (stripos($this->_agent, 'mspie') !== false || stripos($this->_agent, 'pocket') !== false) {
             $aresult = explode(' ', stristr($this->_agent, 'mspie'));
+
             if (isset($aresult[1])) {
                 $this->setPlatform(self::PLATFORM_WINDOWS_CE);
                 $this->setBrowser(self::BROWSER_POCKET_IE);
@@ -966,6 +1372,7 @@ class Browser
                     $this->setVersion($aresult[1]);
                 } else {
                     $aversion = explode('/', $this->_agent);
+
                     if (isset($aversion[1])) {
                         $this->setVersion($aversion[1]);
                     }
@@ -984,14 +1391,17 @@ class Browser
     {
         if (stripos($this->_agent, 'opera mini') !== false) {
             $resultant = stristr($this->_agent, 'opera mini');
+
             if (preg_match('/\//', $resultant)) {
                 $aresult = explode('/', $resultant);
+
                 if (isset($aresult[1])) {
                     $aversion = explode(' ', $aresult[1]);
                     $this->setVersion($aversion[0]);
                 }
             } else {
                 $aversion = explode(' ', stristr($resultant, 'opera mini'));
+
                 if (isset($aversion[1])) {
                     $this->setVersion($aversion[1]);
                 }
@@ -1001,10 +1411,12 @@ class Browser
             return true;
         } else if (stripos($this->_agent, 'opera') !== false) {
             $resultant = stristr($this->_agent, 'opera');
+
             if (preg_match('/Version\/(1*.*)$/', $resultant, $matches)) {
                 $this->setVersion($matches[1]);
             } else if (preg_match('/\//', $resultant)) {
                 $aresult = explode('/', str_replace("(", " ", $resultant));
+
                 if (isset($aresult[1])) {
                     $aversion = explode(' ', $aresult[1]);
                     $this->setVersion($aversion[0]);
@@ -1020,8 +1432,10 @@ class Browser
             return true;
         } else if (stripos($this->_agent, 'OPR') !== false) {
             $resultant = stristr($this->_agent, 'OPR');
+
             if (preg_match('/\//', $resultant)) {
                 $aresult = explode('/', str_replace("(", " ", $resultant));
+
                 if (isset($aresult[1])) {
                     $aversion = explode(' ', $aresult[1]);
                     $this->setVersion($aversion[0]);
@@ -1044,6 +1458,7 @@ class Browser
     {
         if (stripos($this->_agent, 'Chrome') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'Chrome'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion($aversion[0]);
@@ -1071,6 +1486,7 @@ class Browser
     {
         if (stripos($this->_agent, 'webtv') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'webtv'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion($aversion[0]);
@@ -1089,6 +1505,7 @@ class Browser
     {
         if (stripos($this->_agent, 'NetPositive') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'NetPositive'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion(str_replace(array('(', ')', ';'), '', $aversion[0]));
@@ -1106,8 +1523,9 @@ class Browser
     protected function checkBrowserGaleon()
     {
         if (stripos($this->_agent, 'galeon') !== false) {
-            $aresult = explode(' ', stristr($this->_agent, 'galeon'));
+            $aresult  = explode(' ', stristr($this->_agent, 'galeon'));
             $aversion = explode('/', $aresult[0]);
+
             if (isset($aversion[1])) {
                 $this->setVersion($aversion[1]);
                 $this->setBrowser(self::BROWSER_GALEON);
@@ -1124,8 +1542,9 @@ class Browser
     protected function checkBrowserKonqueror()
     {
         if (stripos($this->_agent, 'Konqueror') !== false) {
-            $aresult = explode(' ', stristr($this->_agent, 'Konqueror'));
+            $aresult  = explode(' ', stristr($this->_agent, 'Konqueror'));
             $aversion = explode('/', $aresult[0]);
+
             if (isset($aversion[1])) {
                 $this->setVersion($aversion[1]);
                 $this->setBrowser(self::BROWSER_KONQUEROR);
@@ -1143,6 +1562,7 @@ class Browser
     {
         if (stripos($this->_agent, 'icab') !== false) {
             $aversion = explode(' ', stristr(str_replace('/', ' ', $this->_agent), 'icab'));
+
             if (isset($aversion[1])) {
                 $this->setVersion($aversion[1]);
                 $this->setBrowser(self::BROWSER_ICAB);
@@ -1159,7 +1579,7 @@ class Browser
     protected function checkBrowserOmniWeb()
     {
         if (stripos($this->_agent, 'omniweb') !== false) {
-            $aresult = explode('/', stristr($this->_agent, 'omniweb'));
+            $aresult  = explode('/', stristr($this->_agent, 'omniweb'));
             $aversion = explode(' ', isset($aresult[1]) ? $aresult[1] : '');
             $this->setVersion($aversion[0]);
             $this->setBrowser(self::BROWSER_OMNIWEB);
@@ -1176,6 +1596,7 @@ class Browser
     {
         if (stripos($this->_agent, 'Phoenix') !== false) {
             $aversion = explode('/', stristr($this->_agent, 'Phoenix'));
+
             if (isset($aversion[1])) {
                 $this->setVersion($aversion[1]);
                 $this->setBrowser(self::BROWSER_PHOENIX);
@@ -1193,6 +1614,7 @@ class Browser
     {
         if (stripos($this->_agent, 'Firebird') !== false) {
             $aversion = explode('/', stristr($this->_agent, 'Firebird'));
+
             if (isset($aversion[1])) {
                 $this->setVersion($aversion[1]);
                 $this->setBrowser(self::BROWSER_FIREBIRD);
@@ -1304,6 +1726,7 @@ class Browser
     {
         if (stripos($this->_agent, 'Iceweasel') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'Iceweasel'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion($aversion[0]);
@@ -1346,7 +1769,7 @@ class Browser
     protected function checkBrowserLynx()
     {
         if (stripos($this->_agent, 'lynx') !== false) {
-            $aresult = explode('/', stristr($this->_agent, 'Lynx'));
+            $aresult  = explode('/', stristr($this->_agent, 'Lynx'));
             $aversion = explode(' ', (isset($aresult[1]) ? $aresult[1] : ''));
             $this->setVersion($aversion[0]);
             $this->setBrowser(self::BROWSER_LYNX);
@@ -1363,6 +1786,7 @@ class Browser
     {
         if (stripos($this->_agent, 'amaya') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'Amaya'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion($aversion[0]);
@@ -1385,6 +1809,7 @@ class Browser
         ) {
 
             $aresult = explode('/', stristr($this->_agent, 'Version'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion($aversion[0]);
@@ -1397,11 +1822,16 @@ class Browser
         return false;
     }
 
+    /**
+     * Determine if the browser is Samsung Internet or not
+     * @return boolean True if the browser is Samsung Internet otherwise false
+     */
     protected function checkBrowserSamsung()
     {
         if (stripos($this->_agent, 'SamsungBrowser') !== false) {
 
             $aresult = explode('/', stristr($this->_agent, 'SamsungBrowser'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion($aversion[0]);
@@ -1414,10 +1844,15 @@ class Browser
         return false;
     }
 
+    /**
+     * Determine if the browser is Amazon Silk or not
+     * @return boolean True if the browser is Amazon Silk otherwise false
+     */
     protected function checkBrowserSilk()
     {
         if (stripos($this->_agent, 'Silk') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'Silk'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion($aversion[0]);
@@ -1430,10 +1865,15 @@ class Browser
         return false;
     }
 
+    /**
+     * Determine if the browser is Iframely or not
+     * @return boolean True if the browser is Iframely otherwise false
+     */
     protected function checkBrowserIframely()
     {
         if (stripos($this->_agent, 'Iframely') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'Iframely'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion($aversion[0]);
@@ -1446,10 +1886,15 @@ class Browser
         return false;
     }
 
+    /**
+     * Determine if the browser is CocoaRestClient or not
+     * @return boolean True if the browser is CocoaRestClient otherwise false
+     */
     protected function checkBrowserCocoa()
     {
         if (stripos($this->_agent, 'CocoaRestClient') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'CocoaRestClient'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion($aversion[0]);
@@ -1496,6 +1941,7 @@ class Browser
     protected function getSafariVersionOnIos()
     {
         $aresult = explode('/', stristr($this->_agent, 'Version'));
+
         if (isset($aresult[1])) {
             $aversion = explode(' ', $aresult[1]);
             $this->setVersion($aversion[0]);
@@ -1511,6 +1957,7 @@ class Browser
     protected function getChromeVersionOnIos()
     {
         $aresult = explode('/', stristr($this->_agent, 'CriOS'));
+
         if (isset($aresult[1])) {
             $aversion = explode(' ', $aresult[1]);
             $this->setVersion($aversion[0]);
@@ -1583,6 +2030,7 @@ class Browser
     {
         if (stripos($this->_agent, 'Android') !== false) {
             $aresult = explode(' ', stristr($this->_agent, 'Android'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion($aversion[0]);
@@ -1608,6 +2056,7 @@ class Browser
     {
         if (stripos($this->_agent, 'Vivaldi') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'Vivaldi'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion($aversion[0]);
@@ -1626,6 +2075,7 @@ class Browser
     {
         if (stripos($this->_agent, 'YaBrowser') !== false) {
             $aresult = explode('/', stristr($this->_agent, 'YaBrowser'));
+
             if (isset($aresult[1])) {
                 $aversion = explode(' ', $aresult[1]);
                 $this->setVersion($aversion[0]);
@@ -1687,7 +2137,7 @@ class Browser
         } elseif (stripos($this->_agent, 'Silk') !== false) {
             $this->_platform = self::PLATFORM_FIRE_OS;
         } elseif (stripos($this->_agent, 'linux') !== false && stripos($this->_agent, 'SMART-TV') !== false ) {
-            $this->_platform = self::PLATFORM_LINUX .'/'.self::PLATFORM_SMART_TV;
+            $this->_platform = self::PLATFORM_LINUX . '/' . self::PLATFORM_SMART_TV;
         } elseif (stripos($this->_agent, 'linux') !== false) {
             $this->_platform = self::PLATFORM_LINUX;
         } else if (stripos($this->_agent, 'Nokia') !== false) {

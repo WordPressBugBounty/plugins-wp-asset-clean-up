@@ -11,7 +11,14 @@ use WpAssetCleanUp\Admin\SettingsAdminOnlyForAdmin;
  */
 class Settings
 {
+    /**
+     *
+     */
     const INPUT_STYLE_ENHANCED = 'enhanced';
+
+    /**
+     *
+     */
     const INPUT_STYLE_STANDARD = 'standard';
 
     /**
@@ -225,7 +232,7 @@ class Settings
 	/**
 	 * Settings constructor.
 	 */
-	public function __construct()
+    public function __construct()
     {
         $this->settingsKeys = apply_filters('wpacu_internal_settings_keys', $this->settingsKeys);
 
@@ -249,10 +256,10 @@ class Settings
 
 	        // Very good especially for page builders: Divi Visual Builder, Oxygen Builder, WPBakery, Beaver Builder etc.
 	        // It is also hidden in preview mode (if query strings such as 'preview_nonce' are used)
-	        'frontend_show_exceptions' =>  'et_fb=1'."\n"
-	                                       .'ct_builder=true'."\n"
-	                                       .'vc_editable=true'."\n"
-	                                       .'preview_nonce='."\n",
+	        'frontend_show_exceptions' =>  'et_fb=1' . "\n"
+	                                       . 'ct_builder=true' . "\n"
+	                                       . 'vc_editable=true' . "\n"
+	                                       . 'preview_nonce=' . "\n",
 
             // [For Admnistrators Only]
 	        'allow_manage_assets_to'      => 'any_admin',
@@ -277,8 +284,8 @@ class Settings
 	        'minify_loaded_css_for' => 'href',
             'minify_loaded_js_for'  => 'src',
 
-	        'minify_loaded_css_exceptions' => '(.*?)\.min.css'. "\n". '/wd-instagram-feed/(.*?).css',
-	        'minify_loaded_js_exceptions'  => '(.*?)\.min.js' . "\n". '/wd-instagram-feed/(.*?).js',
+	        'minify_loaded_css_exceptions' => '(.*?)\.min.css' . "\n" . '/wd-instagram-feed/(.*?).css',
+	        'minify_loaded_js_exceptions'  => '(.*?)\.min.js' . "\n" . '/wd-instagram-feed/(.*?).js',
 
 	        'inline_css_files_below_size'       => '1', // Enabled by default
 	        'inline_css_files_below_size_input' => '3', // Size in KB
@@ -329,7 +336,7 @@ class Settings
             'clear_cached_files_after' => '14', // 2 weeks
 
             // Starting from v1.3.6.9 (Lite) & v1.1.7.9 (Pro), /cart/ & /checkout/ pages are added to the exclusion list by default
-            'do_not_load_plugin_patterns' => '/cart/'. "\n". '/checkout/',
+            'do_not_load_plugin_patterns' => '/cart/' . "\n" . '/checkout/',
 
             'do_not_load_plugin_features' => array(),
 
@@ -388,7 +395,7 @@ class Settings
 	 *
 	 * @return array|mixed
 	 */
-	public function getAll($forceRefetch = false)
+    public function getAll($forceRefetch = false)
     {
         if ( ! $forceRefetch && ! empty($this->currentSettings) ) { // default check
             return apply_filters('wpacu_settings', $this->currentSettings);
@@ -556,18 +563,18 @@ class Settings
      * @noinspection NestedAssignmentsUsageInspection
      *
      */
-	public function filterSettings($settings)
+    public function filterSettings($settings)
 	{
 		// Renamed "hide_assets_meta_box" to "show_assets_meta_box" (legacy)
-		if ( isset($settings['show_assets_meta_box'], $settings['hide_assets_meta_box']) && $settings['hide_assets_meta_box'] == 1 ) { // legacy
-			$settings['show_assets_meta_box'] = '0';
+        if ( isset($settings['show_assets_meta_box'], $settings['hide_assets_meta_box']) && $settings['hide_assets_meta_box'] == 1 ) { // legacy
+            $settings['show_assets_meta_box'] = '0';
 		}
 
 		// "show_assets_meta_box" is either 0 or 1
 		// if it doesn't exist, it was never saved (the user didn't update the settings after updating to 1.2.0.1)
 		// Thus it will be activated by default: 1
-		if ( ! isset($settings['show_assets_meta_box']) || $settings['show_assets_meta_box'] === '' ) {
-			$settings['show_assets_meta_box'] = 1;
+        if ( ! isset($settings['show_assets_meta_box']) || $settings['show_assets_meta_box'] === '' ) {
+            $settings['show_assets_meta_box'] = 1;
 		}
 
         // Keep one predictable value throughout PHP templates, JavaScript and asset loading.
@@ -585,8 +592,8 @@ class Settings
 
 		// Oxygen Builder is triggered, and some users might want to trigger unload rules there to make the editor faster, especially plugin unload rules
         // We will prevent minify/combine and other functions that will require caching any files to avoid any errors
-		if (wpacuIsDefinedConstant('WPACU_ALLOW_ONLY_UNLOAD_RULES')) {
-		    $settings['minify_loaded_css']
+        if (wpacuIsDefinedConstant('WPACU_ALLOW_ONLY_UNLOAD_RULES')) {
+            $settings['minify_loaded_css']
                 = $settings['minify_loaded_js']
                 = $settings['combine_loaded_css']
                 = $settings['combine_loaded_js']
@@ -597,12 +604,12 @@ class Settings
                 = false;
 		}
 
-		if ($settings['minify_loaded_css_inline']) {
-			$settings['minify_loaded_css_for'] = 'all';
+        if ($settings['minify_loaded_css_inline']) {
+            $settings['minify_loaded_css_for'] = 'all';
 		}
 
-		if ($settings['minify_loaded_js_inline']) {
-		    $settings['minify_loaded_js_for'] = 'all';
+        if ($settings['minify_loaded_js_inline']) {
+            $settings['minify_loaded_js_for'] = 'all';
 		}
 
         /*
@@ -638,7 +645,7 @@ class Settings
          */
 
 		// Google Fonts Removal is enabled; make sure other related settings are nullified
-		if ($settings['google_fonts_remove']) {
+        if ($settings['google_fonts_remove']) {
             $settings['google_fonts_combine']
                 = $settings['google_fonts_combine_type']
                 = $settings['google_fonts_display']
@@ -651,7 +658,7 @@ class Settings
 		}
 
         if ((int)$settings['clear_cached_files_after'] === 0) {
-	        $settings['clear_cached_files_after'] = 1; // Starting from v1.2.3.6 (Pro)
+            $settings['clear_cached_files_after'] = 1; // Starting from v1.2.3.6 (Pro)
         }
 
         $filteredSettings = apply_filters('wpacu_internal_filter_settings_after_common', $settings);
@@ -661,7 +668,7 @@ class Settings
         }
 
         if ( function_exists('get_rocket_option') && wpacuIsPluginActive('wp-rocket/wp-rocket.php') ) {
-	        if ( ! defined( 'WPACU_WP_ROCKET_DELAY_JS_ENABLED' ) && get_rocket_option('delay_js') ) {
+            if ( ! defined( 'WPACU_WP_ROCKET_DELAY_JS_ENABLED' ) && get_rocket_option('delay_js') ) {
 		        // When "File Optimization" -- "Delay JavaScript execution" is enabled in WP Rocket
                 // Set "Settings" -- "Optimize JavaScript" -- "Combine loaded JS (JavaScript) into fewer files" to false
                 $settings['combine_loaded_js'] = '';
@@ -681,37 +688,37 @@ class Settings
 
 		// /?wpacu_test_mode (will load the page with "Test Mode" enabled disregarding the value from the plugin's "Settings")
 		// For debugging purposes (e.g. to make sure the HTML source is the same when a guest user accesses it as the one that is generated when the plugin is deactivated)
-		if ( isset($_GET['wpacu_test_mode']) ) {
-			$settings['test_mode'] = true;
+        if ( isset($_GET['wpacu_test_mode']) ) {
+            $settings['test_mode'] = true;
 		}
 
 		// Intentionally available to unauthenticated visitors as a request-scoped
 		// preview URL for support and debugging while Test Mode remains enabled.
 		// This does not persist settings or disable Test Mode for other requests.
-		if ( isset($_GET['wpacu_skip_test_mode']) ) {
-			$settings['test_mode'] = false;
+        if ( isset($_GET['wpacu_skip_test_mode']) ) {
+            $settings['test_mode'] = false;
 		}
 
 		// /?wpacu_skip_inline_css
-		if (isset($_GET['wpacu_skip_inline_css_files'])) {
-			$settings['inline_css_files'] = false;
+        if (isset($_GET['wpacu_skip_inline_css_files'])) {
+            $settings['inline_css_files'] = false;
 		}
 
 		// /?wpacu_skip_inline_js
-		if (isset($_GET['wpacu_skip_inline_js_files'])) {
-			$settings['inline_js_files'] = false;
+        if (isset($_GET['wpacu_skip_inline_js_files'])) {
+            $settings['inline_js_files'] = false;
 		}
 
 		// /?wpacu_manage_front -> "Manage in the Front-end" via query string request
 		// Useful when working for a client, and you prefer him to view the pages (while logged-in) without the CSS/JS list at the bottom
-		if (isset($_GET['wpacu_manage_front'])) {
-			$settings['frontend_show'] = true;
+        if (isset($_GET['wpacu_manage_front'])) {
+            $settings['frontend_show'] = true;
 		}
 
 		// /?wpacu_manage_dash -> "Manage in the Dashboard" via query string request
 		// For debugging purposes
-		if ( (isset($_REQUEST['wpacu_manage_dash']) || isset($_REQUEST['force_manage_dash'])) && is_admin() ) {
-			$settings['dashboard_show'] = true;
+        if ( (isset($_REQUEST['wpacu_manage_dash']) || isset($_REQUEST['force_manage_dash'])) && is_admin() ) {
+            $settings['dashboard_show'] = true;
 		}
 		// [END] Overwrite specific settings via query string
 

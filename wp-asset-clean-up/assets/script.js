@@ -2,6 +2,17 @@
 // [START] Core file
 //
 
+// A deferred dependency can finish after DOMContentLoaded.
+function wpacuWhenDocumentReady(callback) {
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', callback);
+    } else if (window.wpacuJqueryReady) {
+        window.wpacuJqueryReady(callback);
+    } else {
+        window.setTimeout(callback, 0);
+    }
+}
+
 // Shared by CSS/JS and Plugins Manager settings. Interrupt an unfinished
 // transition at its current position, so repeated toggles never queue up.
 window.wpacuAnimateSettingsPanel = function ($panel, visible, animate) {
@@ -215,7 +226,7 @@ function wpacuHighlightSourceViewerCode(rootElement) {
     });
 }
 
-document.addEventListener('DOMContentLoaded', function () {
+wpacuWhenDocumentReady(function () {
     wpacuHighlightSourceViewerCode(document);
     var $ = window.jQuery;
     var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -254,7 +265,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 
-document.addEventListener("DOMContentLoaded", function () {
+wpacuWhenDocumentReady(function () {
     if (typeof jQuery === "undefined") {
         console.error("jQuery is not loaded. Asset CleanUp needs the jQuery library, so make sure it is loaded.");
         return;
@@ -3116,16 +3127,18 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     (function ($) {
-        $(window).on('load', function () {
+        function checkSources() {
             $.fn.wpAssetCleanUp().wpacuCheckSourcesFor404Errors();
-        });
+        }
+        if (document.readyState === 'complete') { checkSources(); }
+        else { $(window).one('load', checkSources); }
     })(jQuery);
 });
 
 /*
     * [START INFO MODAL BOX]
     */
-document.addEventListener("DOMContentLoaded", () => {
+wpacuWhenDocumentReady(() => {
     function wpacuShowHideInfoModal(targetedModalId) {
         const targetedModal = document.getElementById(targetedModalId);
 

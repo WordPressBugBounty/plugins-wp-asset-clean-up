@@ -17,11 +17,34 @@ class FontsGoogleLocalRegistry
     /** @var int|null */
     private static $runtimeBlogId = null;
 
+    /**
+     *
+     */
     const OPTION_NAME = 'wpassetcleanup_google_fonts_local_registry';
+
+    /**
+     *
+     */
     const VERSION = 1;
+
+    /**
+     *
+     */
     const MAX_ITEMS = 200;
+
+    /**
+     *
+     */
     const MAX_PATH_SAMPLES = 10;
+
+    /**
+     *
+     */
     const SEEN_WRITE_INTERVAL = 21600; // six hours
+
+    /**
+     *
+     */
     const PROCESSING_STALE_AFTER = 900; // recover an interrupted process after 15 minutes
 
     /**
@@ -30,6 +53,11 @@ class FontsGoogleLocalRegistry
     public static function getEntries()
     {
         $data = self::getData();
+
+        foreach ($data['items'] as $key => $entry) {
+            $data['items'][$key] = self::getServingEntry($key, $entry);
+        }
+
         return $data['items'];
     }
 
@@ -40,22 +68,36 @@ class FontsGoogleLocalRegistry
      */
     public static function getEntry($key)
     {
-        $entries = self::getEntries();
-        return isset($entries[$key]) && is_array($entries[$key]) ? $entries[$key] : array();
+        $data = self::getData();
+        return isset($data['items'][$key]) ? self::getServingEntry($key, $data['items'][$key]) : array();
     }
 
-    /** @return array */
+    /**
+     * Find the registry entry whose local stylesheet URL matches the given URL.
+     *
+     * @param string $localCssUrl
+     *
+     * @return array Empty array when there is no match
+     */
     public static function findByLocalCssUrl($localCssUrl)
     {
-        if (! is_string($localCssUrl) || trim($localCssUrl) === '') {
+        if ( ! is_string($localCssUrl) || trim($localCssUrl) === '' ) {
             return array();
         }
 
-        $needle = html_entity_decode(trim($localCssUrl), ENT_QUOTES, 'UTF-8');
-        foreach (self::getEntries() as $entry) {
-            if (! empty($entry['local_css_url'])
-                && hash_equals((string) $entry['local_css_url'], $needle)
-            ) {
+        $needle   = html_entity_decode(trim($localCssUrl), ENT_QUOTES, 'UTF-8');
+        $filename = basename($needle);
+        $data     = self::getData();
+
+        foreach ($data['items'] as $key => $entry) {
+            if (empty($entry['local_css_url']) || basename($entry['local_css_url']) !== $filename) {
+                continue;
+            }
+
+            $storedUrl = (string) $entry['local_css_url'];
+            $entry     = self::getServingEntry($key, $entry);
+
+            if (hash_equals($storedUrl, $needle) || hash_equals($entry['local_css_url'], $needle)) {
                 return $entry;
             }
         }
@@ -83,14 +125,14 @@ class FontsGoogleLocalRegistry
             );
         }
 
-        $data = self::getData();
-        $key = FontsGoogleLocalUrl::fingerprint($stylesheetUrl);
-        $now = self::now();
-        $path = self::sanitizePath($requestPath);
+        $data      = self::getData();
+        $key       = FontsGoogleLocalUrl::fingerprint($stylesheetUrl);
+        $now       = self::now();
+        $path      = self::sanitizePath($requestPath);
         $userAgent = self::sanitizeSingleLine($userAgent, 500);
-        $source = in_array($source, array('php', 'browser', 'admin'), true) ? $source : 'php';
+        $source    = in_array($source, array('php', 'browser', 'admin'), true) ? $source : 'php';
 
-        if (! isset($data['items'][$key])) {
+        if ( ! isset($data['items'][$key]) ) {
             if (count($data['items']) >= self::MAX_ITEMS) {
                 return array(
                     'key'           => '',
@@ -101,6 +143,7 @@ class FontsGoogleLocalRegistry
             }
 
             $paths = array();
+
             if ($path !== '') {
                 $paths[] = $path;
             }
@@ -125,7 +168,7 @@ class FontsGoogleLocalRegistry
                 'total_bytes'     => 0,
                 'validated_variants' => array(),
                 'variant_sources'    => array(),
-                'variants_updated_at'=> 0,
+                'variants_updated_at' => 0,
             );
 
             self::saveData($data);
@@ -138,7 +181,7 @@ class FontsGoogleLocalRegistry
             );
         }
 
-        $entry = self::normalizeEntry($data['items'][$key], $stylesheetUrl);
+        $entry   = self::normalizeEntry($data['items'][$key], $stylesheetUrl);
         $changed = false;
 
         if ($entry['user_agent'] === '' && $userAgent !== '') {
@@ -182,11 +225,12 @@ class FontsGoogleLocalRegistry
     public static function getReadyLocalCssUrl($stylesheetUrl)
     {
         $stylesheetUrl = FontsGoogleLocalUrl::canonicalizeStylesheetUrl($stylesheetUrl);
+
         if ($stylesheetUrl === '') {
             return '';
         }
 
-        $key = FontsGoogleLocalUrl::fingerprint($stylesheetUrl);
+        $key   = FontsGoogleLocalUrl::fingerprint($stylesheetUrl);
         $entry = self::getEntry($key);
 
         if (empty($entry)
@@ -205,7 +249,62 @@ class FontsGoogleLocalRegistry
             return '';
         }
 
-        return (string) $entry['local_css_url'];
+        return $entry['local_css_url'];
+    }
+
+    /**
+     * Resolve the plugin's immutable CSS/manifest pair against this site's current cache roots.
+     * Preserve custom locations which do not follow the writer's naming and directory layout.
+     *
+     * @param string $key
+     * @param array $entry
+     *
+     * @return array
+     */
+    private static function getServingEntry($key, $entry)
+    {
+        if (empty($entry['local_css_url']) || ! class_exists(__NAMESPACE__ . '\\FontsGoogleLocalCache')) {
+            return $entry;
+        }
+
+        $storedUrl = $entry['local_css_url'];
+        $cssPath   = wp_normalize_path($entry['local_css_path']);
+        $filename  = basename($cssPath);
+        $urlSuffix = '/css/' . $filename;
+
+        if (preg_match('/^(([a-f0-9]{20})-[a-f0-9]{12}-[a-z0-9-]+)(?:\.min)?\.css$/D', $filename, $match)
+            && $match[2] === substr($key, 0, FontsGoogleLocalCache::CACHE_KEY_LENGTH)
+            && strpbrk($storedUrl, '?#') === false && substr($storedUrl, -strlen($urlSuffix)) === $urlSuffix
+            && basename(dirname($cssPath)) === 'css'
+            && wp_normalize_path($entry['manifest_path']) === dirname(dirname($cssPath)) . '/manifests/' . $match[1] . '.json') {
+            $root = FontsGoogleLocalCache::getCacheRootPath();
+            $entry['local_css_url']  = FontsGoogleLocalCache::getCacheRootUrl() . 'css/' . $filename;
+            $entry['local_css_path'] = $root . 'css/' . $filename;
+            $entry['manifest_path']  = $root . 'manifests/' . $match[1] . '.json';
+        } else {
+            $entry['local_css_url'] = self::getServedCssUrl($storedUrl);
+        }
+
+        return $entry;
+    }
+
+    /**
+     * Honor the current HTTPS cache root when an older transaction recorded its HTTP URL.
+     *
+     * @param string $url
+     * @return string
+     */
+    private static function getServedCssUrl($url)
+    {
+        if (strncmp($url, 'http://', 7) === 0 && class_exists(__NAMESPACE__ . '\\FontsGoogleLocalCache')) {
+            $httpsUrl = 'https:' . substr($url, 5);
+
+            if (FontsGoogleLocalCache::isManagedStylesheetUrl($httpsUrl)) {
+                return $httpsUrl;
+            }
+        }
+
+        return $url;
     }
 
     /**
@@ -248,7 +347,7 @@ class FontsGoogleLocalRegistry
      */
     public static function markReady($key, $metadata)
     {
-        if (! is_array($metadata)) {
+        if ( ! is_array($metadata) ) {
             $metadata = array();
         }
 
@@ -263,7 +362,8 @@ class FontsGoogleLocalRegistry
             $entry['manifest_path'] = isset($metadata['manifest_path']) ? (string) $metadata['manifest_path'] : '';
             $entry['font_count'] = isset($metadata['font_count']) ? max(0, (int) $metadata['font_count']) : 0;
             $entry['total_bytes'] = isset($metadata['total_bytes']) ? max(0, (int) $metadata['total_bytes']) : 0;
-            if (! empty($metadata['validated_variants']) && is_array($metadata['validated_variants'])) {
+
+            if ( ! empty($metadata['validated_variants']) && is_array($metadata['validated_variants']) ) {
                 $entry['validated_variants'] = FontsGoogleVariantInventory::normalize($metadata['validated_variants']);
                 $entry['variant_sources'] = array_values(array_unique(array_merge($entry['variant_sources'], array('local'))));
                 sort($entry['variant_sources']);
@@ -291,21 +391,24 @@ class FontsGoogleLocalRegistry
         }
 
         $variants = FontsGoogleVariantInventory::normalize($variants);
+
         if (empty($variants)) {
             return false;
         }
 
         $existing = self::getEntry($key);
+
         if (empty($existing)) {
             return false;
         }
         $merged = FontsGoogleVariantInventory::normalize(array_merge($existing['validated_variants'], $variants));
+
         if ($merged === $existing['validated_variants'] && in_array($provenance, $existing['variant_sources'], true)) {
             return true;
         }
 
         return self::mutateEntry($key, static function ($entry) use ($variants, $provenance) {
-            $merged = FontsGoogleVariantInventory::normalize(array_merge($entry['validated_variants'], $variants));
+            $merged  = FontsGoogleVariantInventory::normalize(array_merge($entry['validated_variants'], $variants));
             $sources = array_values(array_unique(array_merge($entry['variant_sources'], array($provenance))));
             sort($sources);
 
@@ -325,7 +428,7 @@ class FontsGoogleLocalRegistry
      */
     public static function markFailed($key, $error, $retryAfter = 0)
     {
-        $error = self::sanitizeSingleLine($error, 1000);
+        $error      = self::sanitizeSingleLine($error, 1000);
         $retryAfter = max(0, (int) $retryAfter);
 
         return self::mutateEntry($key, static function ($entry) use ($error, $retryAfter) {
@@ -351,8 +454,8 @@ class FontsGoogleLocalRegistry
     public static function markRefreshFailed($key, $previousEntry, $error, $retryAfter = 0)
     {
         $previousEntry = self::normalizeEntry($previousEntry);
-        $error = self::sanitizeSingleLine($error, 1000);
-        $retryAfter = max(0, (int) $retryAfter);
+        $error         = self::sanitizeSingleLine($error, 1000);
+        $retryAfter    = max(0, (int) $retryAfter);
 
         return self::mutateEntry($key, static function ($entry) use ($previousEntry, $error, $retryAfter) {
             $entry['status'] = 'ready';
@@ -376,15 +479,15 @@ class FontsGoogleLocalRegistry
      */
     public static function getProcessCandidates($limit = 10, $refreshDays = 0)
     {
-        $limit = max(1, min(50, (int) $limit));
-        $refreshDays = max(0, (int) $refreshDays);
-        $now = self::now();
+        $limit         = max(1, min(50, (int) $limit));
+        $refreshDays   = max(0, (int) $refreshDays);
+        $now           = self::now();
         $refreshBefore = $refreshDays > 0 ? $now - ($refreshDays * 86400) : 0;
-        $candidates = array();
+        $candidates    = array();
 
         foreach (self::getEntries() as $key => $entry) {
-            $entry = self::normalizeEntry($entry);
-            $status = $entry['status'];
+            $entry    = self::normalizeEntry($entry);
+            $status   = $entry['status'];
             $eligible = false;
 
             if ($status === 'pending') {
@@ -402,11 +505,12 @@ class FontsGoogleLocalRegistry
                 $eligible = true;
             }
 
-            if (! $eligible) {
+            if ( ! $eligible ) {
                 continue;
             }
 
             $candidates[] = $key;
+
             if (count($candidates) >= $limit) {
                 break;
             }
@@ -420,7 +524,8 @@ class FontsGoogleLocalRegistry
      */
     public static function getKnownFingerprints()
     {
-        return array_keys(self::getEntries());
+        $data = self::getData();
+        return array_keys($data['items']);
     }
 
     /**
@@ -451,7 +556,7 @@ class FontsGoogleLocalRegistry
                 continue;
             }
 
-            $readyItems[$key] = (string) $entry['local_css_url'];
+            $readyItems[$key] = $entry['local_css_url'];
         }
 
         if (empty($readyItems)) {
@@ -461,6 +566,7 @@ class FontsGoogleLocalRegistry
 
         ksort($readyItems, SORT_STRING);
         $signature = '';
+
         foreach ($readyItems as $key => $localCssUrl) {
             $signature .= $key . '=' . $localCssUrl . "\n";
         }
@@ -508,7 +614,8 @@ class FontsGoogleLocalRegistry
     public static function remove($key)
     {
         $data = self::getData();
-        if (! isset($data['items'][$key])) {
+
+        if ( ! isset($data['items'][$key]) ) {
             return false;
         }
 
@@ -538,12 +645,13 @@ class FontsGoogleLocalRegistry
     {
         $data = self::getData();
 
-        if (! isset($data['items'][$key]) || ! is_callable($callback)) {
+        if ( ! isset($data['items'][$key]) || ! is_callable($callback) ) {
             return false;
         }
 
         $entry = call_user_func($callback, self::normalizeEntry($data['items'][$key]));
-        if (! is_array($entry)) {
+
+        if ( ! is_array($entry) ) {
             return false;
         }
 
@@ -565,20 +673,21 @@ class FontsGoogleLocalRegistry
 
         $data = get_option(self::OPTION_NAME, null);
 
-        if (! is_array($data)) {
+        if ( ! is_array($data) ) {
             self::$runtimeData = array('version' => self::VERSION, 'items' => array());
             return self::$runtimeData;
         }
 
-        $items = isset($data['items']) && is_array($data['items']) ? $data['items'] : array();
+        $items           = isset($data['items']) && is_array($data['items']) ? $data['items'] : array();
         $normalizedItems = array();
 
         foreach (array_slice($items, 0, self::MAX_ITEMS, true) as $key => $entry) {
-            if (! is_string($key) || ! is_array($entry)) {
+            if ( ! is_string($key) || ! is_array($entry) ) {
                 continue;
             }
 
             $normalizedEntry = self::normalizeEntry($entry);
+
             if ($normalizedEntry['url'] === '') {
                 continue;
             }
@@ -665,7 +774,7 @@ class FontsGoogleLocalRegistry
             'total_bytes'    => 0,
             'validated_variants' => array(),
             'variant_sources'    => array(),
-            'variants_updated_at'=> 0,
+            'variants_updated_at' => 0,
         );
 
         $entry = is_array($entry) ? array_merge($defaults, $entry) : $defaults;
@@ -676,8 +785,10 @@ class FontsGoogleLocalRegistry
         $entry['last_error'] = self::sanitizeSingleLine($entry['last_error'], 1000);
 
         $paths = array();
+
         foreach ((array) $entry['paths'] as $path) {
             $path = self::sanitizePath($path);
+
             if ($path !== '' && ! in_array($path, $paths, true)) {
                 $paths[] = $path;
             }
@@ -693,6 +804,7 @@ class FontsGoogleLocalRegistry
 
         $entry['validated_variants'] = FontsGoogleVariantInventory::normalize($entry['validated_variants']);
         $variantSources = array();
+
         foreach ((array) $entry['variant_sources'] as $variantSource) {
             if (in_array($variantSource, array('local', 'remote'), true)) {
                 $variantSources[$variantSource] = true;
@@ -715,18 +827,19 @@ class FontsGoogleLocalRegistry
      */
     private static function sanitizePath($requestPath)
     {
-        if (! is_string($requestPath) || $requestPath === '') {
+        if ( ! is_string($requestPath) || $requestPath === '' ) {
             return '';
         }
 
         $requestPath = html_entity_decode(trim($requestPath), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $parsedPath = parse_url($requestPath, PHP_URL_PATH);
+        $parsedPath  = parse_url($requestPath, PHP_URL_PATH);
 
-        if (! is_string($parsedPath) || $parsedPath === '') {
+        if ( ! is_string($parsedPath) || $parsedPath === '' ) {
             return '';
         }
 
         $parsedPath = preg_replace('/[\x00-\x1f\x7f]/', '', $parsedPath);
+
         if ($parsedPath === '') {
             return '';
         }
@@ -746,7 +859,7 @@ class FontsGoogleLocalRegistry
      */
     private static function sanitizeSingleLine($value, $maxLength)
     {
-        if (! is_string($value)) {
+        if ( ! is_string($value) ) {
             return '';
         }
 

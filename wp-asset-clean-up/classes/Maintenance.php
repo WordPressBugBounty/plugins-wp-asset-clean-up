@@ -17,20 +17,20 @@ class Maintenance
 	/**
 	 * Maintenance constructor.
 	 */
-	public function __construct()
+    public function __construct()
 	{
 		add_action('wpacu_daily_scheduled_events',           array($this, 'triggerDailyScheduleEvents'));
         add_action('wpacu_daily_scheduled_events_two',       array($this, 'triggerDailyScheduleEventsTwo'));
         add_action('wpacu_daily_cleanup_unused_assets_info', array($this, 'triggerDailyCleanUnusedAssetsFromInfoArea'));
 
         add_action('init', array($this, 'scheduleTriggerForDebugByAdmin'));
-		add_action('init', array($this, 'scheduleDailyEvents'));
+        add_action('init', array($this, 'scheduleDailyEvents'));
 
-		if ( is_admin() && Menu::isPluginPage() ) {
-			add_action('admin_init', static function() {
-				Maintenance::combineNewOptionUpdate(); // Since v1.1.7.3 (Pro) & v1.3.6.4 (Lite)
+        if ( is_admin() && Menu::isPluginPage() ) {
+            add_action('admin_init', static function() {
+                Maintenance::combineNewOptionUpdate(); // Since v1.1.7.3 (Pro) & v1.3.6.4 (Lite)
 
-				OptimizeCommon::limitAlreadyMarkedAsMinified(); // Since v1.1.7.4 (Pro) & v1.3.6.6 (Lite)
+                OptimizeCommon::limitAlreadyMarkedAsMinified(); // Since v1.1.7.4 (Pro) & v1.3.6.6 (Lite)
 			});
 		}
 
@@ -61,7 +61,7 @@ class Maintenance
         $existingListData = Main::instance()->existingList($existingListJson, $existingListEmpty);
         $existingList     = $existingListData['list'];
 
-        if ( ! empty($existingList[$mainGlobalKey]) && array_key_exists($pluginPath, $existingList[$mainGlobalKey])) {
+        if ( ! empty($existingList[$mainGlobalKey]) && array_key_exists($pluginPath, $existingList[$mainGlobalKey]) ) {
             unset($existingList[$mainGlobalKey][$pluginPath]);
 
             Misc::addUpdateOption($optionToUpdate, wp_json_encode(MiscArray::filterList($existingList)));
@@ -75,13 +75,13 @@ class Maintenance
 	 * @since 1.6
 	 * @return void
 	 */
-	public function scheduleDailyEvents()
+    public function scheduleDailyEvents()
 	{
 		// Daily events
         $hookOne = 'wpacu_daily_scheduled_events';
 
-		if ( ! wp_next_scheduled($hookOne) ) {
-			wp_schedule_event($this->getNextRun('03:00'), 'daily', $hookOne);
+        if ( ! wp_next_scheduled($hookOne) ) {
+            wp_schedule_event($this->getNextRun('03:00'), 'daily', $hookOne);
 		}
 
         $hookTwo = 'wpacu_daily_scheduled_events_two';
@@ -139,7 +139,7 @@ class Maintenance
             return $dt->getTimestamp();
         } else {
             $timestamp = strtotime("$day $timeString");
-            $offset = get_option('gmt_offset') * HOUR_IN_SECONDS;
+            $offset    = get_option('gmt_offset') * HOUR_IN_SECONDS;
 
             return $timestamp - date('Z') + $offset;
         }
@@ -150,7 +150,7 @@ class Maintenance
 	 *
 	 * @return void
 	 */
-	public function scheduleTriggerForDebugByAdmin()
+    public function scheduleTriggerForDebugByAdmin()
 	{
         if ( ! is_user_logged_in() || ! Menu::userCanAccessPlugin() ) {
             return;
@@ -162,10 +162,10 @@ class Maintenance
 	/**
 	 *
 	 */
-	public static function triggerDailyScheduleEvents()
+    public static function triggerDailyScheduleEvents()
 	{
-		self::updateAppendOrNotInlineCodeToCombinedAssets();
-		self::clearCacheConditionally();
+        self::updateAppendOrNotInlineCodeToCombinedAssets();
+        self::clearCacheConditionally();
 
         // Fix v1.2.5.6 (duplicates in "usermeta" table)
         self::removeAnyDuplicateMetaKeysFromUsersTable();
@@ -246,7 +246,7 @@ class Maintenance
         $existingBlogIds = array();
 
         $deletedCount = 0;
-        $dirIterator = new \FilesystemIterator($rootDir, \FilesystemIterator::SKIP_DOTS);
+        $dirIterator  = new \FilesystemIterator($rootDir, \FilesystemIterator::SKIP_DOTS);
 
         $allAsItShouldBe = true; // default
 
@@ -484,52 +484,52 @@ SQL;
 	/**
 	 * @param false $isDebug
 	 */
-	public static function updateAppendOrNotInlineCodeToCombinedAssets($isDebug = false)
+    public static function updateAppendOrNotInlineCodeToCombinedAssets($isDebug = false)
 	{
 		// WordPress Version below 5.5? Skip appending CSS/JS code to the combine CSS/JS list
-		if ( ! Misc::isWpVersionAtLeast('5.5') ) {
-			$settingsAdminClass = new SettingsAdmin();
-			$optionsToUpdate = array(
+        if ( ! Misc::isWpVersionAtLeast('5.5') ) {
+            $settingsAdminClass = new SettingsAdmin();
+            $optionsToUpdate    = array(
 				'_combine_loaded_css_append_handle_extra' => '',
 				'_combine_loaded_js_append_handle_extra'  => ''
 			);
             $settingsAdminClass->updateOption(array_keys($optionsToUpdate), array_values($optionsToUpdate));
 
-			if ($isDebug) {
-				echo 'The WordPress version is below 5.5, thus there is no appending of the inline CSS/JS code to the combine CSS/JS list';
+            if ($isDebug) {
+                echo 'The WordPress version is below 5.5, thus there is no appending of the inline CSS/JS code to the combine CSS/JS list';
 			}
 		} else {
 			// Check if there are too many .css /.js combined files in the caching directory and change settings
 			// to prevent the appending of the inline CSS/JS code that is likely the culprit of so many files
-			$settingsClass = new Settings();
-			$settings      = $settingsClass->getAllStored(true);
+            $settingsClass = new Settings();
+            $settings      = $settingsClass->getAllStored(true);
 
             $settingsAdminClass = new SettingsAdmin();
             $settingsAdminClass::toggleAppendInlineAssocCodeHiddenSettings( $settings, true, $isDebug );
 		}
 
-		if ($isDebug) {
-			exit();
+        if ($isDebug) {
+            exit();
 		}
 	}
 
 	/**
 	 * @param false $isDebug
 	 */
-	public static function clearCacheConditionally($isDebug = false)
+    public static function clearCacheConditionally($isDebug = false)
 	{
 		// Clear caching if it wasn't cleared in the past 24 hours (e.g. the admin hasn't used the plugin for a while)
-		$wpacuLastClearCache = get_transient(WPACU_PLUGIN_ID . '_last_clear_cache');
+        $wpacuLastClearCache = get_transient(WPACU_PLUGIN_ID . '_last_clear_cache');
 
-		if ($isDebug) {
-			echo 'Cache cleared last time: '.$wpacuLastClearCache.'<br />';
+        if ($isDebug) {
+            echo 'Cache cleared last time: ' . $wpacuLastClearCache . '<br />';
 		}
 
-		if ($wpacuLastClearCache && (strtotime( '-1 days' ) > $wpacuLastClearCache)) {
-			OptimizeCommon::clearCache();
+        if ( ! $wpacuLastClearCache || $wpacuLastClearCache <= time() - DAY_IN_SECONDS ) {
+            OptimizeCommon::clearCache();
 
-			if ($isDebug) {
-				echo 'The cache was just cleared as it was not cleared in the past 24 hours.<br />';
+            if ($isDebug) {
+                echo 'Scheduled cache cleanup completed.<br />';
 			}
 		}
 	}
@@ -537,42 +537,42 @@ SQL;
 	/**
 	 *
 	 */
-	public static function cleanUnusedAssetsFromInfoArea()
+    public static function cleanUnusedAssetsFromInfoArea()
 	{
-		$allAssetsWithAtLeastOneRule = Overview::handlesWithAtLeastOneRule();
+        $allAssetsWithAtLeastOneRule = Overview::handlesWithAtLeastOneRule();
 
 		// When no rules are left, every handle stored in the info area is stale
 		// and still needs to be removed by the comparison below.
 
 		// Stored in the "assets_info" key from "wpassetcleanup_global_data" option name (from `{$wpdb->prefix}options` table)
-		$allAssetsFromInfoArea = Main::getHandlesInfo();
+        $allAssetsFromInfoArea = Main::getHandlesInfo();
 
 		$handlesToClearFromInfo = array('styles' => array(), 'scripts' => array());
 
-		foreach (array('styles', 'scripts') as $assetType) {
-			if ( ! empty( $allAssetsFromInfoArea[$assetType] ) ) {
-				foreach ( array_keys( $allAssetsFromInfoArea[$assetType] ) as $assetHandle ) {
-					if ( ! isset($allAssetsWithAtLeastOneRule[$assetType][$assetHandle]) ) { // not found in $allAssetsWithAtLeastOneRule? Add it to the clear list
-						$handlesToClearFromInfo[$assetType][] = $assetHandle;
+        foreach (array('styles', 'scripts') as $assetType) {
+            if ( ! empty( $allAssetsFromInfoArea[$assetType] ) ) {
+                foreach ( array_keys( $allAssetsFromInfoArea[$assetType] ) as $assetHandle ) {
+                    if ( ! isset($allAssetsWithAtLeastOneRule[$assetType][$assetHandle]) ) { // not found in $allAssetsWithAtLeastOneRule? Add it to the clear list
+                        $handlesToClearFromInfo[$assetType][] = $assetHandle;
 					}
 				}
 			}
 		}
 
-		if (! empty($handlesToClearFromInfo['styles']) || ! empty($handlesToClearFromInfo['scripts'])) {
-			self::removeHandlesInfoFromGlobalDataOption($handlesToClearFromInfo);
+        if ( ! empty($handlesToClearFromInfo['styles']) || ! empty($handlesToClearFromInfo['scripts']) ) {
+            self::removeHandlesInfoFromGlobalDataOption($handlesToClearFromInfo);
 		}
 	}
 
 	/**
 	 *
 	 */
-	public static function combineNewOptionUpdate()
+    public static function combineNewOptionUpdate()
 	{
-		$settingsClass = new Settings();
-		$pluginSettings = $settingsClass->getAllStored();
+        $settingsClass  = new Settings();
+        $pluginSettings = $settingsClass->getAllStored();
 
-		if ( ($pluginSettings['combine_loaded_css'] === 'for_admin' ||
+        if ( ($pluginSettings['combine_loaded_css'] === 'for_admin' ||
 		     (isset($pluginSettings['combine_loaded_css_for_admin_only']) && $pluginSettings['combine_loaded_css_for_admin_only'] == 1) )
 		    && Menu::userCanAccessPlugin() ) {
             $settingsAdminClass = new SettingsAdmin();
@@ -580,7 +580,7 @@ SQL;
             $settingsAdminClass->updateOption('combine_loaded_css_for_admin_only', '');
 		}
 
-		if ( ($pluginSettings['combine_loaded_js'] === 'for_admin' ||
+        if ( ($pluginSettings['combine_loaded_js'] === 'for_admin' ||
 		     (isset($pluginSettings['combine_loaded_js_for_admin_only']) && $pluginSettings['combine_loaded_js_for_admin_only'] == 1) )
 		    && Menu::userCanAccessPlugin() ) {
             $settingsAdminClass = new SettingsAdmin();
@@ -592,22 +592,22 @@ SQL;
 	/**
 	 * @param $handlesToClearFromInfo
 	 */
-	public static function removeHandlesInfoFromGlobalDataOption($handlesToClearFromInfo)
+    public static function removeHandlesInfoFromGlobalDataOption($handlesToClearFromInfo)
 	{
-		$optionToUpdate = WPACU_PLUGIN_ID . '_global_data';
-		$globalKey = 'assets_info';
+        $optionToUpdate = WPACU_PLUGIN_ID . '_global_data';
+        $globalKey      = 'assets_info';
 
-		$existingListEmpty = array('styles' => array($globalKey => array()), 'scripts' => array($globalKey => array()));
-		$existingListJson = get_option($optionToUpdate);
+        $existingListEmpty = array('styles' => array($globalKey => array()), 'scripts' => array($globalKey => array()));
+        $existingListJson  = get_option($optionToUpdate);
 
-		$existingListData = Main::instance()->existingList($existingListJson, $existingListEmpty);
-		$existingList = $existingListData['list'];
+        $existingListData = Main::instance()->existingList($existingListJson, $existingListEmpty);
+        $existingList     = $existingListData['list'];
 
 		// $assetType could be 'styles' or 'scripts'
-		foreach ($handlesToClearFromInfo as $assetType => $handles) {
-			foreach ($handles as $handle) {
-				if ( isset( $existingList[ $assetType ][ $globalKey ][ $handle ] ) ) {
-					unset( $existingList[ $assetType ][ $globalKey ][ $handle ] );
+        foreach ($handlesToClearFromInfo as $assetType => $handles) {
+            foreach ($handles as $handle) {
+                if ( isset( $existingList[ $assetType ][ $globalKey ][ $handle ] ) ) {
+                    unset( $existingList[ $assetType ][ $globalKey ][ $handle ] );
 				}
 			}
 		}
@@ -623,25 +623,25 @@ SQL;
 	 * @param $assetHandle
 	 * @param $assetType | it belongs to "styles" or "scripts"
 	 */
-	public static function removeAllLoadExceptionsFor($assetHandle, $assetType)
+    public static function removeAllLoadExceptionsFor($assetHandle, $assetType)
 	{
 		/*
 		 * Any in the front-page?
 		 */
-		$wpacuFrontPageLoadExceptions = get_option(WPACU_PLUGIN_ID . '_front_page_load_exceptions');
+        $wpacuFrontPageLoadExceptions = get_option(WPACU_PLUGIN_ID . '_front_page_load_exceptions');
 
-		if ($wpacuFrontPageLoadExceptions) {
-			$wpacuFrontPageLoadExceptionsArray = wpacuJsonDecodeToArray($wpacuFrontPageLoadExceptions);
+        if ($wpacuFrontPageLoadExceptions) {
+            $wpacuFrontPageLoadExceptionsArray = wpacuJsonDecodeToArray($wpacuFrontPageLoadExceptions);
 
-			$targetArray = isset($wpacuFrontPageLoadExceptionsArray[$assetType]) && is_array($wpacuFrontPageLoadExceptionsArray[$assetType])
+            $targetArray = isset($wpacuFrontPageLoadExceptionsArray[$assetType]) && is_array($wpacuFrontPageLoadExceptionsArray[$assetType])
 				? $wpacuFrontPageLoadExceptionsArray[$assetType]
 				: array();
 
-			if ( in_array($assetHandle, $targetArray) ) {
-				$targetKey = array_search($assetHandle, $targetArray);
-				unset($wpacuFrontPageLoadExceptionsArray[$assetType][$targetKey]); // clear the exception
+            if ( in_array($assetHandle, $targetArray) ) {
+                $targetKey = array_search($assetHandle, $targetArray);
+                unset($wpacuFrontPageLoadExceptionsArray[$assetType][$targetKey]); // clear the exception
 
-				Misc::addUpdateOption(
+                Misc::addUpdateOption(
 					WPACU_PLUGIN_ID . '_front_page_load_exceptions',
 					wp_json_encode(MiscArray::filterList($wpacuFrontPageLoadExceptionsArray))
 				);
@@ -651,22 +651,22 @@ SQL;
 		/*
 		 * Any for all pages of a certain post type? (e.g., in all WooCommerce "product" pages)
 		 */
-		$wpacuPostTypeLoadExceptions = get_option(WPACU_PLUGIN_ID . '_post_type_load_exceptions');
+        $wpacuPostTypeLoadExceptions = get_option(WPACU_PLUGIN_ID . '_post_type_load_exceptions');
 
-		if ($wpacuPostTypeLoadExceptions) {
-			$wpacuPostTypeLoadExceptionsArray = wpacuJsonDecodeToArray($wpacuPostTypeLoadExceptions);
+        if ($wpacuPostTypeLoadExceptions) {
+            $wpacuPostTypeLoadExceptionsArray = wpacuJsonDecodeToArray($wpacuPostTypeLoadExceptions);
 
-			if (! empty($wpacuPostTypeLoadExceptionsArray)) {
-				foreach ($wpacuPostTypeLoadExceptionsArray as $dbPostType => $dbList) {
-					foreach ($dbList as $dbAssetType => $dbValues) {
-						if ($assetType === $dbAssetType && array_key_exists( $assetHandle, $dbValues ) ) {
-							unset($wpacuPostTypeLoadExceptionsArray[$dbPostType][$dbAssetType][$assetHandle]);
+            if ( ! empty($wpacuPostTypeLoadExceptionsArray) ) {
+                foreach ($wpacuPostTypeLoadExceptionsArray as $dbPostType => $dbList) {
+                    foreach ($dbList as $dbAssetType => $dbValues) {
+                        if ($assetType === $dbAssetType && array_key_exists( $assetHandle, $dbValues ) ) {
+                            unset($wpacuPostTypeLoadExceptionsArray[$dbPostType][$dbAssetType][$assetHandle]);
 						}
 					}
 				}
 			}
 
-			Misc::addUpdateOption(
+            Misc::addUpdateOption(
 				WPACU_PLUGIN_ID . '_post_type_load_exceptions',
 				wp_json_encode(MiscArray::filterList($wpacuPostTypeLoadExceptionsArray))
 			);
@@ -674,43 +674,43 @@ SQL;
 
         do_action('wpacu_internal_maintenance_remove_all_load_exceptions_for', $assetHandle, $assetType);
 
-		global $wpdb;
+        global $wpdb;
 
-		$wpacuPluginId = WPACU_PLUGIN_ID;
+        $wpacuPluginId = WPACU_PLUGIN_ID;
 
 		/*
 		 * Any for posts (any kind), pages, taxonomies or users?
 		 */
-		foreach (array($wpdb->postmeta, $wpdb->termmeta, $wpdb->usermeta) as $tableName) {
-			$wpacuGetValuesQuery = <<<SQL
+        foreach (array($wpdb->postmeta, $wpdb->termmeta, $wpdb->usermeta) as $tableName) {
+            $wpacuGetValuesQuery = <<<SQL
 SELECT * FROM `{$tableName}` WHERE meta_key='_{$wpacuPluginId}_load_exceptions'
 SQL;
-			$wpacuMetaData = $wpdb->get_results( $wpacuGetValuesQuery, ARRAY_A );
+            $wpacuMetaData = $wpdb->get_results( $wpacuGetValuesQuery, ARRAY_A );
 
-			foreach ( $wpacuMetaData as $wpacuValues ) {
-				$decodedValues = @json_decode( $wpacuValues['meta_value'], ARRAY_A );
+            foreach ( $wpacuMetaData as $wpacuValues ) {
+                $decodedValues = @json_decode( $wpacuValues['meta_value'], ARRAY_A );
 
-				if ( empty( $decodedValues ) ) {
-					continue;
+                if ( empty( $decodedValues ) ) {
+                    continue;
 				}
 
-				if ( isset( $decodedValues[ $assetType ] ) &&
+                if ( isset( $decodedValues[ $assetType ] ) &&
 				     is_array( $decodedValues[ $assetType ] ) &&
 				     in_array( $assetHandle, $decodedValues[ $assetType ] ) ) {
-					$targetKey = array_search( $assetHandle, $decodedValues[ $assetType ] );
-					unset( $decodedValues[ $assetType ][ $targetKey ] ); // clear the exception
+                    $targetKey = array_search( $assetHandle, $decodedValues[ $assetType ] );
+                    unset( $decodedValues[ $assetType ][ $targetKey ] ); // clear the exception
 				} else {
-					continue; // no point in re-updating the database with the same values
+                    continue; // no point in re-updating the database with the same values
 				}
 
-				$newList = wp_json_encode(MiscArray::filterList($decodedValues));
+                $newList = wp_json_encode(MiscArray::filterList($decodedValues));
 
-				if ( $tableName === $wpdb->postmeta ) {
-					update_post_meta($wpacuValues['post_id'], '_'.$wpacuPluginId.'_load_exceptions', $newList);
+                if ( $tableName === $wpdb->postmeta ) {
+                    update_post_meta($wpacuValues['post_id'], '_' . $wpacuPluginId . '_load_exceptions', $newList);
 				} elseif ( $tableName === $wpdb->termmeta ) {
-					update_term_meta($wpacuValues['term_id'], '_'.$wpacuPluginId.'_load_exceptions', $newList);
+                    update_term_meta($wpacuValues['term_id'], '_' . $wpacuPluginId . '_load_exceptions', $newList);
 				} else {
-					update_user_meta($wpacuValues['user_id'], '_'.$wpacuPluginId.'_load_exceptions', $newList);
+                    update_user_meta($wpacuValues['user_id'], '_' . $wpacuPluginId . '_load_exceptions', $newList);
 				}
 			}
 		}
@@ -718,20 +718,20 @@ SQL;
 		/*
 		 * Any load exceptions for 404, search, date pages?
 		 */
-		$wpacuExtrasLoadExceptions = get_option(WPACU_PLUGIN_ID . '_extras_load_exceptions');
+        $wpacuExtrasLoadExceptions = get_option(WPACU_PLUGIN_ID . '_extras_load_exceptions');
 
-		if ($wpacuExtrasLoadExceptions) {
-			$wpacuExtrasLoadExceptionsArray = wpacuJsonDecodeToArray($wpacuExtrasLoadExceptions);
+        if ($wpacuExtrasLoadExceptions) {
+            $wpacuExtrasLoadExceptionsArray = wpacuJsonDecodeToArray($wpacuExtrasLoadExceptions);
 
 			// $forKey could be '404', 'search', 'date', etc.
-			foreach ($wpacuExtrasLoadExceptionsArray as $forKey => $values) {
-				$targetArray = isset( $values[ $assetType ] ) && is_array( $values[ $assetType ] ) ? $values[ $assetType ] : array();
+            foreach ($wpacuExtrasLoadExceptionsArray as $forKey => $values) {
+                $targetArray = isset( $values[ $assetType ] ) && is_array( $values[ $assetType ] ) ? $values[ $assetType ] : array();
 
-				if ( in_array( $assetHandle, $targetArray ) ) {
-					$targetKey = array_search( $assetHandle, $targetArray );
-					unset( $wpacuExtrasLoadExceptionsArray[ $forKey ][ $assetType ][ $targetKey ] ); // clear the exception
+                if ( in_array( $assetHandle, $targetArray ) ) {
+                    $targetKey = array_search( $assetHandle, $targetArray );
+                    unset( $wpacuExtrasLoadExceptionsArray[ $forKey ][ $assetType ][ $targetKey ] ); // clear the exception
 
-					Misc::addUpdateOption(
+                    Misc::addUpdateOption(
 						WPACU_PLUGIN_ID . '_extras_load_exceptions',
 						wp_json_encode( MiscArray::filterList( $wpacuExtrasLoadExceptionsArray ) )
 					);
@@ -742,10 +742,10 @@ SQL;
 		/*
 		 * Any (RegEx / Logged-in User) load exceptions?
 		*/
-		$globalKeys = array('load_regex', 'load_it_logged_in');
-        $dbList = wpacuGetGlobalData();
+        $globalKeys = array('load_regex', 'load_it_logged_in');
+        $dbList     = wpacuGetGlobalData();
 
-		foreach ($globalKeys as $globalKey) {
+        foreach ($globalKeys as $globalKey) {
             $targetArray = isset( $dbList[ $assetType ][ $globalKey ] ) &&
                            is_array( $dbList[ $assetType ][ $globalKey ] )
                 ? $dbList[ $assetType ][ $globalKey ] : array();
@@ -766,9 +766,9 @@ SQL;
 	 * @param $assetType
 	 * @return bool False when cleanup of available rules is not permitted.
 	 */
-	public static function removeAllRulesFor($assetHandle, $assetType)
+    public static function removeAllRulesFor($assetHandle, $assetType)
 	{
-        if ( ! in_array($assetType, array('styles', 'scripts'), true)) {
+        if ( ! in_array($assetType, array('styles', 'scripts'), true) ) {
             return false;
         }
         $alternativeType = $assetType === 'styles' ? 'css' : 'js';
@@ -782,19 +782,19 @@ SQL;
             return false;
         }
         foreach ($alternatives as $alternative) {
-            if ( ! AlternativeAssets::deleteRule($alternative['id'])) {
+            if ( ! AlternativeAssets::deleteRule($alternative['id']) ) {
                 return false;
             }
         }
 
 		// Clear any load exception rules
-		self::removeAllLoadExceptionsFor($assetHandle, $assetType);
+        self::removeAllLoadExceptionsFor($assetHandle, $assetType);
 
 		/*
 		 * Table: WPACU_PLUGIN_ID . '_global_data'
 		 * Global (Site-wide) Rules: Preloading, Position changing, Unload via RegEx, etc.
 		 */
-		$wpacuGlobalDataArray = wpacuGetGlobalData();
+        $wpacuGlobalDataArray = wpacuGetGlobalData();
 
 		if ( ! empty( $wpacuGlobalDataArray[ $assetType ] ) && is_array( $wpacuGlobalDataArray[ $assetType ] ) ) {
             foreach ( $wpacuGlobalDataArray[ $assetType ] as $dataType => $dataTypeData ) {
@@ -809,7 +809,7 @@ SQL;
                 }
         }
 
-		Misc::addUpdateOption(
+        Misc::addUpdateOption(
 			WPACU_PLUGIN_ID . '_global_data',
 			wp_json_encode( MiscArray::filterList( $wpacuGlobalDataArray ) )
 		);
@@ -818,12 +818,12 @@ SQL;
 		 * Table: WPACU_PLUGIN_ID . '_global_unload'
 		 * Unload Site-Wide (Everywhere)
 		 */
-		$wpacuGlobalUnloadData = get_option(WPACU_PLUGIN_ID . '_global_unload');
-		$wpacuGlobalUnloadDataArray = wpacuJsonDecodeToArray($wpacuGlobalUnloadData);
+        $wpacuGlobalUnloadData      = get_option(WPACU_PLUGIN_ID . '_global_unload');
+        $wpacuGlobalUnloadDataArray = wpacuJsonDecodeToArray($wpacuGlobalUnloadData);
 
-		if ( ! empty($wpacuGlobalUnloadDataArray[$assetType]) && in_array($assetHandle, $wpacuGlobalUnloadDataArray[$assetType]) ) {
-			$targetKey = array_search($assetHandle, $wpacuGlobalUnloadDataArray[$assetType]);
-			unset($wpacuGlobalUnloadDataArray[$assetType][$targetKey]);
+        if ( ! empty($wpacuGlobalUnloadDataArray[$assetType]) && in_array($assetHandle, $wpacuGlobalUnloadDataArray[$assetType]) ) {
+            $targetKey = array_search($assetHandle, $wpacuGlobalUnloadDataArray[$assetType]);
+            unset($wpacuGlobalUnloadDataArray[$assetType][$targetKey]);
 
 			Misc::addUpdateOption(
 				WPACU_PLUGIN_ID . '_global_unload',
@@ -835,17 +835,17 @@ SQL;
 		 * Table: WPACU_PLUGIN_ID . '_bulk_unload'
 		 * Bulk Unload
 		 */
-		$wpacuBulkUnloadData = get_option(WPACU_PLUGIN_ID . '_bulk_unload');
-		$wpacuBulkUnloadDataArray = wpacuJsonDecodeToArray($wpacuBulkUnloadData);
+        $wpacuBulkUnloadData      = get_option(WPACU_PLUGIN_ID . '_bulk_unload');
+        $wpacuBulkUnloadDataArray = wpacuJsonDecodeToArray($wpacuBulkUnloadData);
 
 		if ( ! empty($wpacuBulkUnloadDataArray[$assetType]) ) {
-			foreach ($wpacuBulkUnloadDataArray[$assetType] as $unloadBulkType => $unloadBulkValues) {
+            foreach ($wpacuBulkUnloadDataArray[$assetType] as $unloadBulkType => $unloadBulkValues) {
 				// $unloadBulkType could be 'post_type', 'date', '404', 'taxonomy', 'search', 'custom_post_type_archive_[custom_post_type]'
-				if ($unloadBulkType === 'post_type') {
-					foreach ($unloadBulkValues as $postType => $assetHandles) {
-						if (in_array($assetHandle, $assetHandles)) {
-							$targetKey = array_search($assetHandle, $assetHandles);
-							unset($wpacuBulkUnloadDataArray[$assetType][$unloadBulkType][$postType][$targetKey]);
+                if ($unloadBulkType === 'post_type') {
+                    foreach ($unloadBulkValues as $postType => $assetHandles) {
+                        if (in_array($assetHandle, $assetHandles)) {
+                            $targetKey = array_search($assetHandle, $assetHandles);
+                            unset($wpacuBulkUnloadDataArray[$assetType][$unloadBulkType][$postType][$targetKey]);
 						}
 					}
 				}
@@ -858,7 +858,7 @@ SQL;
                 $assetType
             );
 
-			Misc::addUpdateOption(
+            Misc::addUpdateOption(
 				WPACU_PLUGIN_ID . '_bulk_unload',
 				wp_json_encode( MiscArray::filterList( $wpacuBulkUnloadDataArray ) )
 			);
@@ -868,17 +868,17 @@ SQL;
 		 * Table: WPACU_PLUGIN_ID . '_front_page_no_load'
 		 * Homepage (Unloads)
 		 */
-		$wpacuFrontPageUnloads = get_option(WPACU_PLUGIN_ID . '_front_page_no_load');
+        $wpacuFrontPageUnloads = get_option(WPACU_PLUGIN_ID . '_front_page_no_load');
 
-		if ($wpacuFrontPageUnloads) {
-			$wpacuFrontPageUnloadsArray = wpacuJsonDecodeToArray($wpacuFrontPageUnloads);
+        if ($wpacuFrontPageUnloads) {
+            $wpacuFrontPageUnloadsArray = wpacuJsonDecodeToArray($wpacuFrontPageUnloads);
 
-			if ( ! empty( $wpacuFrontPageUnloadsArray[$assetType] ) && in_array( $assetHandle, $wpacuFrontPageUnloadsArray[$assetType] ) ) {
-				$targetKey = array_search($assetHandle, $wpacuFrontPageUnloadsArray[$assetType]);
-				unset($wpacuFrontPageUnloadsArray[$assetType][$targetKey]);
+            if ( ! empty( $wpacuFrontPageUnloadsArray[$assetType] ) && in_array( $assetHandle, $wpacuFrontPageUnloadsArray[$assetType] ) ) {
+                $targetKey = array_search($assetHandle, $wpacuFrontPageUnloadsArray[$assetType]);
+                unset($wpacuFrontPageUnloadsArray[$assetType][$targetKey]);
 			}
 
-			Misc::addUpdateOption(
+            Misc::addUpdateOption(
 				WPACU_PLUGIN_ID . '_front_page_no_load',
 				wp_json_encode( MiscArray::filterList( $wpacuFrontPageUnloadsArray ) )
 			);
@@ -888,20 +888,20 @@ SQL;
 		 * Table: WPACU_PLUGIN_ID . '_front_page_data'
 		 * Homepage (async, defer)
 		 */
-		$wpacuFrontPageData = $assetType === 'scripts' ? get_option(WPACU_PLUGIN_ID . '_front_page_data') : false;
+        $wpacuFrontPageData = $assetType === 'scripts' ? get_option(WPACU_PLUGIN_ID . '_front_page_data') : false;
 
-		if  ($wpacuFrontPageData) {
-			$wpacuFrontPageDataArray = wpacuJsonDecodeToArray($wpacuFrontPageData);
+        if  ($wpacuFrontPageData) {
+            $wpacuFrontPageDataArray = wpacuJsonDecodeToArray($wpacuFrontPageData);
 
-			if ( isset( $wpacuFrontPageDataArray[$assetType][$assetHandle] ) ) {
-				unset( $wpacuFrontPageDataArray[$assetType][$assetHandle] );
+            if ( isset( $wpacuFrontPageDataArray[$assetType][$assetHandle] ) ) {
+                unset( $wpacuFrontPageDataArray[$assetType][$assetHandle] );
 			}
 
-			if ( isset( $wpacuFrontPageDataArray['scripts_attributes_no_load'][$assetHandle] ) ) {
-				unset( $wpacuFrontPageDataArray['scripts_attributes_no_load'][$assetHandle] );
+            if ( isset( $wpacuFrontPageDataArray['scripts_attributes_no_load'][$assetHandle] ) ) {
+                unset( $wpacuFrontPageDataArray['scripts_attributes_no_load'][$assetHandle] );
 			}
 
-			Misc::addUpdateOption(
+            Misc::addUpdateOption(
 				WPACU_PLUGIN_ID . '_front_page_data',
 				wp_json_encode( MiscArray::filterList( $wpacuFrontPageDataArray ) )
 			);
@@ -913,56 +913,56 @@ SQL;
 		 * Get all Asset CleanUp (Pro) meta keys from all WordPress meta tables where it can be possibly used
 		 *
 		 */
-		global $wpdb;
+        global $wpdb;
 
-		$wpacuPluginId = WPACU_PLUGIN_ID;
+        $wpacuPluginId = WPACU_PLUGIN_ID;
 
-		foreach (array($wpdb->postmeta, $wpdb->termmeta, $wpdb->usermeta) as $tableName) {
-			$wpacuGetValuesQuery = <<<SQL
+        foreach (array($wpdb->postmeta, $wpdb->termmeta, $wpdb->usermeta) as $tableName) {
+            $wpacuGetValuesQuery = <<<SQL
 SELECT * FROM `{$tableName}`
 WHERE meta_key IN('_{$wpacuPluginId}_no_load', '_{$wpacuPluginId}_data')
 SQL;
-			$wpacuMetaData       = $wpdb->get_results( $wpacuGetValuesQuery, ARRAY_A );
+            $wpacuMetaData       = $wpdb->get_results( $wpacuGetValuesQuery, ARRAY_A );
 
-			foreach ( $wpacuMetaData as $wpacuValues ) {
-				$decodedValues = @json_decode( $wpacuValues['meta_value'], ARRAY_A );
+            foreach ( $wpacuMetaData as $wpacuValues ) {
+                $decodedValues = @json_decode( $wpacuValues['meta_value'], ARRAY_A );
 
 				// No load rules
-				if ( $wpacuValues['meta_key'] === '_' . $wpacuPluginId . '_no_load' && isset( $decodedValues[$assetType] ) && in_array($assetHandle, $decodedValues[$assetType]) ) {
-					$targetKey = array_search($assetHandle, $decodedValues[$assetType]);
-					unset($decodedValues[$assetType][$targetKey]);
+                if ( $wpacuValues['meta_key'] === '_' . $wpacuPluginId . '_no_load' && isset( $decodedValues[$assetType] ) && in_array($assetHandle, $decodedValues[$assetType]) ) {
+                    $targetKey = array_search($assetHandle, $decodedValues[$assetType]);
+                    unset($decodedValues[$assetType][$targetKey]);
 
-					if ($tableName === $wpdb->postmeta) {
-						update_post_meta($wpacuValues['post_id'], '_' . $wpacuPluginId . '_no_load', wp_json_encode( MiscArray::filterList( $decodedValues ) ) );
+                    if ($tableName === $wpdb->postmeta) {
+                        update_post_meta($wpacuValues['post_id'], '_' . $wpacuPluginId . '_no_load', wp_json_encode( MiscArray::filterList( $decodedValues ) ) );
 					} elseif ($tableName === $wpdb->termmeta) {
-						update_term_meta($wpacuValues['term_id'], '_' . $wpacuPluginId . '_no_load', wp_json_encode( MiscArray::filterList( $decodedValues ) ) );
+                        update_term_meta($wpacuValues['term_id'], '_' . $wpacuPluginId . '_no_load', wp_json_encode( MiscArray::filterList( $decodedValues ) ) );
 					} elseif ($tableName === $wpdb->usermeta) {
-						update_user_meta($wpacuValues['user_id'], '_' . $wpacuPluginId . '_no_load', wp_json_encode( MiscArray::filterList( $decodedValues ) ) );
+                        update_user_meta($wpacuValues['user_id'], '_' . $wpacuPluginId . '_no_load', wp_json_encode( MiscArray::filterList( $decodedValues ) ) );
 					}
 				}
 
 				// Other rules such as script attribute (e.g. async, defer)
-				if ( $wpacuValues['meta_key'] === '_' . $wpacuPluginId . '_data' ) {
-					if ( isset( $decodedValues[$assetType][$assetHandle] ) ) {
-						unset( $decodedValues[ $assetType ][ $assetHandle ] );
+                if ( $wpacuValues['meta_key'] === '_' . $wpacuPluginId . '_data' ) {
+                    if ( isset( $decodedValues[$assetType][$assetHandle] ) ) {
+                        unset( $decodedValues[ $assetType ][ $assetHandle ] );
 					}
 
 					// Load exceptions for script attributes
-					if ( $assetType === 'scripts' && isset( $decodedValues['scripts_attributes_no_load'][$assetHandle] ) ) {
-						unset($decodedValues['scripts_attributes_no_load'][$assetHandle]);
+                    if ( $assetType === 'scripts' && isset( $decodedValues['scripts_attributes_no_load'][$assetHandle] ) ) {
+                        unset($decodedValues['scripts_attributes_no_load'][$assetHandle]);
 					}
 
-					if ($tableName === $wpdb->postmeta) {
-						update_post_meta($wpacuValues['post_id'], '_' . $wpacuPluginId . '_data', wp_json_encode( MiscArray::filterList( $decodedValues ) ) );
+                    if ($tableName === $wpdb->postmeta) {
+                        update_post_meta($wpacuValues['post_id'], '_' . $wpacuPluginId . '_data', wp_json_encode( MiscArray::filterList( $decodedValues ) ) );
 					} elseif ($tableName === $wpdb->termmeta) {
-						update_term_meta($wpacuValues['term_id'], '_' . $wpacuPluginId . '_data', wp_json_encode( MiscArray::filterList( $decodedValues ) ) );
+                        update_term_meta($wpacuValues['term_id'], '_' . $wpacuPluginId . '_data', wp_json_encode( MiscArray::filterList( $decodedValues ) ) );
 					} elseif ($tableName === $wpdb->usermeta) {
-						update_user_meta($wpacuValues['user_id'], '_' . $wpacuPluginId . '_data', wp_json_encode( MiscArray::filterList( $decodedValues ) ) );
+                        update_user_meta($wpacuValues['user_id'], '_' . $wpacuPluginId . '_data', wp_json_encode( MiscArray::filterList( $decodedValues ) ) );
 					}
 				}
 			}
 		}
-		return true;
+        return true;
 	}
 
 	/**
@@ -971,23 +971,23 @@ SQL;
 	 * @param $assetHandle
 	 * @param $assetType
 	 */
-	public static function removeAllRedundantUnloadRulesFor($assetHandle, $assetType)
+    public static function removeAllRedundantUnloadRulesFor($assetHandle, $assetType)
 	{
 		/*
 		* Table: WPACU_PLUGIN_ID . '_front_page_no_load'
 		* Homepage (Unloads)
 		*/
-		$wpacuFrontPageUnloads = get_option(WPACU_PLUGIN_ID . '_front_page_no_load');
+        $wpacuFrontPageUnloads = get_option(WPACU_PLUGIN_ID . '_front_page_no_load');
 
-		if ($wpacuFrontPageUnloads) {
-			$wpacuFrontPageUnloadsArray = wpacuJsonDecodeToArray($wpacuFrontPageUnloads);
+        if ($wpacuFrontPageUnloads) {
+            $wpacuFrontPageUnloadsArray = wpacuJsonDecodeToArray($wpacuFrontPageUnloads);
 
-			if ( isset( $wpacuFrontPageUnloadsArray[$assetType] ) && ! empty( $wpacuFrontPageUnloadsArray[$assetType] ) && in_array( $assetHandle, $wpacuFrontPageUnloadsArray[$assetType] ) ) {
-				$targetKey = array_search($assetHandle, $wpacuFrontPageUnloadsArray[$assetType]);
-				unset($wpacuFrontPageUnloadsArray[$assetType][$targetKey]);
+            if ( isset( $wpacuFrontPageUnloadsArray[$assetType] ) && ! empty( $wpacuFrontPageUnloadsArray[$assetType] ) && in_array( $assetHandle, $wpacuFrontPageUnloadsArray[$assetType] ) ) {
+                $targetKey = array_search($assetHandle, $wpacuFrontPageUnloadsArray[$assetType]);
+                unset($wpacuFrontPageUnloadsArray[$assetType][$targetKey]);
 			}
 
-			Misc::addUpdateOption(
+            Misc::addUpdateOption(
 				WPACU_PLUGIN_ID . '_front_page_no_load',
 				wp_json_encode( MiscArray::filterList( $wpacuFrontPageUnloadsArray ) )
 			);
@@ -997,17 +997,17 @@ SQL;
 		 * Table: WPACU_PLUGIN_ID . '_bulk_unload'
 		 * Bulk Unload
 		 */
-		$wpacuBulkUnloadData = get_option(WPACU_PLUGIN_ID . '_bulk_unload');
-		$wpacuBulkUnloadDataArray = wpacuJsonDecodeToArray($wpacuBulkUnloadData);
+        $wpacuBulkUnloadData      = get_option(WPACU_PLUGIN_ID . '_bulk_unload');
+        $wpacuBulkUnloadDataArray = wpacuJsonDecodeToArray($wpacuBulkUnloadData);
 
 		if ( ! empty($wpacuBulkUnloadDataArray[$assetType]) ) {
-			foreach ($wpacuBulkUnloadDataArray[$assetType] as $unloadBulkType => $unloadBulkValues) {
+            foreach ($wpacuBulkUnloadDataArray[$assetType] as $unloadBulkType => $unloadBulkValues) {
 				// $unloadBulkType could be 'post_type', 'date', '404', 'taxonomy', 'search', 'custom_post_type_archive_[custom_post_type]'
-				if ($unloadBulkType === 'post_type') {
-					foreach ($unloadBulkValues as $postType => $assetHandles) {
-						if (in_array($assetHandle, $assetHandles)) {
-							$targetKey = array_search($assetHandle, $assetHandles);
-							unset($wpacuBulkUnloadDataArray[$assetType][$unloadBulkType][$postType][$targetKey]);
+                if ($unloadBulkType === 'post_type') {
+                    foreach ($unloadBulkValues as $postType => $assetHandles) {
+                        if (in_array($assetHandle, $assetHandles)) {
+                            $targetKey = array_search($assetHandle, $assetHandles);
+                            unset($wpacuBulkUnloadDataArray[$assetType][$unloadBulkType][$postType][$targetKey]);
 						}
 					}
 				}
@@ -1020,7 +1020,7 @@ SQL;
                 $assetType
             );
 
-			Misc::addUpdateOption(
+            Misc::addUpdateOption(
 				WPACU_PLUGIN_ID . '_bulk_unload',
 				wp_json_encode( MiscArray::filterList( $wpacuBulkUnloadDataArray ) )
 			);
@@ -1031,30 +1031,30 @@ SQL;
 		 * Plugin meta key: _{$wpacuPluginId}_no_load'
 		 *
 		 */
-		global $wpdb;
+        global $wpdb;
 
-		$wpacuPluginId = WPACU_PLUGIN_ID;
+        $wpacuPluginId = WPACU_PLUGIN_ID;
 
-		foreach (array($wpdb->postmeta, $wpdb->termmeta, $wpdb->usermeta) as $tableName) {
-			$wpacuGetValuesQuery = <<<SQL
+        foreach (array($wpdb->postmeta, $wpdb->termmeta, $wpdb->usermeta) as $tableName) {
+            $wpacuGetValuesQuery = <<<SQL
 SELECT * FROM `{$tableName}` WHERE meta_key='_{$wpacuPluginId}_no_load'
 SQL;
-			$wpacuMetaData = $wpdb->get_results( $wpacuGetValuesQuery, ARRAY_A );
+            $wpacuMetaData = $wpdb->get_results( $wpacuGetValuesQuery, ARRAY_A );
 
-			foreach ( $wpacuMetaData as $wpacuValues ) {
-				$decodedValues = @json_decode( $wpacuValues['meta_value'], ARRAY_A );
+            foreach ( $wpacuMetaData as $wpacuValues ) {
+                $decodedValues = @json_decode( $wpacuValues['meta_value'], ARRAY_A );
 
 				// No load rules
-				if ( isset( $decodedValues[$assetType] ) && in_array($assetHandle, $decodedValues[$assetType]) ) {
-					$targetKey = array_search($assetHandle, $decodedValues[$assetType]);
-					unset($decodedValues[$assetType][$targetKey]);
+                if ( isset( $decodedValues[$assetType] ) && in_array($assetHandle, $decodedValues[$assetType]) ) {
+                    $targetKey = array_search($assetHandle, $decodedValues[$assetType]);
+                    unset($decodedValues[$assetType][$targetKey]);
 
-					if ($tableName === $wpdb->postmeta) {
-						update_post_meta($wpacuValues['post_id'], '_' . $wpacuPluginId . '_no_load', wp_json_encode( MiscArray::filterList( $decodedValues ) ) );
+                    if ($tableName === $wpdb->postmeta) {
+                        update_post_meta($wpacuValues['post_id'], '_' . $wpacuPluginId . '_no_load', wp_json_encode( MiscArray::filterList( $decodedValues ) ) );
 					} elseif ($tableName === $wpdb->termmeta) {
-						update_term_meta($wpacuValues['term_id'], '_' . $wpacuPluginId . '_no_load', wp_json_encode( MiscArray::filterList( $decodedValues ) ) );
+                        update_term_meta($wpacuValues['term_id'], '_' . $wpacuPluginId . '_no_load', wp_json_encode( MiscArray::filterList( $decodedValues ) ) );
 					} elseif ($tableName === $wpdb->usermeta) {
-						update_user_meta($wpacuValues['user_id'], '_' . $wpacuPluginId . '_no_load', wp_json_encode( MiscArray::filterList( $decodedValues ) ) );
+                        update_user_meta($wpacuValues['user_id'], '_' . $wpacuPluginId . '_no_load', wp_json_encode( MiscArray::filterList( $decodedValues ) ) );
 					}
 				}
 			}
@@ -1064,15 +1064,15 @@ SQL;
 		 * Table: WPACU_PLUGIN_ID . '_global_data'
 		 * Global (Site-wide) Rules: Unload via RegEx
 		 */
-		$wpacuGlobalDataArray = wpacuGetGlobalData();
+        $wpacuGlobalDataArray = wpacuGetGlobalData();
 
 		foreach ( array( 'unload_regex' ) as $dataType ) {
-			if ( ! empty( $wpacuGlobalDataArray[ $assetType ][ $dataType ] ) && array_key_exists($assetHandle,  $wpacuGlobalDataArray[ $assetType ][ $dataType ]) ) {
-				unset( $wpacuGlobalDataArray[ $assetType ][ $dataType ][ $assetHandle ]);
+            if ( ! empty( $wpacuGlobalDataArray[ $assetType ][ $dataType ] ) && array_key_exists($assetHandle,  $wpacuGlobalDataArray[ $assetType ][ $dataType ]) ) {
+                unset( $wpacuGlobalDataArray[ $assetType ][ $dataType ][ $assetHandle ]);
 			}
 		}
 
-		Misc::addUpdateOption(
+        Misc::addUpdateOption(
 			WPACU_PLUGIN_ID . '_global_data',
 			wp_json_encode( MiscArray::filterList( $wpacuGlobalDataArray ) )
 		);

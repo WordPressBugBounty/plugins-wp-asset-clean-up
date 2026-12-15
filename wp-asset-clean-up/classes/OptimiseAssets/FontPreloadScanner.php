@@ -2,6 +2,7 @@
 namespace WpAssetCleanUp\OptimiseAssets;
 
 use WpAssetCleanUp\Menu;
+use WpAssetCleanUp\ThirdParty\WpmlLanguage;
 
 /**
  * Shared browser-assisted audit engine for legacy manual font preload settings.
@@ -68,10 +69,29 @@ use WpAssetCleanUp\Menu;
  */
 class FontPreloadScanner
 {
+    /**
+     *
+     */
     const RISK_ACK_AJAX_ACTION = 'wpassetcleanup_ack_manual_font_preload_risk';
+
+    /**
+     *
+     */
     const RISK_ACK_NONCE_ACTION = 'wpacu_ack_manual_font_preload_risk';
+
+    /**
+     *
+     */
     const MAX_FONT_URLS  = 50;
+
+    /**
+     *
+     */
     const MAX_SCAN_PAGES = 6;
+
+    /**
+     *
+     */
     const MAX_EXTRA_URLS = 2;
 
     // Coverage rules used by the shared Local Fonts / Google Fonts audit.
@@ -79,7 +99,15 @@ class FontPreloadScanner
     // and on at least 80% of the page/viewport checks. Near-misses are kept in
     // a separate broad-usage review state rather than being called selective.
     const SITE_WIDE_CANDIDATE_MIN_CHECK_COVERAGE = 0.80;
+
+    /**
+     *
+     */
     const BROAD_USAGE_MIN_PAGE_COVERAGE           = 0.75;
+
+    /**
+     *
+     */
     const BROAD_USAGE_MIN_CHECK_COVERAGE          = 0.60;
 
     // The browser audit is deliberately sequential to avoid hammering slower
@@ -90,17 +118,45 @@ class FontPreloadScanner
     // Parent-frame timeout phases. The bootstrap timer stops as soon as the
     // collector announces that it has started; the evidence timer then begins.
     const BOOTSTRAP_TIMEOUT_MS       = 25000;
+
+    /**
+     *
+     */
     const EVIDENCE_TIMEOUT_MS        = 40000;
+
+    /**
+     *
+     */
     const HARD_TIMEOUT_MS            = 65000;
+
+    /**
+     *
+     */
     const COLLECTOR_MISSING_GRACE_MS = 1800;
+
+    /**
+     *
+     */
     const MAX_TASK_ATTEMPTS          = 2;
+
+    /**
+     *
+     */
     const RETRY_DELAY_MS             = 300;
 
     // Child-frame evidence collection limits. The collector watches only the
     // configured font URLs and their relevant stylesheets. Unrelated images,
     // scripts and fonts must not keep a page/viewport check open.
     const DOM_OBSERVATION_MIN_MS        = 1800;
+
+    /**
+     *
+     */
     const LOAD_WAIT_TIMEOUT_MS          = 3500;
+
+    /**
+     *
+     */
     const TARGET_QUIET_PERIOD_MS        = 1000;
     // A positive request can finish early. A negative result must survive a
     // longer observation window when window.load has not fired, otherwise a
@@ -112,14 +168,50 @@ class FontPreloadScanner
     // very heavy WooCommerce/builder pages while still allowing positive evidence
     // to finish immediately. The optimized retry keeps the shorter 12s gate.
     const FIDELITY_NEGATIVE_OBSERVATION_MIN_MS = 32000;
+
+    /**
+     *
+     */
     const NEGATIVE_POST_LOAD_QUIET_MS   = 1250;
+
+    /**
+     *
+     */
     const NEGATIVE_POST_LOAD_MIN_MS     = 6000;
+
+    /**
+     *
+     */
     const TARGET_OBSERVATION_MAX_MS     = 8000;
+
+    /**
+     *
+     */
     const TARGET_OBSERVATION_EXTENDED_MAX_MS = 35000;
+
+    /**
+     *
+     */
     const TARGET_POLL_INTERVAL_MS       = 250;
+
+    /**
+     *
+     */
     const CSS_EVIDENCE_CACHE_MS         = 650;
+
+    /**
+     *
+     */
     const RENDERED_USAGE_CACHE_MS       = 5000;
+
+    /**
+     *
+     */
     const RENDERED_USAGE_MAX_ELEMENTS   = 2500;
+
+    /**
+     *
+     */
     const COLLECTOR_FALLBACK_TIMEOUT_MS = 38000;
 
     // A short-lived, signed verification URL can be opened in a normal browser
@@ -179,11 +271,23 @@ class FontPreloadScanner
      */
     private static $scanHomeUrl = '';
 
+    /**
+     * Register the AJAX handler that records the manual font preload risk acknowledgement.
+     *
+     * @return void
+     */
     public static function registerAdminHooks()
     {
         add_action('wp_ajax_' . self::RISK_ACK_AJAX_ACTION, array(__CLASS__, 'ajaxAcknowledgeManualPreloadRisk'));
     }
 
+    /**
+     * User option key storing the manual preload risk acknowledgement for a font provider.
+     *
+     * @param string $provider local|google
+     *
+     * @return string
+     */
     private static function getRiskAcknowledgementKey($provider)
     {
         return $provider === 'google'
@@ -191,16 +295,22 @@ class FontPreloadScanner
             : 'wpacu_ack_local_manual_font_preload_risk_v1';
     }
 
+    /**
+     * AJAX: save the current user's acknowledgement of the manual font preload risk.
+     *
+     * @return void
+     */
     public static function ajaxAcknowledgeManualPreloadRisk()
     {
-        if ( ! Menu::userCanAccessPlugin()) {
+        if ( ! Menu::userCanAccessPlugin() ) {
             wp_send_json_error(array('message' => __('You are not allowed to change this preference.', 'wp-asset-clean-up')), 403);
         }
 
         check_ajax_referer(self::RISK_ACK_NONCE_ACTION, 'nonce');
 
         $provider = isset($_POST['provider']) ? sanitize_key(wp_unslash($_POST['provider'])) : '';
-        if ( ! in_array($provider, array('google', 'local'), true)) {
+
+        if ( ! in_array($provider, array('google', 'local'), true) ) {
             wp_send_json_error(array('message' => __('The font provider is not valid.', 'wp-asset-clean-up')), 400);
         }
 
@@ -245,11 +355,11 @@ class FontPreloadScanner
             'bootstrapTimeout'     => self::BOOTSTRAP_TIMEOUT_MS,
             'evidenceTimeout'      => self::EVIDENCE_TIMEOUT_MS,
             'hardTimeout'          => self::HARD_TIMEOUT_MS,
-            'collectorMissingGrace'=> self::COLLECTOR_MISSING_GRACE_MS,
+            'collectorMissingGrace' => self::COLLECTOR_MISSING_GRACE_MS,
             'maxAttempts'          => self::MAX_TASK_ATTEMPTS,
             'retryDelay'           => self::RETRY_DELAY_MS,
             'viewQueryArg'        => $definition['view_query_arg'],
-            'verificationQueryArg'=> self::MANUAL_VERIFICATION_QUERY_ARG,
+            'verificationQueryArg' => self::MANUAL_VERIFICATION_QUERY_ARG,
             'optimizedFallbackQueryArg' => self::OPTIMIZED_FALLBACK_QUERY_ARG,
             'readyType'     => $definition['message_ready'],
             'resultType'    => $definition['message_result'],
@@ -286,15 +396,42 @@ class FontPreloadScanner
             ? sanitize_key(wp_unslash($_POST['language_code']))
             : '';
 
-        self::setWpmlScanLanguage($requestedLanguageCode);
+        $languageCode         = self::resolveWpmlScanLanguage($requestedLanguageCode);
+        $previousScanLanguage = self::$scanLanguageCode;
+        $previousScanHomeUrl  = self::$scanHomeUrl;
+        $restoreLanguage      = WpmlLanguage::open($languageCode);
 
+        try {
+            self::$scanLanguageCode = $languageCode;
+            self::$scanHomeUrl      = self::resolveWpmlHomeUrl($languageCode);
+            $result                 = self::prepareScan($provider, $definition);
+        } finally {
+            self::$scanLanguageCode = $previousScanLanguage;
+            self::$scanHomeUrl      = $previousScanHomeUrl;
+            WpmlLanguage::close($restoreLanguage);
+        }
+
+        // WordPress terminates the request when sending JSON, so send it after the restore.
+        if (is_wp_error($result)) {
+            wp_send_json_error(array('message' => $result->get_error_message()));
+        }
+
+        wp_send_json_success($result);
+    }
+
+    /**
+     * @param string $provider
+     * @param array  $definition
+     *
+     * @return array|\WP_Error
+     */
+    private static function prepareScan($provider, $definition)
+    {
         $fontUrlsRaw = isset($_POST['font_urls']) ? wp_unslash($_POST['font_urls']) : '';
         $fontUrls    = self::parseNonEmptyLines($fontUrlsRaw, self::MAX_FONT_URLS, false);
 
         if (empty($fontUrls)) {
-            wp_send_json_error(array(
-                'message' => __('Add at least one font URL before running the check.', 'wp-asset-clean-up')
-            ));
+            return new \WP_Error('no_font_urls', __('Add at least one font URL before running the check.', 'wp-asset-clean-up'));
         }
 
         $extraUrlsRaw = isset($_POST['extra_scan_urls']) ? wp_unslash($_POST['extra_scan_urls']) : '';
@@ -302,9 +439,7 @@ class FontPreloadScanner
         $scanPages    = self::getRepresentativePages($extraUrls);
 
         if (empty($scanPages)) {
-            wp_send_json_error(array(
-                'message' => __('No public pages could be selected for this check.', 'wp-asset-clean-up')
-            ));
+            return new \WP_Error('no_scan_pages', __('No public pages could be selected for this check.', 'wp-asset-clean-up'));
         }
 
         $token       = wp_generate_password(32, false, false);
@@ -321,9 +456,7 @@ class FontPreloadScanner
         );
 
         if ( ! set_transient(self::getTransientName($provider, $token), $requestData, self::TOKEN_TTL) ) {
-            wp_send_json_error(array(
-                'message' => __('The temporary scan session could not be created. Check the site object cache and try again.', 'wp-asset-clean-up')
-            ));
+            return new \WP_Error('scan_session_failed', __('The temporary scan session could not be created. Check the site object cache and try again.', 'wp-asset-clean-up'));
         }
 
         $pagesForResponse = array();
@@ -344,13 +477,13 @@ class FontPreloadScanner
             );
         }
 
-        wp_send_json_success(array(
+        return array(
             'token'       => $token,
             'pages'       => $pagesForResponse,
             'fontEntries' => $fontEntries,
             'views'       => self::getDefaultViews(),
             'expiresIn'   => self::TOKEN_TTL
-        ));
+        );
     }
 
     /**
@@ -450,8 +583,8 @@ class FontPreloadScanner
         // but prevent their real image candidates from being fetched. A tiny
         // transparent data URI avoids broken-image UI without network traffic.
         $transparentPixel = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
-        $html = preg_replace_callback('#<(img|source)\b[^>]*>#i', static function($match) use ($transparentPixel, &$stats) {
-            $tag = $match[0];
+        $html             = preg_replace_callback('#<(img|source)\b[^>]*>#i', static function($match) use ($transparentPixel, &$stats) {
+            $tag  = $match[0];
             $name = strtolower($match[1]);
 
             // A <source> inside <video>/<audio> is handled by the media pass.
@@ -461,13 +594,13 @@ class FontPreloadScanner
             }
 
             $changed = false;
-            $tag = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'srcset', '', $changed);
-            $tag = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'data-srcset', '', $changed);
-            $tag = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'data-lazy-srcset', '', $changed);
-            $tag = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'src', $transparentPixel, $changed);
-            $tag = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'data-src', $transparentPixel, $changed);
-            $tag = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'data-lazy-src', $transparentPixel, $changed);
-            $tag = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'data-original', $transparentPixel, $changed);
+            $tag     = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'srcset', '', $changed);
+            $tag     = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'data-srcset', '', $changed);
+            $tag     = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'data-lazy-srcset', '', $changed);
+            $tag     = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'src', $transparentPixel, $changed);
+            $tag     = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'data-src', $transparentPixel, $changed);
+            $tag     = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'data-lazy-src', $transparentPixel, $changed);
+            $tag     = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'data-original', $transparentPixel, $changed);
 
             if ($changed) {
                 $stats['images']++;
@@ -479,11 +612,12 @@ class FontPreloadScanner
         // Preserve media elements in the DOM but remove network-bearing source
         // attributes. Controls/layout hooks can still exist for application JS.
         $html = preg_replace_callback('#<(video|audio)\b[^>]*>#i', static function($match) use (&$stats) {
-            $tag = $match[0];
+            $tag     = $match[0];
             $changed = false;
-            $tag = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'src', '', $changed);
-            $tag = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'poster', '', $changed);
-            $tag = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'preload', 'none', $changed, true);
+            $tag     = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'src', '', $changed);
+            $tag     = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'poster', '', $changed);
+            $tag     = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'preload', 'none', $changed, true);
+
             if ($changed) {
                 $stats['media']++;
             }
@@ -498,7 +632,8 @@ class FontPreloadScanner
                 return $tag;
             }
             $changed = false;
-            $tag = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'src', '', $changed);
+            $tag     = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'src', '', $changed);
+
             if ($changed) {
                 $stats['media']++;
             }
@@ -511,11 +646,13 @@ class FontPreloadScanner
         $html = preg_replace_callback('#<iframe\b[^>]*>#i', static function($match) use (&$stats) {
             $tag = $match[0];
             $src = FontPreloadScanner::getHtmlAttributeValue($tag, 'src');
+
             if ($src === '' || strpos($src, 'about:') === 0 || strpos($src, 'data:') === 0 || strpos($src, 'javascript:') === 0) {
                 return $tag;
             }
             $changed = false;
-            $tag = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'src', 'about:blank', $changed);
+            $tag     = FontPreloadScanner::replaceHtmlAttributeValue($tag, 'src', 'about:blank', $changed);
+
             if ($changed) {
                 $stats['iframes']++;
             }
@@ -534,6 +671,7 @@ class FontPreloadScanner
         );
         $html = preg_replace_callback('#<script\b[^>]*\bsrc\s*=\s*(["\'])(.*?)\1[^>]*>\s*</script\s*>#is', static function($match) use ($trackingHosts, &$stats) {
             $host = FontPreloadScanner::getUrlHostForTrim(html_entity_decode($match[2], ENT_QUOTES, 'UTF-8'));
+
             if ($host === '' || ! in_array($host, $trackingHosts, true)) {
                 return $match[0];
             }
@@ -594,9 +732,11 @@ class FontPreloadScanner
     public static function replaceHtmlAttributeValue($tag, $attribute, $value, &$changed, $addIfMissing = false)
     {
         $pattern = '#(\s' . preg_quote($attribute, '#') . '\s*=\s*)(["\'])(.*?)\2#is';
+
         if (preg_match($pattern, $tag)) {
             $replacement = '$1$2' . str_replace(array('\\', '$'), array('\\\\', '\\$'), $value) . '$2';
-            $newTag = preg_replace($pattern, $replacement, $tag, 1);
+            $newTag      = preg_replace($pattern, $replacement, $tag, 1);
+
             if ($newTag !== $tag) {
                 $changed = true;
                 return $newTag;
@@ -606,6 +746,7 @@ class FontPreloadScanner
 
         if ($addIfMissing) {
             $newTag = preg_replace('#\s*/?>$#', ' ' . $attribute . '="' . esc_attr($value) . '"$0', $tag, 1);
+
             if ($newTag !== $tag) {
                 $changed = true;
                 return $newTag;
@@ -624,6 +765,7 @@ class FontPreloadScanner
     public static function getHtmlAttributeValue($tag, $attribute)
     {
         $pattern = '#\s' . preg_quote($attribute, '#') . '\s*=\s*(["\'])(.*?)\1#is';
+
         if (preg_match($pattern, $tag, $matches)) {
             return html_entity_decode(trim($matches[2]), ENT_QUOTES, 'UTF-8');
         }
@@ -636,8 +778,10 @@ class FontPreloadScanner
     private static function getAllowedSiteHostsForTrim()
     {
         $hosts = array();
+
         foreach (array(home_url('/'), site_url('/')) as $url) {
             $host = self::getUrlHostForTrim($url);
+
             if ($host !== '') {
                 $hosts[$host] = true;
             }
@@ -3049,7 +3193,7 @@ class FontPreloadScanner
             'requestFailed'             => __('The check could not be prepared. Refresh the page and try again.', 'wp-asset-clean-up'),
             'preparing'                 => __('Preparing representative pages…', 'wp-asset-clean-up'),
             'auditing'                  => __('Auditing font preloads…', 'wp-asset-clean-up'),
-            'resolvingGoogleStylesheets'=> __('Resolving the Google Fonts stylesheets returned to this browser…', 'wp-asset-clean-up'),
+            'resolvingGoogleStylesheets' => __('Resolving the Google Fonts stylesheets returned to this browser…', 'wp-asset-clean-up'),
             'failedStylesheetDetails'   => __('View failed stylesheet details', 'wp-asset-clean-up'),
             'retryGoogleResolution'     => __('Retry Google stylesheet resolution', 'wp-asset-clean-up'),
             'retryingGoogleResolution'  => __('Retrying Google stylesheet resolution…', 'wp-asset-clean-up'),
@@ -3058,7 +3202,7 @@ class FontPreloadScanner
             'googleResolutionRetryUnrelatedStillFailed' => __('Google stylesheet resolution was retried. {count} stylesheet(s) still could not be resolved, but none is needed for the mapped evidence of the configured font files below. Their recommendations were recalculated independently.', 'wp-asset-clean-up'),
             'googleResolutionRetrySucceededIgnoredPermanent' => __('The retryable Google stylesheet requests were resolved. Remaining unrelated permanent stylesheet errors: {count}. They are ignored and do not affect the font recommendations below.', 'wp-asset-clean-up'),
             'googleResolutionPermanentFailure' => __('The permanent stylesheet errors listed above will not change on retry. Correct or remove the invalid Google Fonts stylesheet URL on the site, then run the audit again.', 'wp-asset-clean-up'),
-            'googleResolverRequestLabel'=> __('Google Fonts resolver request', 'wp-asset-clean-up'),
+            'googleResolverRequestLabel' => __('Google Fonts resolver request', 'wp-asset-clean-up'),
             'resolverErrorCode'         => __('Error code: {value}', 'wp-asset-clean-up'),
             'resolverHttpStatus'        => __('HTTP status: {value}', 'wp-asset-clean-up'),
             'resolverAttempts'          => __('Request attempts: {value}', 'wp-asset-clean-up'),
@@ -3083,13 +3227,13 @@ class FontPreloadScanner
             'fontUrlsObserved'          => __('{observed} of {total} configured font URLs observed.', 'wp-asset-clean-up'),
             'fontUrlNotObserved'        => __('Exact configured font URL not observed in this page check.', 'wp-asset-clean-up'),
             'fontUrlsNotObserved'       => __('None of the {total} configured font URLs were observed in this page check.', 'wp-asset-clean-up'),
-            'googleStylesheetWarningOne'=> __('One Google Fonts stylesheet could not be resolved; only entries whose evidence depends on it remain protected as Review.', 'wp-asset-clean-up'),
+            'googleStylesheetWarningOne' => __('One Google Fonts stylesheet could not be resolved; only entries whose evidence depends on it remain protected as Review.', 'wp-asset-clean-up'),
             'googleStylesheetWarnings'  => __('{count} Google Fonts stylesheets could not be resolved; only entries whose evidence depends on them remain protected as Review.', 'wp-asset-clean-up'),
             'cancelled'                 => __('The check was cancelled.', 'wp-asset-clean-up'),
             'safeStatus'                => __('Safe to remove', 'wp-asset-clean-up'),
             'keepStatus'                => __('Likely site-wide candidate', 'wp-asset-clean-up'),
             'broadStatus'               => __('Broad usage — Review', 'wp-asset-clean-up'),
-            'broadBrowserSpecificStatus'=> __('Broad usage — browser-specific', 'wp-asset-clean-up'),
+            'broadBrowserSpecificStatus' => __('Broad usage — browser-specific', 'wp-asset-clean-up'),
             'selectiveStatus'           => __('Used selectively', 'wp-asset-clean-up'),
             'reviewStatus'              => __('Review', 'wp-asset-clean-up'),
             'incompleteReviewStatus'    => __('Review — incomplete scan', 'wp-asset-clean-up'),
@@ -3117,11 +3261,11 @@ class FontPreloadScanner
             'requestedBroadReasonManyMissing' => __('The font is used broadly: the exact configured URL (or a uniquely attributable loaded FontFace) was confirmed without WPACU’s manual preload on {usedPages} of {totalPages} checked pages and on {usedChecks} of {totalChecks} page/viewport checks ({percent}%). Natural usage was not confirmed on the remaining {missingChecks} checks. It does not meet the likely site-wide rule of every checked page and at least {threshold}% of checks, so review the exceptions before deciding.', 'wp-asset-clean-up'),
             'requestedSelectiveReason'  => __('The font is still used, but the exact configured URL (or a uniquely attributable loaded FontFace) was confirmed without WPACU’s manual preload on {usedPages} of {totalPages} checked pages and {usedChecks} of {totalChecks} page/viewport checks. This limited or template-specific coverage does not make it a clear site-wide preload candidate. On the remaining successful checks, natural use of this exact preload target was not confirmed.', 'wp-asset-clean-up'),
             'computedStyleEvidenceOne' => __('On one check, WPACU found the configured local font loaded and applied to rendered text or generated icon content through a deterministic @font-face mapping. This protects against false negatives when the browser reuses a cached font without exposing a fresh Resource Timing entry.', 'wp-asset-clean-up'),
-            'computedStyleEvidenceMany'=> __('On {count} checks, WPACU found the configured local font loaded and applied to rendered text or generated icon content through deterministic @font-face mappings. This protects against false negatives when the browser reuses cached fonts without exposing fresh Resource Timing entries.', 'wp-asset-clean-up'),
+            'computedStyleEvidenceMany' => __('On {count} checks, WPACU found the configured local font loaded and applied to rendered text or generated icon content through deterministic @font-face mappings. This protects against false negatives when the browser reuses cached fonts without exposing fresh Resource Timing entries.', 'wp-asset-clean-up'),
             'fontFaceEvidenceOne'       => __('On one check, usage was confirmed through the browser FontFaceSet after WPACU mapped the loaded face to the configured local URL. This fallback is used when an exact Resource Timing entry is unavailable, for example after cache reuse.', 'wp-asset-clean-up'),
             'fontFaceEvidenceMany'      => __('On {count} checks, usage was confirmed through the browser FontFaceSet after WPACU mapped the loaded faces to the configured local URL. This fallback is used when exact Resource Timing entries are unavailable, for example after cache reuse.', 'wp-asset-clean-up'),
-            'googleSemanticEvidenceOne'=> __('On one check, a loaded FontFace matched the descriptors from the relevant Google stylesheet. Because FontFaceSet does not expose the source URL, this is supporting review evidence rather than confirmation of the exact generated file.', 'wp-asset-clean-up'),
-            'googleSemanticEvidenceMany'=> __('On {count} checks, loaded FontFace objects matched descriptors from the relevant Google stylesheet. Because FontFaceSet does not expose source URLs, these are supporting review signals rather than confirmation of the exact generated file.', 'wp-asset-clean-up'),
+            'googleSemanticEvidenceOne' => __('On one check, a loaded FontFace matched the descriptors from the relevant Google stylesheet. Because FontFaceSet does not expose the source URL, this is supporting review evidence rather than confirmation of the exact generated file.', 'wp-asset-clean-up'),
+            'googleSemanticEvidenceMany' => __('On {count} checks, loaded FontFace objects matched descriptors from the relevant Google stylesheet. Because FontFaceSet does not expose source URLs, these are supporting review signals rather than confirmation of the exact generated file.', 'wp-asset-clean-up'),
             'poorCandidateSuffix'       => __('This low coverage makes it a poor site-wide preload candidate.', 'wp-asset-clean-up'),
             'poorCandidateManualSuffix' => __('Every other successful check produced stable negative evidence. WPACU therefore allows manual removal, but does not preselect it.', 'wp-asset-clean-up'),
             'poorCandidateReviewSuffix' => __('Every other successful check produced stable negative evidence, so this looks like a poor site-wide preload candidate. Coverage findings remain advisory, however, and WPACU does not make this URL selectable for removal.', 'wp-asset-clean-up'),
@@ -3159,10 +3303,10 @@ class FontPreloadScanner
             'invalidResult'             => __('The page returned an invalid scanner result.', 'wp-asset-clean-up'),
             'iframeError'               => __('The hidden page frame could not be loaded.', 'wp-asset-clean-up'),
             'collectorError'            => __('The browser collector failed while gathering font evidence.', 'wp-asset-clean-up'),
-            'targetEvidenceIncompleteOne'=> __('One configured font still needs target-specific evidence.', 'wp-asset-clean-up'),
-            'targetEvidenceIncompleteMany'=> __('{count} configured fonts still need target-specific evidence.', 'wp-asset-clean-up'),
-            'targetEvidenceAfterRetryOne'=> __('Evidence was collected, but one configured font still needs review after the automatic retry. Results for the other fonts on this page were kept.', 'wp-asset-clean-up'),
-            'targetEvidenceAfterRetryMany'=> __('Evidence was collected, but {count} configured fonts still need review after the automatic retry. Results for the other fonts on this page were kept.', 'wp-asset-clean-up'),
+            'targetEvidenceIncompleteOne' => __('One configured font still needs target-specific evidence.', 'wp-asset-clean-up'),
+            'targetEvidenceIncompleteMany' => __('{count} configured fonts still need target-specific evidence.', 'wp-asset-clean-up'),
+            'targetEvidenceAfterRetryOne' => __('Evidence was collected, but one configured font still needs review after the automatic retry. Results for the other fonts on this page were kept.', 'wp-asset-clean-up'),
+            'targetEvidenceAfterRetryMany' => __('Evidence was collected, but {count} configured fonts still need review after the automatic retry. Results for the other fonts on this page were kept.', 'wp-asset-clean-up'),
             'targetEvidenceDiagnostic' => __('{font}: {reason} Exact request observed: {exact}; CSS reference found: {css}; matching FontFace status: {status}.', 'wp-asset-clean-up'),
             'targetReasonLoading'       => __('target font is still loading.', 'wp-asset-clean-up'),
             'targetReasonError'         => __('target font reported a loading error.', 'wp-asset-clean-up'),
@@ -3174,7 +3318,7 @@ class FontPreloadScanner
             'retryingTask'              => __('The first attempt failed. Retrying automatically ({attempt} of {max})…', 'wp-asset-clean-up'),
             'confirmingZeroObservation' => __('No configured font URLs were observed. Confirming with one fresh page check…', 'wp-asset-clean-up'),
             'retryAttemptRunning'       => __('Automatic retry {attempt} of {max} is running…', 'wp-asset-clean-up'),
-            'confirmationAttemptRunning'=> __('Confirmation check {attempt} of {max} is running…', 'wp-asset-clean-up'),
+            'confirmationAttemptRunning' => __('Confirmation check {attempt} of {max} is running…', 'wp-asset-clean-up'),
             'succeededAfterRetry'       => __('Succeeded after an automatic retry.', 'wp-asset-clean-up'),
             'observedAfterConfirmation' => __('Font evidence was recovered by the automatic confirmation check.', 'wp-asset-clean-up'),
             'failedAfterOneAttempt'     => __('Failed after one attempt.', 'wp-asset-clean-up'),
@@ -3204,7 +3348,7 @@ class FontPreloadScanner
             'browserCssCompatibility'   => __('Google CSS mapping across browsers', 'wp-asset-clean-up'),
             'browserCssCompatibilityHelp' => __('This compares the font-file URLs returned by Google Fonts CSS for the current browser and up to two representative desktop browser User-Agents. Only stylesheets mapped to this file or requesting the same family are considered; unrelated stylesheet failures are excluded. It is a stylesheet compatibility diagnostic only; it does not claim that those other browsers would request the font on this page.', 'wp-asset-clean-up'),
             'browserCssExactMatch'      => __('exact configured file is present in the returned CSS', 'wp-asset-clean-up'),
-            'browserCssAlternativeMatch'=> __('the same font-face descriptor maps to {count} different Google file(s)', 'wp-asset-clean-up'),
+            'browserCssAlternativeMatch' => __('the same font-face descriptor maps to {count} different Google file(s)', 'wp-asset-clean-up'),
             'browserCssNoMatch'         => __('this configured file/descriptor was not found in the returned CSS', 'wp-asset-clean-up'),
             'browserCssUnknown'         => __('comparison was inconclusive because a stylesheet relevant to this font file could not be resolved', 'wp-asset-clean-up'),
             'currentBrowser'            => __('Current browser', 'wp-asset-clean-up'),
@@ -3218,7 +3362,7 @@ class FontPreloadScanner
             'requestSourceOther'        => __('Browser / other', 'wp-asset-clean-up'),
             'naturalUseAccepted'        => __('Accepted as natural use', 'wp-asset-clean-up'),
             'naturalUseNotAccepted'     => __('Not accepted as natural use', 'wp-asset-clean-up'),
-            'manualPreloadSuppressedYes'=> __('WPACU preload suppressed', 'wp-asset-clean-up'),
+            'manualPreloadSuppressedYes' => __('WPACU preload suppressed', 'wp-asset-clean-up'),
             'manualPreloadSuppressedNo' => __('WPACU preload not suppressed', 'wp-asset-clean-up'),
             'requestInitiatorValue'     => __('Initiator: {value}', 'wp-asset-clean-up'),
             'requestDeliveryValue'      => __('Delivery: {value}', 'wp-asset-clean-up'),
@@ -3266,7 +3410,7 @@ class FontPreloadScanner
     private static function buildFontEntries($provider, $fontUrls)
     {
         $fontEntries = array();
-        $seen         = array();
+        $seen        = array();
 
         foreach ($fontUrls as $lineIndex => $fontUrl) {
             $normalisedUrl = self::normaliseUrl($fontUrl, self::getScanHomeUrl());
@@ -3370,7 +3514,7 @@ class FontPreloadScanner
         $activeLanguageCodes = self::getWpmlActiveLanguageCodes();
 
         foreach ($candidates as $candidate) {
-            if ( ! is_string($candidate)) {
+            if ( ! is_string($candidate) ) {
                 continue;
             }
 
@@ -3391,28 +3535,22 @@ class FontPreloadScanner
     /**
      * @param string $requestedLanguageCode
      *
-     * @return void
+     * @return string
      */
-    private static function setWpmlScanLanguage($requestedLanguageCode)
+    private static function resolveWpmlScanLanguage($requestedLanguageCode)
     {
         $requestedLanguageCode = sanitize_key((string) $requestedLanguageCode);
-        $activeLanguageCodes    = self::getWpmlActiveLanguageCodes();
+        $activeLanguageCodes   = self::getWpmlActiveLanguageCodes();
 
         if (
             $requestedLanguageCode === ''
             || $requestedLanguageCode === 'all'
             || ( ! empty($activeLanguageCodes) && ! in_array($requestedLanguageCode, $activeLanguageCodes, true))
         ) {
-            $requestedLanguageCode = self::getWpmlLanguageCodeFromRequest();
+            return self::getWpmlLanguageCodeFromRequest();
         }
 
-        self::$scanLanguageCode = $requestedLanguageCode;
-
-        if (self::$scanLanguageCode !== '') {
-            do_action('wpml_switch_language', self::$scanLanguageCode);
-        }
-
-        self::$scanHomeUrl = self::resolveWpmlHomeUrl(self::$scanLanguageCode);
+        return $requestedLanguageCode;
     }
 
     /**
@@ -3446,20 +3584,21 @@ class FontPreloadScanner
         $wpmlSettings = get_option('icl_sitepress_settings', array());
 
         if (is_array($wpmlSettings)) {
-            if ( ! empty($wpmlSettings['active_languages']) && is_array($wpmlSettings['active_languages'])) {
+            if ( ! empty($wpmlSettings['active_languages']) && is_array($wpmlSettings['active_languages']) ) {
                 foreach ($wpmlSettings['active_languages'] as $languageCode) {
-                    if ( ! is_scalar($languageCode)) {
+                    if ( ! is_scalar($languageCode) ) {
                         continue;
                     }
 
                     $languageCode = sanitize_key((string) $languageCode);
+
                     if ($languageCode !== '') {
                         $languageCodes[] = $languageCode;
                     }
                 }
             }
 
-            if ( ! empty($wpmlSettings['default_language'])) {
+            if ( ! empty($wpmlSettings['default_language']) ) {
                 $languageCodes[] = sanitize_key((string) $wpmlSettings['default_language']);
             }
         }
@@ -3555,6 +3694,7 @@ class FontPreloadScanner
         }
 
         $pageForPosts = (int) get_option('page_for_posts');
+
         if ($pageForPosts > 0 && get_post_status($pageForPosts) === 'publish') {
             self::addScanPage($pages, $seen, __('Posts page', 'wp-asset-clean-up'), get_permalink($pageForPosts));
         }
@@ -3739,7 +3879,7 @@ class FontPreloadScanner
      */
     public static function normaliseUrl($url, $baseUrl)
     {
-        $url = trim(html_entity_decode((string) $url, ENT_QUOTES, 'UTF-8'));
+        $url     = trim(html_entity_decode((string) $url, ENT_QUOTES, 'UTF-8'));
         $baseUrl = trim(html_entity_decode((string) $baseUrl, ENT_QUOTES, 'UTF-8'));
 
         if ($url === '') {
@@ -3751,15 +3891,15 @@ class FontPreloadScanner
         }
 
         $isAbsoluteHttpUrl = (bool) preg_match('#^https?://#i', $url);
-        $baseParts = array();
-        $baseScheme = '';
-        $baseHost = '';
-        $baseOrigin = '';
+        $baseParts         = array();
+        $baseScheme        = '';
+        $baseHost          = '';
+        $baseOrigin        = '';
 
         if ( ! $isAbsoluteHttpUrl ) {
-            $baseParts = parse_url($baseUrl);
+            $baseParts  = parse_url($baseUrl);
             $baseScheme = isset($baseParts['scheme']) ? strtolower($baseParts['scheme']) : '';
-            $baseHost = isset($baseParts['host']) ? strtolower($baseParts['host']) : '';
+            $baseHost   = isset($baseParts['host']) ? strtolower($baseParts['host']) : '';
 
             if (strpos($url, '//') === 0) {
                 // Match browser behaviour: protocol-relative URLs can still be
@@ -3772,6 +3912,7 @@ class FontPreloadScanner
                 }
 
                 $baseOrigin = $baseScheme . '://' . $baseHost;
+
                 if ( ! empty($baseParts['port']) ) {
                     $baseOrigin .= ':' . (int) $baseParts['port'];
                 }
@@ -3784,7 +3925,7 @@ class FontPreloadScanner
                     $url = $baseOrigin . $basePath . $url;
                 } else {
                     $lastSlashPosition = strrpos($basePath, '/');
-                    $baseDirectory = substr($basePath, -1) === '/'
+                    $baseDirectory     = substr($basePath, -1) === '/'
                         ? $basePath
                         : substr($basePath, 0, $lastSlashPosition === false ? 0 : $lastSlashPosition + 1);
                     $url = $baseOrigin . $baseDirectory . $url;
@@ -3825,9 +3966,9 @@ class FontPreloadScanner
      */
     private static function normaliseUrlPath($path)
     {
-        $path = str_replace('\\', '/', (string) $path);
-        $hasTrailingSlash = substr($path, -1) === '/';
-        $segments = explode('/', $path);
+        $path               = str_replace('\\', '/', (string) $path);
+        $hasTrailingSlash   = substr($path, -1) === '/';
+        $segments           = explode('/', $path);
         $normalisedSegments = array();
 
         foreach ($segments as $segment) {
@@ -3894,6 +4035,7 @@ class FontPreloadScanner
         }
 
         $originalUrl = trim((string) $originalUrl);
+
         if ($originalUrl !== '' && ! preg_match('#^(?:https?:)?//#i', $originalUrl) && strpos($originalUrl, '/') !== 0) {
             return 'unknown';
         }

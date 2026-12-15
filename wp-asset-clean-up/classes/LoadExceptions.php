@@ -45,7 +45,7 @@ class LoadExceptions
             /*
              * Fetch load exceptions for a certain handle (either a CSS or a JS)
              */
-            if ( ! empty($exceptionsList[$postType][$assetType][$handle]['values'])) {
+            if ( ! empty($exceptionsList[$postType][$assetType][$handle]['values']) ) {
                 return $exceptionsList[$postType] [$assetType] [$handle] ['values'];
             }
 

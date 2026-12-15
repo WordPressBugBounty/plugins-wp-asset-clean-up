@@ -6,17 +6,35 @@ use WpAssetCleanUp\Menu;
 /** Shared Alternative Assets selectors; independent of Pro Plugins Manager. */
 class AlternativeAssetsChoices
 {
+    /**
+     *
+     */
     const SINGULAR_POSTS_AJAX_RESULTS_LIMIT = 20;
+
+    /**
+     *
+     */
     const TAXONOMY_TERMS_AJAX_RESULTS_LIMIT = 20;
+
+    /**
+     *
+     */
     const AUTHOR_ARCHIVES_AJAX_RESULTS_LIMIT = 20;
 
+    /**
+     * Build the option labels for the already selected singular posts of public post types.
+     *
+     * @param array $postIds
+     *
+     * @return array Option data keyed by post ID.
+     */
     public static function getSelectedSingularPostOptions($postIds)
     {
         if (empty($postIds)) {
             return array();
         }
 
-        $postTypes = self::getPublicPostTypeObjectsForSingularRules();
+        $postTypes       = self::getPublicPostTypeObjectsForSingularRules();
         $publicPostTypes = array_keys($postTypes);
 
         if (empty($publicPostTypes)) {
@@ -37,7 +55,7 @@ class AlternativeAssetsChoices
         $options = array();
 
         foreach ($posts as $post) {
-            if ( ! isset($postTypes[$post->post_type])) {
+            if ( ! isset($postTypes[$post->post_type]) ) {
                 continue;
             }
 
@@ -51,6 +69,13 @@ class AlternativeAssetsChoices
         return $options;
     }
 
+    /**
+     * Build the option labels for the already selected author archives, including unknown or deleted authors.
+     *
+     * @param array|int $userIds
+     *
+     * @return array Option data keyed by user ID.
+     */
     public static function getSelectedAuthorArchiveOptions($userIds)
     {
         static $cachedOptions = array();
@@ -63,7 +88,7 @@ class AlternativeAssetsChoices
 
         $missingUserIds = array_values(array_diff($userIds, array_keys($cachedOptions)));
 
-        if ( ! empty($missingUserIds)) {
+        if ( ! empty($missingUserIds) ) {
             $users = get_users(array(
                 'include' => $missingUserIds,
                 'fields'  => array('ID', 'display_name', 'user_login')
@@ -77,7 +102,7 @@ class AlternativeAssetsChoices
             }
 
             foreach ($missingUserIds as $userId) {
-                if ( ! isset($foundUserIds[$userId])) {
+                if ( ! isset($foundUserIds[$userId]) ) {
                     $cachedOptions[$userId] = self::getMissingAuthorArchiveOptionData($userId);
                 }
             }
@@ -94,6 +119,13 @@ class AlternativeAssetsChoices
         return $selectedOptions;
     }
 
+    /**
+     * Build the option labels for the already selected taxonomy terms of public taxonomies.
+     *
+     * @param array $termTaxonomyIds
+     *
+     * @return array Option data keyed by term taxonomy ID.
+     */
     public static function getSelectedTaxonomyTermOptions($termTaxonomyIds)
     {
         static $cachedOptions = array();
@@ -102,24 +134,24 @@ class AlternativeAssetsChoices
             return array();
         }
 
-        $termTaxonomyIds = array_values(array_unique(array_map('absint', $termTaxonomyIds)));
+        $termTaxonomyIds        = array_values(array_unique(array_map('absint', $termTaxonomyIds)));
         $missingTermTaxonomyIds = array_values(array_diff($termTaxonomyIds, array_keys($cachedOptions)));
 
-        if ( ! empty($missingTermTaxonomyIds)) {
+        if ( ! empty($missingTermTaxonomyIds) ) {
             global $wpdb;
 
             $placeholders = implode(', ', array_fill(0, count($missingTermTaxonomyIds), '%d'));
-            $sql = "
+            $sql          = "
                 SELECT tt.term_taxonomy_id, tt.taxonomy, tt.parent, tt.count, t.term_id, t.name
                 FROM {$wpdb->term_taxonomy} AS tt
                 INNER JOIN {$wpdb->terms} AS t ON t.term_id = tt.term_id
                 WHERE tt.term_taxonomy_id IN ({$placeholders})
             ";
-            $rows = $wpdb->get_results($wpdb->prepare($sql, $missingTermTaxonomyIds), ARRAY_A);
+            $rows       = $wpdb->get_results($wpdb->prepare($sql, $missingTermTaxonomyIds), ARRAY_A);
             $taxonomies = self::getPublicTaxonomyObjectsForTermRules();
 
             foreach ($rows as $row) {
-                $taxonomy = $row['taxonomy'];
+                $taxonomy      = $row['taxonomy'];
                 $taxonomyLabel = isset($taxonomies[$taxonomy]->labels->name)
                     ? $taxonomies[$taxonomy]->labels->name
                     : $taxonomy;
@@ -151,6 +183,11 @@ class AlternativeAssetsChoices
         return $selectedOptions;
     }
 
+    /**
+     * AJAX handler: search singular posts of public post types by title, slug or ID, grouped by post type.
+     *
+     * @return void
+     */
     public static function ajaxSearchSingularPosts()
     {
         check_ajax_referer(WPACU_PLUGIN_ID . '_alternative_assets_search_posts', 'wpacu_security');
@@ -160,14 +197,15 @@ class AlternativeAssetsChoices
         }
 
         global $wpdb;
+
         $keyword = isset($_GET['keyword']) ? sanitize_text_field(wp_unslash($_GET['keyword'])) : '';
-        $page = isset($_GET['page_number']) ? max(1, absint($_GET['page_number'])) : 1;
+        $page    = isset($_GET['page_number']) ? max(1, absint($_GET['page_number'])) : 1;
 
         if ((function_exists('mb_strlen') ? mb_strlen($keyword) : strlen($keyword)) < 2) {
             wp_send_json(array('results' => array(), 'pagination' => array('more' => false)));
         }
 
-        $postTypes = self::getPublicPostTypeObjectsForSingularRules();
+        $postTypes    = self::getPublicPostTypeObjectsForSingularRules();
         $postTypeKeys = array_keys($postTypes);
 
         if (empty($postTypeKeys)) {
@@ -178,15 +216,15 @@ class AlternativeAssetsChoices
             'wpacu_alternative_assets_singular_posts_ajax_results_limit',
             self::SINGULAR_POSTS_AJAX_RESULTS_LIMIT
         ));
-        $offset = ($page - 1) * $limit;
+        $offset           = ($page - 1) * $limit;
         $typePlaceholders = implode(', ', array_fill(0, count($postTypeKeys), '%s'));
-        $like = '%' . $wpdb->esc_like($keyword) . '%';
-        $whereSearch = '(post_title LIKE %s OR post_name LIKE %s)';
-        $args = array_merge($postTypeKeys, array($like, $like));
+        $like             = '%' . $wpdb->esc_like($keyword) . '%';
+        $whereSearch      = '(post_title LIKE %s OR post_name LIKE %s)';
+        $args             = array_merge($postTypeKeys, array($like, $like));
 
         if (ctype_digit($keyword)) {
             $whereSearch = '(ID = %d OR post_title LIKE %s OR post_name LIKE %s)';
-            $args = array_merge($postTypeKeys, array((int)$keyword, $like, $like));
+            $args        = array_merge($postTypeKeys, array((int)$keyword, $like, $like));
         }
 
         $args[] = $limit + 1;
@@ -197,15 +235,20 @@ class AlternativeAssetsChoices
                   AND {$whereSearch}
                 ORDER BY post_type ASC, post_title ASC, ID DESC
                 LIMIT %d OFFSET %d";
-        $rows = $wpdb->get_results($wpdb->prepare($sql, $args), ARRAY_A);
+        $rows    = $wpdb->get_results($wpdb->prepare($sql, $args), ARRAY_A);
         $hasMore = count($rows) > $limit;
-        if ($hasMore) { array_pop($rows); }
+
+        if ($hasMore) {
+            array_pop($rows);
+        }
 
         $groups = array();
+
         foreach ($rows as $row) {
-            $postType = $row['post_type'];
+            $postType   = $row['post_type'];
             $groupLabel = isset($postTypes[$postType]->labels->name) ? $postTypes[$postType]->labels->name : $postType;
-            if ( ! isset($groups[$postType])) {
+
+            if ( ! isset($groups[$postType]) ) {
                 $groups[$postType] = array('text' => $groupLabel, 'children' => array());
             }
             $title = trim((string)$row['post_title']);
@@ -221,16 +264,21 @@ class AlternativeAssetsChoices
         wp_send_json(array('results' => array_values($groups), 'pagination' => array('more' => $hasMore)));
     }
 
+    /**
+     * AJAX handler: search authors by login, nicename, email, display name or exact ID.
+     *
+     * @return void
+     */
     public static function ajaxSearchAuthorArchives()
     {
         check_ajax_referer(WPACU_PLUGIN_ID . '_alternative_assets_search_authors', 'wpacu_security');
 
-        if ( ! Menu::userCanManageAlternativeAssets()) {
+        if ( ! Menu::userCanManageAlternativeAssets() ) {
             wp_send_json_error(array('message' => __('You are not allowed to perform this action.', 'wp-asset-clean-up')), 403);
         }
 
         $keyword = isset($_GET['keyword']) ? sanitize_text_field(wp_unslash($_GET['keyword'])) : '';
-        $page = isset($_GET['page_number']) ? max(1, absint($_GET['page_number'])) : 1;
+        $page    = isset($_GET['page_number']) ? max(1, absint($_GET['page_number'])) : 1;
 
         if ((function_exists('mb_strlen') ? mb_strlen($keyword) : strlen($keyword)) < 1) {
             wp_send_json(array('results' => array(), 'pagination' => array('more' => false)));
@@ -240,7 +288,7 @@ class AlternativeAssetsChoices
             'wpacu_alternative_assets_author_archives_ajax_results_limit',
             self::AUTHOR_ARCHIVES_AJAX_RESULTS_LIMIT
         ));
-        $offset = ($page - 1) * $limit;
+        $offset    = ($page - 1) * $limit;
         $userQuery = new \WP_User_Query(array(
             'number'         => $limit + 1,
             'offset'         => $offset,
@@ -251,8 +299,8 @@ class AlternativeAssetsChoices
             'search'         => '*' . $keyword . '*',
             'search_columns' => array('user_login', 'user_nicename', 'user_email', 'display_name')
         ));
-        $users = $userQuery->get_results();
-        $users = is_array($users) ? $users : array();
+        $users   = $userQuery->get_results();
+        $users   = is_array($users) ? $users : array();
         $hasMore = count($users) > $limit;
 
         if ($hasMore) {
@@ -262,8 +310,8 @@ class AlternativeAssetsChoices
         // WP_User_Query does not search the numeric ID column through `search_columns`.
         // Add an exact ID match on the first page while keeping the normal keyword results.
         if ($page === 1 && ctype_digit($keyword)) {
-            $exactUserId = absint($keyword);
-            $exactUser = $exactUserId > 0 ? get_user_by('id', $exactUserId) : false;
+            $exactUserId       = absint($keyword);
+            $exactUser         = $exactUserId > 0 ? get_user_by('id', $exactUserId) : false;
             $isCurrentSiteUser = true;
 
             if ($exactUser && is_multisite() && function_exists('is_user_member_of_blog')) {
@@ -280,7 +328,7 @@ class AlternativeAssetsChoices
                     }
                 }
 
-                if ( ! $alreadyIncluded) {
+                if ( ! $alreadyIncluded ) {
                     // Keep the complete first batch after prepending the exact ID match.
                     // Trimming it here would skip one normal result because page two still
                     // uses the original query offset.
@@ -306,6 +354,11 @@ class AlternativeAssetsChoices
         ));
     }
 
+    /**
+     * AJAX handler: search terms of public taxonomies by name or ID, grouped by taxonomy.
+     *
+     * @return void
+     */
     public static function ajaxSearchTaxonomyTerms()
     {
         check_ajax_referer(WPACU_PLUGIN_ID . '_alternative_assets_search_terms', 'wpacu_security');
@@ -316,8 +369,8 @@ class AlternativeAssetsChoices
 
         global $wpdb;
 
-        $keyword = isset($_GET['keyword']) ? sanitize_text_field(wp_unslash($_GET['keyword'])) : '';
-        $page = isset($_GET['page_number']) ? max(1, absint($_GET['page_number'])) : 1;
+        $keyword            = isset($_GET['keyword']) ? sanitize_text_field(wp_unslash($_GET['keyword'])) : '';
+        $page               = isset($_GET['page_number']) ? max(1, absint($_GET['page_number'])) : 1;
         $minimumInputLength = 1;
 
         if (function_exists('mb_strlen')) {
@@ -328,7 +381,7 @@ class AlternativeAssetsChoices
             wp_send_json(array('results' => array(), 'pagination' => array('more' => false)));
         }
 
-        $taxonomies = self::getPublicTaxonomyObjectsForTermRules();
+        $taxonomies   = self::getPublicTaxonomyObjectsForTermRules();
         $taxonomyKeys = array_keys($taxonomies);
 
         if (empty($taxonomyKeys)) {
@@ -339,12 +392,12 @@ class AlternativeAssetsChoices
             'wpacu_alternative_assets_taxonomy_terms_ajax_results_limit',
             self::TAXONOMY_TERMS_AJAX_RESULTS_LIMIT
         ));
-        $offset = ($page - 1) * $limit;
+        $offset               = ($page - 1) * $limit;
         $taxonomyPlaceholders = implode(', ', array_fill(0, count($taxonomyKeys), '%s'));
-        $likeKeyword = '%' . $wpdb->esc_like($keyword) . '%';
+        $likeKeyword          = '%' . $wpdb->esc_like($keyword) . '%';
 
         $whereSearch = 't.name LIKE %s';
-        $queryArgs = array_merge($taxonomyKeys, array($likeKeyword));
+        $queryArgs   = array_merge($taxonomyKeys, array($likeKeyword));
 
         if (ctype_digit($keyword)) {
             $whereSearch = '(t.name LIKE %s OR t.term_id = %d OR tt.term_taxonomy_id = %d)';
@@ -365,7 +418,7 @@ class AlternativeAssetsChoices
             LIMIT %d OFFSET %d
         ";
 
-        $rows = $wpdb->get_results($wpdb->prepare($sql, $queryArgs), ARRAY_A);
+        $rows    = $wpdb->get_results($wpdb->prepare($sql, $queryArgs), ARRAY_A);
         $hasMore = count($rows) > $limit;
 
         if ($hasMore) {
@@ -375,12 +428,12 @@ class AlternativeAssetsChoices
         $groupedResults = array();
 
         foreach ($rows as $row) {
-            $taxonomy = $row['taxonomy'];
+            $taxonomy      = $row['taxonomy'];
             $taxonomyLabel = isset($taxonomies[$taxonomy]->labels->name)
                 ? $taxonomies[$taxonomy]->labels->name
                 : $taxonomy;
 
-            if ( ! isset($groupedResults[$taxonomy])) {
+            if ( ! isset($groupedResults[$taxonomy]) ) {
                 $groupedResults[$taxonomy] = array(
                     'text'     => $taxonomyLabel,
                     'children' => array()
@@ -408,6 +461,9 @@ class AlternativeAssetsChoices
         ));
     }
 
+    /**
+     * @return array Public post type objects keyed by post type name.
+     */
     private static function getPublicPostTypeObjectsForSingularRules()
     {
         static $postTypes = null;
@@ -419,17 +475,27 @@ class AlternativeAssetsChoices
         return is_array($postTypes) ? $postTypes : array();
     }
 
+    /**
+     * @return array
+     */
     private static function getSingularPostStatusesForRules()
     {
         return array('publish', 'private', 'inherit');
     }
 
+    /**
+     * @param \WP_Post $post
+     * @param \WP_Post_Type $postTypeObject
+     * @param bool          $includePostTypeInOptionLabel
+     *
+     * @return array
+     */
     private static function prepareSingularPostOptionData($post, $postTypeObject, $includePostTypeInOptionLabel = false)
     {
-        $title = get_the_title($post);
-        $title = $title !== '' ? $title : __('(no title)', 'wp-asset-clean-up');
+        $title         = get_the_title($post);
+        $title         = $title !== '' ? $title : __('(no title)', 'wp-asset-clean-up');
         $postTypeLabel = self::getSingularPostTypeLabel($postTypeObject);
-        $optionLabel = $includePostTypeInOptionLabel
+        $optionLabel   = $includePostTypeInOptionLabel
             ? sprintf('%s — %s — ID: %d', $title, $postTypeLabel, $post->ID)
             : sprintf('%s — ID: %d', $title, $post->ID);
 
@@ -439,9 +505,14 @@ class AlternativeAssetsChoices
         );
     }
 
+    /**
+     * @param \WP_User|object $user
+     *
+     * @return array
+     */
     private static function prepareAuthorArchiveOptionData($user)
     {
-        $userId = isset($user->ID) ? (int)$user->ID : 0;
+        $userId      = isset($user->ID) ? (int)$user->ID : 0;
         $displayName = isset($user->display_name) ? trim((string)$user->display_name) : '';
 
         if ($displayName === '' && isset($user->user_login)) {
@@ -460,6 +531,13 @@ class AlternativeAssetsChoices
         );
     }
 
+    /**
+     * Build the option labels for an author that no longer exists.
+     *
+     * @param int $userId
+     *
+     * @return array
+     */
     private static function getMissingAuthorArchiveOptionData($userId)
     {
         $label = sprintf(
@@ -473,6 +551,9 @@ class AlternativeAssetsChoices
         );
     }
 
+    /**
+     * @return array Public taxonomy objects (with UI) keyed by taxonomy name.
+     */
     private static function getPublicTaxonomyObjectsForTermRules()
     {
         static $taxonomies = null;
@@ -484,11 +565,18 @@ class AlternativeAssetsChoices
         return is_array($taxonomies) ? $taxonomies : array();
     }
 
+    /**
+     * Format a term name prefixed by its ancestors, e.g. "Parent › Child".
+     *
+     * @param array $row
+     *
+     * @return string
+     */
     private static function formatTaxonomyTermPathLabel($row)
     {
         $termPath = array();
         $taxonomy = (string)$row['taxonomy'];
-        $termId = (int)$row['term_id'];
+        $termId   = (int)$row['term_id'];
 
         if ((int)$row['parent'] > 0 && taxonomy_exists($taxonomy)) {
             $ancestorIds = array_reverse(get_ancestors($termId, $taxonomy, 'taxonomy'));
@@ -507,10 +595,17 @@ class AlternativeAssetsChoices
         return implode(' › ', $termPath);
     }
 
+    /**
+     * Format a term label with its path, posts count and term ID.
+     *
+     * @param array $row
+     *
+     * @return string
+     */
     private static function formatAjaxTaxonomyTermLabel($row)
     {
-        $termId = (int)$row['term_id'];
-        $postsCount = (int)$row['count'];
+        $termId         = (int)$row['term_id'];
+        $postsCount     = (int)$row['count'];
         $postsCountText = sprintf(
             _n('%s post', '%s posts', $postsCount, 'wp-asset-clean-up'),
             number_format_i18n($postsCount)
@@ -524,6 +619,13 @@ class AlternativeAssetsChoices
         );
     }
 
+    /**
+     * Sort taxonomy groups: categories first, then tags, then the rest by label.
+     *
+     * @param array &$groups
+     *
+     * @return void
+     */
     private static function sortTaxonomyGroups(&$groups)
     {
         uksort($groups, static function ($taxonomyA, $taxonomyB) use ($groups) {
@@ -547,17 +649,23 @@ class AlternativeAssetsChoices
         });
     }
 
+    /**
+     * @param \WP_Post_Type $postTypeObject
+     * @param bool          $singular
+     *
+     * @return string
+     */
     private static function getSingularPostTypeLabel($postTypeObject, $singular = true)
     {
         if ($singular && ! empty($postTypeObject->labels->singular_name)) {
             return $postTypeObject->labels->singular_name;
         }
 
-        if ( ! $singular && ! empty($postTypeObject->labels->name)) {
+        if ( ! $singular && ! empty($postTypeObject->labels->name) ) {
             return $postTypeObject->labels->name;
         }
 
-        if ( ! empty($postTypeObject->label)) {
+        if ( ! empty($postTypeObject->label) ) {
             return $postTypeObject->label;
         }
 

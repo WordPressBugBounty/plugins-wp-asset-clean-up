@@ -19,8 +19,10 @@ class PluginsManagerStorage
         $name = 'wpacu_plugins_' . substr(hash('sha256', DB_NAME . '|' . $wpdb->options), 0, 48);
         $name = apply_filters('wpacu_internal_plugins_manager_storage_lock_name', $name);
         $lock = null;
+
         if ($name !== null) {
             $lock = SiteOptionLock::acquire($name, 5, true, $forUninstall);
+
             if ( ! $lock ) {
                 if ($toolsSection !== '') {
                     Tools::redirectAfterLockFailure($toolsSection, 'manager');
@@ -69,11 +71,13 @@ class PluginsManagerStorage
             "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s",
             WPACU_PLUGIN_ID . '_global_data'
         ));
+
         if ($wpdb->last_error === '') {
             if ($raw === null || $raw === '') {
                 return array();
             }
             $data = wpacuJsonDecodeToArray(maybe_unserialize($raw), null);
+
             if (is_array($data)) {
                 return $data;
             }
@@ -94,6 +98,7 @@ class PluginsManagerStorage
         self::verifyLock($lock);
 
         $json = wp_json_encode($requested);
+
         if ($json === false) {
             self::fail(__('The submitted configuration could not be encoded. Review it and retry the change.', 'wp-asset-clean-up'));
         }
@@ -103,6 +108,7 @@ class PluginsManagerStorage
                 // Map generation can query the database. Check for a reconnect after it finishes.
                 self::verifyLock($lock);
                 $prepared = wpacuJsonDecodeToArray($value, null);
+
                 if ( ! is_array($prepared) ) {
                     self::fail(__('The global configuration could not be prepared for storage. Review the settings and retry.', 'wp-asset-clean-up'));
                 }

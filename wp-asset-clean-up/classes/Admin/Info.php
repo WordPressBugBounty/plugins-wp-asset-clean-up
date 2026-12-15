@@ -15,25 +15,25 @@ class Info
 	/**
 	 * Info constructor.
 	 */
-	public function __construct()
+    public function __construct()
 	{
-		add_action('wpacu_assets_plugin_notice_table_row', array($this, 'pluginNotice'));
+        add_action('wpacu_assets_plugin_notice_table_row', array($this, 'pluginNotice'));
 	}
 
 	/**
 	 *
 	 */
-	public function gettingStarted()
+    public function gettingStarted()
 	{
-		$data = array('for' => 'how-it-works');
+        $data = array('for' => 'how-it-works');
 
-		if (isset($_GET['wpacu_for'])) {
-			$data['for'] = sanitize_text_field($_GET['wpacu_for']);
+        if (isset($_GET['wpacu_for'])) {
+            $data['for'] = sanitize_text_field($_GET['wpacu_for']);
 		}
 
         $data['settings'] = Main::instance()->settings;
 
-		MainAdmin::instance()->parseTemplate('admin-page-getting-started', $data, true);
+        MainAdmin::instance()->parseTemplate('admin-page-getting-started', $data, true);
 	}
 
     /**
@@ -53,22 +53,22 @@ class Info
      *
      * @noinspection NestedAssignmentsUsageInspection
      */
-	public static function getPluginInfo($locationChild, $allPlugins, $allActivePluginsIcons)
+    public static function getPluginInfo($locationChild, $allPlugins, $allActivePluginsIcons)
 	{
-		foreach (array_keys($allPlugins) as $pluginFile) {
-			if (strpos($pluginFile, $locationChild.'/') === 0) {
-				$imageIconStyle = $classIconStyle = '';
+        foreach (array_keys($allPlugins) as $pluginFile) {
+            if (strpos($pluginFile, $locationChild . '/') === 0) {
+                $imageIconStyle = $classIconStyle = '';
 
-				if (isset($allActivePluginsIcons[$locationChild]) && $allActivePluginsIcons[$locationChild]) {
-					$classIconStyle = 'has-icon';
-					$imageIconStyle = 'style="background: transparent url(\''.$allActivePluginsIcons[$locationChild].'\') no-repeat 0 0; background-size: cover;"';
+                if (isset($allActivePluginsIcons[$locationChild]) && $allActivePluginsIcons[$locationChild]) {
+                    $classIconStyle = 'has-icon';
+                    $imageIconStyle = 'style="background: transparent url(\'' . $allActivePluginsIcons[$locationChild] . '\') no-repeat 0 0; background-size: cover;"';
 				}
 
-				return '<div class="icon-plugin-default '.$classIconStyle.'"><div class="icon-area" '.$imageIconStyle.'></div></div> &nbsp; <span class="wpacu-child-location-name">'.$allPlugins[$pluginFile]['Name'].'</span>' . ' <span class="wpacu-child-location-version">v'.$allPlugins[$pluginFile]['Version'].'</span>';
+                return '<div class="icon-plugin-default ' . $classIconStyle . '"><div class="icon-area" ' . $imageIconStyle . '></div></div> &nbsp; <span class="wpacu-child-location-name">' . $allPlugins[$pluginFile]['Name'] . '</span>' . ' <span class="wpacu-child-location-version">v' . $allPlugins[$pluginFile]['Version'] . '</span>';
 			}
 		}
 
-		return $locationChild;
+        return $locationChild;
 	}
 
 	/**
@@ -77,35 +77,35 @@ class Info
 	 *
 	 * @return array
 	 */
-	public static function getThemeInfo($locationChild, $allThemes)
+    public static function getThemeInfo($locationChild, $allThemes)
 	{
-		foreach (array_keys($allThemes) as $themeDir) {
-			if ($locationChild === $themeDir) {
-				$themeInfo = wp_get_theme($themeDir);
+        foreach (array_keys($allThemes) as $themeDir) {
+            if ($locationChild === $themeDir) {
+                $themeInfo = wp_get_theme($themeDir);
                 $themeIconHtml = ''; // default
                 $hasIcon = false; // default
 
-				$themeIconUrl = $themeInfo->get('Name') ? MiscAdmin::getThemeIcon($themeInfo->get('Name')) : '';
+                $themeIconUrl = $themeInfo->get('Name') ? MiscAdmin::getThemeIcon($themeInfo->get('Name')) : '';
 
                 if ($themeIconUrl === '') {
                     // Check for any screenshot.png from the root of the theme
                     $themeFullDir      = $themeInfo->__get('theme_root');
                     $themeTemplateName = $themeInfo->__get('template');
 
-                    $pathToMaybeImage = $themeFullDir . '/'.$themeTemplateName.'/screenshot.png';
+                    $pathToMaybeImage = $themeFullDir . '/' . $themeTemplateName . '/screenshot.png';
 
                     if (is_file($pathToMaybeImage)) {
                         $themeIconUrl = site_url() . '/' . str_replace(ABSPATH, '', $pathToMaybeImage);
                     }
                 }
 
-				if ($themeIconUrl !== '') {
-					$hasIcon = true;
-					$imageIconStyle = 'style="background: transparent url(\''.$themeIconUrl.'\') no-repeat 0 0; background-size: cover;"';
-					$themeIconHtml  = '<div class="icon-theme has-icon"><div class="icon-area" '.$imageIconStyle.'></div></div>';
+                if ($themeIconUrl !== '') {
+                    $hasIcon        = true;
+                    $imageIconStyle = 'style="background: transparent url(\'' . $themeIconUrl . '\') no-repeat 0 0; background-size: cover;"';
+                    $themeIconHtml  = '<div class="icon-theme has-icon"><div class="icon-area" ' . $imageIconStyle . '></div></div>';
 				}
 
-				$output = $themeIconHtml;
+                $output = $themeIconHtml;
 
                 if ($themeInfo->get('Name')) {
                     $output .= $themeInfo->get('Name');
@@ -116,14 +116,14 @@ class Info
                 }
 
                 if ($themeInfo->get('Version')) {
-                    $output .= ' <span class="wpacu-child-location-version">v'.$themeInfo->get('Version').'</span>';
+                    $output .= ' <span class="wpacu-child-location-version">v' . $themeInfo->get('Version') . '</span>';
                 }
 
-				return array('has_icon' => $hasIcon, 'output' => $output);
+                return array('has_icon' => $hasIcon, 'output' => $output);
 			}
 		}
 
-		return array('has_icon' => false, 'output' => $locationChild);
+        return array('has_icon' => false, 'output' => $locationChild);
 	}
 
 	/**
@@ -131,11 +131,11 @@ class Info
 	 *
 	 * @param $plugin
 	 */
-	public function pluginNotice($plugin)
+    public function pluginNotice($plugin)
 	{
 		// Elementor, Elementor Pro
-		if (in_array($plugin, array('elementor', 'elementor-pro'))) {
-			$wpacuPluginTitle = WPACU_PLUGIN_TITLE;
+        if (in_array($plugin, array('elementor', 'elementor-pro'))) {
+            $wpacuPluginTitle = WPACU_PLUGIN_TITLE;
 		?>
 		<tr class="wpacu_asset_row wpacu_notice_row">
 			<td valign="top">

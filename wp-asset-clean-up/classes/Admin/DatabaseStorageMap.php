@@ -41,7 +41,7 @@ class DatabaseStorageMap
      */
     public static function getRegistry()
     {
-        $pluginId = defined('WPACU_PLUGIN_ID') ? WPACU_PLUGIN_ID : 'wpassetcleanup';
+        $pluginId   = defined('WPACU_PLUGIN_ID') ? WPACU_PLUGIN_ID : 'wpassetcleanup';
         $metaPrefix = '_' . $pluginId . '_';
 
         $registry = array(
@@ -519,7 +519,7 @@ class DatabaseStorageMap
      */
     private static function normalizeRegistry($registry)
     {
-        if (! is_array($registry)) {
+        if ( ! is_array($registry) ) {
             return array();
         }
 
@@ -539,12 +539,12 @@ class DatabaseStorageMap
             'sensitive' => false,
         );
 
-        $normalized = array();
-        $seenIds = array();
+        $normalized     = array();
+        $seenIds        = array();
         $allowedStorage = array_keys(self::getStorageTypes());
 
         foreach ($registry as $index => $entry) {
-            if (! is_array($entry)) {
+            if ( ! is_array($entry) ) {
                 continue;
             }
 
@@ -579,17 +579,19 @@ class DatabaseStorageMap
      */
     private static function normalizeStringList($values)
     {
-        if (! is_array($values)) {
+        if ( ! is_array($values) ) {
             $values = array($values);
         }
 
         $normalized = array();
+
         foreach ($values as $value) {
-            if (! is_scalar($value)) {
+            if ( ! is_scalar($value) ) {
                 continue;
             }
 
             $value = trim((string)$value);
+
             if ($value !== '') {
                 $normalized[] = $value;
             }
@@ -609,10 +611,11 @@ class DatabaseStorageMap
     {
         global $wpdb;
 
-        $rows = array();
+        $rows        = array();
         $queryErrors = array();
 
         $optionRows = self::queryOptionRows();
+
         if ($optionRows === false) {
             $queryErrors[] = __('WordPress options could not be inspected.', 'wp-asset-clean-up');
         } else {
@@ -638,6 +641,7 @@ class DatabaseStorageMap
 
         foreach ($metaQueries as $storage => $metaQuery) {
             $metaRows = self::queryMetaRows($metaQuery[0], $metaQuery[1]);
+
             if ($metaRows === false) {
                 $queryErrors[] = sprintf(__('%s could not be inspected.', 'wp-asset-clean-up'), self::getStorageLabel($storage));
                 continue;
@@ -658,6 +662,7 @@ class DatabaseStorageMap
         }
 
         $transientRows = self::queryTransientRows($registry);
+
         if ($transientRows === false) {
             $queryErrors[] = __('WordPress transients could not be inspected.', 'wp-asset-clean-up');
         } else {
@@ -692,7 +697,7 @@ class DatabaseStorageMap
 
         $pluginPrefix = $wpdb->esc_like((defined('WPACU_PLUGIN_ID') ? WPACU_PLUGIN_ID : 'wpassetcleanup') . '_') . '%';
         $legacyPrefix = $wpdb->esc_like('wpacu_') . '%';
-        $sql = $wpdb->prepare(
+        $sql          = $wpdb->prepare(
             "SELECT option_name AS storage_key, 1 AS records, LENGTH(option_value) AS bytes, autoload
              FROM {$wpdb->options}
              WHERE option_name LIKE %s OR option_name LIKE %s
@@ -715,10 +720,10 @@ class DatabaseStorageMap
     {
         global $wpdb;
 
-        $metaLike = $wpdb->esc_like('_' . (defined('WPACU_PLUGIN_ID') ? WPACU_PLUGIN_ID : 'wpassetcleanup') . '_') . '%';
+        $metaLike       = $wpdb->esc_like('_' . (defined('WPACU_PLUGIN_ID') ? WPACU_PLUGIN_ID : 'wpassetcleanup') . '_') . '%';
         $legacyMetaLike = $wpdb->esc_like('_wpacu_') . '%';
-        $where = '(meta_key LIKE %s OR meta_key LIKE %s)';
-        $args = array($metaLike, $legacyMetaLike);
+        $where          = '(meta_key LIKE %s OR meta_key LIKE %s)';
+        $args           = array($metaLike, $legacyMetaLike);
 
         if ($includeDelegatedAccessKey) {
             $where .= ' OR meta_key = %s';
@@ -732,7 +737,7 @@ class DatabaseStorageMap
                   ORDER BY meta_key ASC";
 
         $prepared = call_user_func_array(array($wpdb, 'prepare'), array_merge(array($query), $args));
-        $rows = $wpdb->get_results($prepared, ARRAY_A);
+        $rows     = $wpdb->get_results($prepared, ARRAY_A);
 
         return is_array($rows) ? $rows : false;
     }
@@ -747,14 +752,15 @@ class DatabaseStorageMap
         global $wpdb;
 
         $prefixes = self::getTransientQueryPrefixes($registry);
+
         if (empty($prefixes)) {
             return array();
         }
 
-        $valueWhere = array();
-        $valueArgs = array();
+        $valueWhere   = array();
+        $valueArgs    = array();
         $timeoutWhere = array();
-        $timeoutArgs = array();
+        $timeoutArgs  = array();
 
         foreach ($prefixes as $prefix) {
             $valueWhere[] = 'option_name LIKE %s';
@@ -767,36 +773,40 @@ class DatabaseStorageMap
                      FROM {$wpdb->options}
                      WHERE " . implode(' OR ', $valueWhere) . '
                      ORDER BY option_name ASC';
-        $valueSql = call_user_func_array(array($wpdb, 'prepare'), array_merge(array($valueSql), $valueArgs));
+        $valueSql  = call_user_func_array(array($wpdb, 'prepare'), array_merge(array($valueSql), $valueArgs));
         $valueRows = $wpdb->get_results($valueSql, ARRAY_A);
 
-        if (! is_array($valueRows)) {
+        if ( ! is_array($valueRows) ) {
             return false;
         }
 
         $timeoutSql = "SELECT option_name, option_value AS timeout_value
                        FROM {$wpdb->options}
                        WHERE " . implode(' OR ', $timeoutWhere);
-        $timeoutSql = call_user_func_array(array($wpdb, 'prepare'), array_merge(array($timeoutSql), $timeoutArgs));
+        $timeoutSql  = call_user_func_array(array($wpdb, 'prepare'), array_merge(array($timeoutSql), $timeoutArgs));
         $timeoutRows = $wpdb->get_results($timeoutSql, ARRAY_A);
 
-        if (! is_array($timeoutRows)) {
+        if ( ! is_array($timeoutRows) ) {
             return false;
         }
 
         $timeouts = array();
+
         foreach ($timeoutRows as $timeoutRow) {
             $optionName = isset($timeoutRow['option_name']) ? (string)$timeoutRow['option_name'] : '';
             $logicalKey = strpos($optionName, '_transient_timeout_') === 0 ? substr($optionName, strlen('_transient_timeout_')) : '';
+
             if ($logicalKey !== '') {
                 $timeouts[$logicalKey] = isset($timeoutRow['timeout_value']) ? (int)$timeoutRow['timeout_value'] : 0;
             }
         }
 
         $rows = array();
+
         foreach ($valueRows as $valueRow) {
             $optionName = isset($valueRow['option_name']) ? (string)$valueRow['option_name'] : '';
             $logicalKey = strpos($optionName, '_transient_') === 0 ? substr($optionName, strlen('_transient_')) : '';
+
             if ($logicalKey === '') {
                 continue;
             }
@@ -827,7 +837,7 @@ class DatabaseStorageMap
         );
 
         foreach ($registry as $entry) {
-            if (! isset($entry['storage']) || $entry['storage'] !== 'transient') {
+            if ( ! isset($entry['storage']) || $entry['storage'] !== 'transient' ) {
                 continue;
             }
 
@@ -838,8 +848,9 @@ class DatabaseStorageMap
 
             foreach ($candidates as $candidate) {
                 $wildcardPos = strpos($candidate, '*');
-                $prefix = $wildcardPos === false ? $candidate : substr($candidate, 0, $wildcardPos);
-                $prefix = trim($prefix);
+                $prefix      = $wildcardPos === false ? $candidate : substr($candidate, 0, $wildcardPos);
+                $prefix      = trim($prefix);
+
                 if ($prefix !== '') {
                     $prefixes[] = $prefix;
                 }
@@ -853,8 +864,10 @@ class DatabaseStorageMap
 
         // Remove prefixes already covered by a shorter prefix to keep the SQL compact.
         $compact = array();
+
         foreach ($prefixes as $prefix) {
             $covered = false;
+
             foreach ($compact as $existingPrefix) {
                 if (strpos($prefix, $existingPrefix) === 0) {
                     $covered = true;
@@ -862,7 +875,7 @@ class DatabaseStorageMap
                 }
             }
 
-            if (! $covered) {
+            if ( ! $covered ) {
                 $compact[] = $prefix;
             }
         }
@@ -884,10 +897,10 @@ class DatabaseStorageMap
      */
     private static function prepareCurrentRow($storage, $storageKey, $records, $bytes, $autoload, $expires, $registry, $tableName)
     {
-        $matchIndex = self::findRegistryMatchIndex($storage, $storageKey, $registry);
+        $matchIndex   = self::findRegistryMatchIndex($storage, $storageKey, $registry);
         $isRegistered = $matchIndex !== false;
-        $entry = $isRegistered ? $registry[$matchIndex] : array();
-        $isExpired = $storage === 'transient' && $expires > 0 && $expires <= time();
+        $entry        = $isRegistered ? $registry[$matchIndex] : array();
+        $isExpired    = $storage === 'transient' && $expires > 0 && $expires <= time();
 
         $isStoredInOptionsTable = in_array($storage, array('option', 'transient'), true);
 
@@ -960,7 +973,7 @@ class DatabaseStorageMap
     private static function wildcardMatch($pattern, $value)
     {
         $quoted = preg_quote($pattern, '/');
-        $regex = '/^' . str_replace('\\*', '.*', $quoted) . '$/';
+        $regex  = '/^' . str_replace('\\*', '.*', $quoted) . '$/';
         return (bool)preg_match($regex, $value);
     }
 
@@ -1010,11 +1023,11 @@ class DatabaseStorageMap
      */
     private static function getSummary($registry, $rows)
     {
-        $records = 0;
-        $bytes = 0;
-        $autoloadedRows = 0;
-        $autoloadedBytes = 0;
-        $unregistered = 0;
+        $records            = 0;
+        $bytes              = 0;
+        $autoloadedRows     = 0;
+        $autoloadedBytes    = 0;
+        $unregistered       = 0;
         $activeStorageTypes = array();
 
         foreach ($rows as $row) {
@@ -1022,7 +1035,7 @@ class DatabaseStorageMap
             $bytes += (int)$row['bytes'];
             $activeStorageTypes[$row['storage']] = true;
 
-            if (! empty($row['autoloaded'])) {
+            if ( ! empty($row['autoloaded']) ) {
                 $autoloadedRows++;
                 $autoloadedBytes += (int)$row['bytes'];
             }
@@ -1054,8 +1067,8 @@ class DatabaseStorageMap
      */
     private static function sortCurrentRows($first, $second)
     {
-        $order = array('option' => 1, 'postmeta' => 2, 'termmeta' => 3, 'usermeta' => 4, 'transient' => 5);
-        $firstOrder = isset($order[$first['storage']]) ? $order[$first['storage']] : 99;
+        $order       = array('option' => 1, 'postmeta' => 2, 'termmeta' => 3, 'usermeta' => 4, 'transient' => 5);
+        $firstOrder  = isset($order[$first['storage']]) ? $order[$first['storage']] : 99;
         $secondOrder = isset($order[$second['storage']]) ? $order[$second['storage']] : 99;
 
         if ($firstOrder === $secondOrder) {
@@ -1084,6 +1097,7 @@ class DatabaseStorageMap
     private static function isAutoloaded($autoload)
     {
         $autoload = strtolower(trim((string)$autoload));
+
         if ($autoload === '') {
             return false;
         }
@@ -1115,6 +1129,7 @@ class DatabaseStorageMap
     private static function getExpirationLabel($expires)
     {
         $expires = (int)$expires;
+
         if ($expires <= 0) {
             return __('No expiration recorded', 'wp-asset-clean-up');
         }
@@ -1145,6 +1160,7 @@ class DatabaseStorageMap
 
         $units = array('KB', 'MB', 'GB', 'TB');
         $value = $bytes / 1024;
+
         foreach ($units as $unit) {
             if ($value < 1024 || $unit === 'TB') {
                 return round($value, 2) . ' ' . $unit;

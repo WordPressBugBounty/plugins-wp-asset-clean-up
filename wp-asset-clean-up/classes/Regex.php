@@ -73,9 +73,10 @@ class Regex
      *
      * @param string|array $rules
      * @param string       $subject
+     * @param bool         $allowSlashDelimiter
      * @param bool         $logInvalidPattern
      *
-     * @return bool
+     * @return string|false The first matching rule, or false when none matches.
      */
     public static function matchesAnyRule($rules, $subject, $allowSlashDelimiter = false, $logInvalidPattern = false)
     {
@@ -94,7 +95,7 @@ class Regex
      * @param string|array $rules
      * @param string       $subject
      *
-     * @return bool
+     * @return string|false The first matching rule, or false when none matches.
      */
     public static function isRegExMatch($rules, $subject)
     {
@@ -304,7 +305,7 @@ class Regex
 
         $delimiter = substr($value, 0, 1);
 
-        if (! in_array($delimiter, self::getAllowedExplicitDelimiters($allowSlashDelimiter), true)) {
+        if ( ! in_array($delimiter, self::getAllowedExplicitDelimiters($allowSlashDelimiter), true) ) {
             return false;
         }
 
@@ -479,7 +480,7 @@ class Regex
                 continue;
             }
 
-            if (! self::isEscapedPosition($pattern, $i)) {
+            if ( ! self::isEscapedPosition($pattern, $i) ) {
                 return $i;
             }
         }

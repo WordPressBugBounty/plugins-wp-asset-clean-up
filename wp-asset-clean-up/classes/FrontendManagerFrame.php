@@ -59,8 +59,8 @@ class FrontendManagerFrame
         $url = function_exists('wpacuPluginManagerRequestUri')
             ? wpacuPluginManagerRequestUri($url) : Misc::removeManagerQueryArgs($url, array('wpacu_manager'));
 
-        return $url.(strpos($url, '?') === false ? '?' : '&').'wpacu_manager='.rawurlencode($workspace)
-            .($updated ? '&wpacu_plugins_updated=1' : '').'#wpacu_wrap_assets';
+        return $url . (strpos($url, '?') === false ? '?' : '&') . 'wpacu_manager=' . rawurlencode($workspace)
+            . ($updated ? '&wpacu_plugins_updated=1' : '') . '#wpacu_wrap_assets';
     }
 
     /**
@@ -112,6 +112,7 @@ class FrontendManagerFrame
     public static function navigationScript()
     {
         OwnAssets::prepareVars();
+
         $script = OwnAssets::$ownAssets['scripts']['frontend_navigation'];
         $path   = $script['rel_path'];
 
@@ -156,7 +157,7 @@ class FrontendManagerFrame
         $end   = '<span data-wpacu-delimiter-frontend-form-end="1" style="display:none;"></span>';
 
         $managerHtml = str_replace(array($start, $end), '', $managerHtml);
-        $rtl = is_rtl() ? '-rtl' : '';
+        $rtl         = is_rtl() ? '-rtl' : '';
 
         $styles = array(
             includes_url('css/dashicons.min.css'),
@@ -196,7 +197,7 @@ class FrontendManagerFrame
         $tabs     = '';
 
         if (count($managers) > 1) {
-            $tabs = '<nav class="wpacu-frontend-workspaces" aria-label="'.esc_attr__('Management workspace', 'wp-asset-clean-up').'">';
+            $tabs = '<nav class="wpacu-frontend-workspaces" aria-label="' . esc_attr__('Management workspace', 'wp-asset-clean-up') . '">';
 
             foreach ($managers as $key => $label) {
                 $url   = self::managerUrl($pageUrl, $key);
@@ -210,6 +211,12 @@ class FrontendManagerFrame
                     $count    = number_format_i18n($unloaded);
                     $class    = $unloaded === 0 ? 'wpacu-workspace-unload-count is-zero' : 'wpacu-workspace-unload-count';
 
+                    if ($unloaded >= 100) {
+                        $class .= ' is-wide';
+                    } elseif ($unloaded >= 10) {
+                        $class .= ' has-two-digits';
+                    }
+
                     /* translators: %s: Number of assets or plugins unloaded on the current page. */
                     $description = sprintf(__('%s unloaded on this page', 'wp-asset-clean-up'), $count);
 
@@ -217,10 +224,10 @@ class FrontendManagerFrame
                         . '<span class="screen-reader-text">' . esc_html($description) . '</span>';
                 }
 
-                $tabs .= '<a data-wpacu-manager-tab="'.esc_attr($key).'" style="--wpacu-workspace-accent:'.esc_attr($color).'" href="'.esc_url($url).'"'
-                    .($key === $workspace ? ' class="is-current" aria-current="page"' : '').'>'
-                    .'<span class="dashicons dashicons-'.esc_attr($icon).'" aria-hidden="true"></span>'
-                    .'<span>'.esc_html($label).'</span>' . $badge . '</a>';
+                $tabs .= '<a data-wpacu-manager-tab="' . esc_attr($key) . '" style="--wpacu-workspace-accent:' . esc_attr($color) . '" href="' . esc_url($url) . '"'
+                    . ($key === $workspace ? ' class="is-current" aria-current="page"' : '') . '>'
+                    . '<span class="dashicons dashicons-' . esc_attr($icon) . '" aria-hidden="true"></span>'
+                    . '<span>' . esc_html($label) . '</span>' . $badge . '</a>';
             }
 
             $tabs .= '</nav>';
@@ -247,11 +254,12 @@ class FrontendManagerFrame
         $objectAttributes = array('id' => OwnAssets::$ownAssets['scripts']['script_cache_manager']['handle'] . '-js-extra');
 
         $document .= self::scriptTag('jquery-core', includes_url($jquery))
+            . Admin\JqueryLoader::fallbackTag(includes_url($jquery))
             . (function_exists('wp_get_inline_script_tag')
                 ? wp_get_inline_script_tag($objectScript, $objectAttributes)
                 : '<script' . self::scriptAttributes(apply_filters('wp_inline_script_attributes', $objectAttributes, $objectScript)) . '>' . $objectScript . '</script>')
             . '</head><body class="wp-admin wp-core-ui wpacu-frontend-manager-document">'
-            . '<div class="wpacu-frontend-manager-shell" style="--wpacu-manager-accent:'.esc_attr($accent).'">'
+            . '<div class="wpacu-frontend-manager-shell" style="--wpacu-manager-accent:' . esc_attr($accent) . '">'
             . $tabs . (isset($extra['panel']) ? $extra['panel'] : '') . '<div class="wpacu-frontend-manager-content">' . $managerHtml . '</div></div>';
 
         if ( ! empty($extra['inline']) ) {
@@ -268,9 +276,16 @@ class FrontendManagerFrame
         // manager's escaped source previews into executable HTML in srcdoc.
         $srcdoc = htmlspecialchars($document, ENT_QUOTES, get_bloginfo('charset'), true);
 
+        // Identify the frame produced by this request when switching tabs inside the front-end editor.
+        $requestAttribute = '';
+
+        if (isset($_SERVER['HTTP_X_WPACU_WORKSPACE_REQUEST']) && preg_match('/^[a-f0-9]{32}$/D', $_SERVER['HTTP_X_WPACU_WORKSPACE_REQUEST'])) {
+            $requestAttribute = ' data-wpacu-workspace-request="' . esc_attr($_SERVER['HTTP_X_WPACU_WORKSPACE_REQUEST']) . '"';
+        }
+
         return $start
             . '<div id="wpacu_wrap_assets" data-wpacu-frontend-frame-host="1" style="all:initial!important;display:block!important;width:auto!important;max-width:none!important;margin:24px 16px!important;padding:0!important;clear:both!important;">'
-            . '<iframe id="wpacu-frontend-manager-frame" title="' . esc_attr($title) . '"'
+            . '<iframe id="wpacu-frontend-manager-frame"' . $requestAttribute . ' title="' . esc_attr($title) . '"'
             . ' style="all:initial!important;display:block!important;width:100%!important;max-width:none!important;height:75vh!important;min-height:320px!important;max-height:none!important;box-sizing:border-box!important;border:0!important;background:transparent!important;"'
             . ' srcdoc="' . $srcdoc . '"></iframe></div>'
             . $end;
@@ -322,9 +337,18 @@ class FrontendManagerFrame
                 }
             }
 
+            // The frame has its own document and script order. Inspect the site's
+            // nonce on the original tag, outside the parent document's jQuery queue.
+            $queueFilter = array(Admin\JqueryLoader::class, 'filterScriptTag');
+            $wasQueued   = remove_filter('script_loader_tag', $queueFilter, PHP_INT_MAX);
+
             try {
                 $nonce = self::scriptNonce(apply_filters('script_loader_tag', $tag, $handle, $url), $handle, $url);
             } finally {
+                if ($wasQueued) {
+                    add_filter('script_loader_tag', $queueFilter, PHP_INT_MAX, 2);
+                }
+
                 foreach ($saved as $key => $entry) {
                     if ($entry[0]) {
                         $cache->set($key, $entry[1]);
@@ -360,7 +384,7 @@ class FrontendManagerFrame
         $candidates = array();
 
         if (class_exists('WP_HTML_Tag_Processor')) {
-            $processor = new \WP_HTML_Tag_Processor($tag);
+            $processor     = new \WP_HTML_Tag_Processor($tag);
             $templateDepth = 0;
 
             while ($processor->next_tag(array('tag_closers' => 'visit'))) {
@@ -410,12 +434,12 @@ class FrontendManagerFrame
             foreach (wp_kses_hair($match[1], wp_allowed_protocols()) as $name => $attribute) {
                 $name = strtolower($name);
 
-                if (! isset($parsed[$name])) {
+                if ( ! isset($parsed[$name]) ) {
                     $parsed[$name] = $attribute;
                 }
             }
 
-            $id = isset($parsed['id']) ? $parsed['id']['value'] : '';
+            $id  = isset($parsed['id'])  ? $parsed['id']['value'] : '';
             $src = isset($parsed['src']) ? html_entity_decode($parsed['src']['value'], ENT_QUOTES, 'UTF-8') : '';
 
             if ($id === $handle . '-js' || ($id === '' && $src === $url)) {

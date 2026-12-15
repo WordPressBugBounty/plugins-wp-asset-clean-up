@@ -29,47 +29,49 @@ class OptimizeCss
 	/**
 	 *
 	 */
-	public function init()
+    public function init()
 	{
-		add_action('init', array($this, 'triggersAfterInit'));
+        add_action('init', array($this, 'triggersAfterInit'));
 
-		add_action('wp_footer', static function() {
-			if ( OptimizeCommon::preventAnyFrontendOptimization() || ! OptimizeCommon::isWorthCheckingForCssOptimization() ) { return; }
+        add_action('wp_footer', static function() {
+            if ( OptimizeCommon::preventAnyFrontendOptimization() || ! OptimizeCommon::isWorthCheckingForCssOptimization() ) {
+                return;
+            }
 
 			/* [wpacu_timing] */ Misc::scriptExecTimer( 'prepare_optimize_files_css' ); /* [/wpacu_timing] */
-			self::prepareOptimizeList();
+            self::prepareOptimizeList();
 			/* [wpacu_timing] */ Misc::scriptExecTimer( 'prepare_optimize_files_css', 'end' ); /* [/wpacu_timing] */
 
-			echo self::MOVE_NOSCRIPT_TO_BODY_FOR_CERTAIN_LINK_TAGS;
+            echo self::MOVE_NOSCRIPT_TO_BODY_FOR_CERTAIN_LINK_TAGS;
 		}, PHP_INT_MAX);
 
-		add_filter('wpacu_html_source_after_optimization', static function($htmlSource) {
+        add_filter('wpacu_html_source_after_optimization', static function($htmlSource) {
 			// Are any the marks still there & weren't replaced? Strip them to have a clean HTML output!
-			return str_replace(self::MOVE_NOSCRIPT_TO_BODY_FOR_CERTAIN_LINK_TAGS, '', $htmlSource);
+            return str_replace(self::MOVE_NOSCRIPT_TO_BODY_FOR_CERTAIN_LINK_TAGS, '', $htmlSource);
 		});
 
-		add_filter('wpacu_add_noscript_certain_link_tags', array($this, 'appendNoScriptCertainLinkTags'));
+        add_filter('wpacu_add_noscript_certain_link_tags', array($this, 'appendNoScriptCertainLinkTags'));
 	}
 
 	/**
 	 *
 	 */
-	public function triggersAfterInit()
+    public function triggersAfterInit()
 	{
-		if (self::isInlineCssEnabled()) {
-			$allPatterns = self::getAllInlineChosenPatterns();
+        if (self::isInlineCssEnabled()) {
+            $allPatterns = self::getAllInlineChosenPatterns();
 
-			if (! empty($allPatterns)) {
+            if ( ! empty($allPatterns) ) {
 				// Make "Inline CSS Files" compatible with "Optimize CSS Delivery" from WP Rocket
-				add_filter('rocket_async_css_regex_pattern', static function($regex) {
+                add_filter('rocket_async_css_regex_pattern', static function($regex) {
                     if ( ! self::canApplyInlineCssCompatibility() ) {
                         return $regex;
                     }
 
-					return '/(?=<link(?!.*wpacu-to-be-inlined.*)[^>]*\s(rel\s*=\s*[\'"]stylesheet["\']))<link(?!.*wpacu-to-be-inlined.*)[^>]*\shref\s*=\s*[\'"]([^\'"]+)[\'"](.*)>/iU';
+                    return '/(?=<link(?!.*wpacu-to-be-inlined.*)[^>]*\s(rel\s*=\s*[\'"]stylesheet["\']))<link(?!.*wpacu-to-be-inlined.*)[^>]*\shref\s*=\s*[\'"]([^\'"]+)[\'"](.*)>/iU';
 				});
 
-				add_filter('style_loader_tag', static function($styleTag) use ($allPatterns) {
+                add_filter('style_loader_tag', static function($styleTag) use ($allPatterns) {
                     if ( ! self::canApplyInlineCssCompatibility() ) {
                         return $styleTag;
                     }
@@ -80,12 +82,17 @@ class OptimizeCss
                         }
                     }
 
-					return $styleTag;
+                    return $styleTag;
 				});
 			}
 		}
 	}
 
+    /**
+     * Check whether CSS file inlining may be applied to the current front-end request.
+     *
+     * @return bool
+     */
     private static function canApplyInlineCssCompatibility()
     {
         return ! is_admin()
@@ -124,21 +131,22 @@ class OptimizeCss
 	 *
      * @noinspection NestedAssignmentsUsageInspection
      */
-	public static function prepareOptimizeList()
+    public static function prepareOptimizeList()
 	{
         global $wp_styles;
 
-		$allStylesHandles = ObjectCache::wpacu_cache_get('wpacu_all_styles_handles');
-		if (empty($allStylesHandles)) {
-			return;
+        $allStylesHandles = ObjectCache::wpacu_cache_get('wpacu_all_styles_handles');
+
+        if (empty($allStylesHandles)) {
+            return;
 		}
 
 		// [Start] Collect for caching
-		$wpStylesDone       = isset($wp_styles->done)       && is_array($wp_styles->done)       ? $wp_styles->done       : array();
-		$wpStylesRegistered = isset($wp_styles->registered) && is_array($wp_styles->registered) ? $wp_styles->registered : array();
+        $wpStylesDone       = isset($wp_styles->done)       && is_array($wp_styles->done)       ? $wp_styles->done       : array();
+        $wpStylesRegistered = isset($wp_styles->registered) && is_array($wp_styles->registered) ? $wp_styles->registered : array();
 
 		// Collect all enqueued clean (no query strings) HREFs to later compare them against any hardcoded CSS
-		$allEnqueuedCleanLinkHrefs = $allLocalAssetPathsValues = array();
+        $allEnqueuedCleanLinkHrefs = $allLocalAssetPathsValues = array();
 
         if ( empty($wpStylesDone) || empty($wpStylesRegistered) ) {
             return;
@@ -152,14 +160,14 @@ class OptimizeCss
 
                 if ( ! $localAssetPath ) {
                     if (isset($_GET['wpacu_debug'])) {
-                    	\WpAssetCleanUp\DebugOptimizationDetails::record('css', (object)array('handle' => $styleHandle, 'src' => $src), 'File optimization', 'Skipped', __('This source could not be resolved to a local file.', 'wp-asset-clean-up'));
+                        \WpAssetCleanUp\DebugOptimizationDetails::record('css', (object)array('handle' => $styleHandle, 'src' => $src), 'File optimization', 'Skipped', __('This source could not be resolved to a local file.', 'wp-asset-clean-up'));
                     }
                     continue; // not a local file
                 }
 
                 $allLocalAssetPathsValues[$src] = $localAssetPath;
 
-                if ( ! $linkSourceTag = ObjectCache::wpacu_cache_get('wpacu_style_loader_tag_'.$styleHandle) ) {
+                if ( ! $linkSourceTag = ObjectCache::wpacu_cache_get('wpacu_style_loader_tag_' . $styleHandle) ) {
                     ob_start();
                     $wp_styles->do_item( $styleHandle );
                     $linkSourceTag = trim( ob_get_clean() );
@@ -168,7 +176,7 @@ class OptimizeCss
                 // Check if the CSS has any 'data-wpacu-skip' attribute; if it does, do not alter it
                 if ( Misc::hasExactDataAttr($linkSourceTag, 'data-wpacu-skip') ) {
                     if (isset($_GET['wpacu_debug'])) {
-                    	\WpAssetCleanUp\DebugOptimizationDetails::record('css', (object)array('handle' => $styleHandle, 'src' => $src), 'File optimization', 'Skipped', __('The asset tag has the data-wpacu-skip attribute.', 'wp-asset-clean-up'));
+                        \WpAssetCleanUp\DebugOptimizationDetails::record('css', (object)array('handle' => $styleHandle, 'src' => $src), 'File optimization', 'Skipped', __('The asset tag has the data-wpacu-skip attribute.', 'wp-asset-clean-up'));
                     }
 
                     unset( $wpStylesDone[ $index ] );
@@ -223,12 +231,12 @@ class OptimizeCss
 
             }
 
-		if (empty($cssOptimizeList)) {
-			return;
+        if (empty($cssOptimizeList)) {
+            return;
 		}
 
 		ObjectCache::wpacu_cache_add('wpacu_css_enqueued_hrefs', $allEnqueuedCleanLinkHrefs);
-		ObjectCache::wpacu_cache_add('wpacu_css_optimize_list',  $cssOptimizeList);
+        ObjectCache::wpacu_cache_add('wpacu_css_optimize_list',  $cssOptimizeList);
 
 		// [End] Collect for caching
 	}
@@ -257,7 +265,7 @@ class OptimizeCss
             return 'simple-custom-css';
         }
 
-        $siteUrl = rtrim(site_url(), '/');
+        $siteUrl                  = rtrim(site_url(), '/');
         $hasDynamicEndpointSyntax = strpos($src, '/?') !== false
             || strpos($src, $siteUrl . '?') !== false
             || strpos($src, '.php?') !== false
@@ -279,7 +287,7 @@ class OptimizeCss
      */
     public static function skipDynamicLoadedCssCache($src)
     {
-        $settings = Main::instance()->settings;
+        $settings   = Main::instance()->settings;
         $exceptions = isset($settings['cache_dynamic_loaded_css_exceptions'])
             ? trim((string)$settings['cache_dynamic_loaded_css_exceptions'])
             : '';
@@ -318,7 +326,7 @@ class OptimizeCss
         }
 
         $subjects = array_values(array_unique(array_merge($subjects, $decodedSubjects)));
-        $rules = Regex::splitRules($exceptions);
+        $rules    = Regex::splitRules($exceptions);
 
         foreach ($subjects as $subject) {
             if (Regex::matchesAnyRule($rules, $subject) !== false) {
@@ -335,16 +343,16 @@ class OptimizeCss
 	 *
 	 * @return mixed
 	 */
-	public static function maybeOptimizeIt($value, $fileAlreadyChecked = array())
+    public static function maybeOptimizeIt($value, $fileAlreadyChecked = array())
 	{
         $instance = Main::instance();
 
-		global $wp_version;
+        global $wp_version;
 
-		$src = isset($value->src) ? $value->src : false;
+        $src = isset($value->src) ? $value->src : false;
 
-		if ( ! $src ) {
-			return array();
+        if ( ! $src ) {
+            return array();
 		}
 
         // Local Google Fonts stylesheets are already transformed, minified and
@@ -365,8 +373,8 @@ class OptimizeCss
             $srcForDynamicCacheCheck = '/' . $srcForDynamicCacheCheck;
         }
 
-        $srcForDynamicCacheCheck = Misc::getHrefFromSource($srcForDynamicCacheCheck);
-        $dynamicLoadedCssSourceType = self::getDynamicLoadedCssSourceType($srcForDynamicCacheCheck, $value);
+        $srcForDynamicCacheCheck      = Misc::getHrefFromSource($srcForDynamicCacheCheck);
+        $dynamicLoadedCssSourceType   = self::getDynamicLoadedCssSourceType($srcForDynamicCacheCheck, $value);
         $cacheDynamicLoadedCssEnabled = ! empty($instance->settings['cache_dynamic_loaded_css']);
 
         // Dynamic endpoints should never reuse an old request/persistent cache result after
@@ -377,78 +385,83 @@ class OptimizeCss
             return array();
         }
 
-		if ($optimizeValues = ObjectCache::wpacu_cache_get('wpacu_maybe_optimize_it_css_'.$value->handle)) {
-			return $optimizeValues;
+        if ($optimizeValues = ObjectCache::wpacu_cache_get('wpacu_maybe_optimize_it_css_' . $value->handle)) {
+            return $optimizeValues;
 		}
 
-		$doFileMinify = true;
+        $doFileMinify = true;
 
-		$isMinifyCssFilesEnabled = (isset($fileAlreadyChecked['is_minify_css_enabled']) && $fileAlreadyChecked['is_minify_css_enabled'])
+        $isMinifyCssFilesEnabled = (isset($fileAlreadyChecked['is_minify_css_enabled']) && $fileAlreadyChecked['is_minify_css_enabled'])
 			? $fileAlreadyChecked['is_minify_css_enabled']
 			: in_array($instance->settings['minify_loaded_css_for'], array('href', 'all', '')) && MinifyCss::isMinifyCssEnabled();
 
-		if ( ! $isMinifyCssFilesEnabled || MinifyCss::skipMinify($src, $value->handle) ) {
-			$doFileMinify = false;
+        if ( ! $isMinifyCssFilesEnabled || MinifyCss::skipMinify($src, $value->handle) ) {
+            $doFileMinify = false;
 
-			if (isset($_GET['wpacu_debug'])) {
-				if (! $isMinifyCssFilesEnabled) {
-					$reason = __('File minification is disabled by the effective settings or preview options.', 'wp-asset-clean-up');
+            if (isset($_GET['wpacu_debug'])) {
+                if ( ! $isMinifyCssFilesEnabled ) {
+                    $reason = __('File minification is disabled by the effective settings or preview options.', 'wp-asset-clean-up');
 				} else {
-					$reason = __('The file matches a minification exclusion rule.', 'wp-asset-clean-up');
+                    $reason = __('The file matches a minification exclusion rule.', 'wp-asset-clean-up');
 				}
 
-				if (isset($_GET['wpacu_debug'])) {
-					\WpAssetCleanUp\DebugOptimizationDetails::record('css', $value, 'Minification', 'Skipped', $reason);
+                if (isset($_GET['wpacu_debug'])) {
+                    \WpAssetCleanUp\DebugOptimizationDetails::record('css', $value, 'Minification', 'Skipped', $reason);
 				}
 			}
 		}
 
 		// Default (it will be later replaced with the last time the file was modified, which is more accurate)
-		$dbVer = (isset($value->ver) && $value->ver) ? $value->ver : $wp_version;
+        $dbVer = (isset($value->ver) && $value->ver) ? $value->ver : $wp_version;
 
-		$isCssFile = false;
+        $isCssFile = false;
 
 		// Already checked? Do not reuse OptimizeCommon::getLocalAssetPath() and is_file()
-		if (isset($fileAlreadyChecked['local_asset_path']) && $fileAlreadyChecked['local_asset_path']) {
-			$localAssetPath = $fileAlreadyChecked['local_asset_path'];
+        if (isset($fileAlreadyChecked['local_asset_path']) && $fileAlreadyChecked['local_asset_path']) {
+            $localAssetPath = $fileAlreadyChecked['local_asset_path'];
 		} else {
-			$localAssetPath = OptimizeCommon::getLocalAssetPath( $src, 'css' );
+            $localAssetPath = OptimizeCommon::getLocalAssetPath( $src, 'css' );
 		}
 
-		$checkCond = $localAssetPath;
+        $checkCond = $localAssetPath;
 
-		if ($checkCond) {
-			if ($fileMTime = @filemtime($localAssetPath)) {
-				$dbVer = $fileMTime;
+        if ($checkCond) {
+            if ($fileMTime = @filemtime($localAssetPath)) {
+                $dbVer = $fileMTime;
 			}
-			$isCssFile = true;
+            $isCssFile = true;
 		}
 
-		if ($isCssFile) {
+        if ($isCssFile) {
 			// This is the safest one as handle names for specific static can change on every page load
 			// as some developers have a habit of adding the UNIX time or other random string to a handle (e.g. for debugging)
-			$uniqueAssetStr = md5 ( str_replace(Misc::getWpRootDirPathBasedOnPath($localAssetPath), '', $localAssetPath) );
+            $uniqueAssetStr = md5 ( str_replace(Misc::getWpRootDirPathBasedOnPath($localAssetPath), '', $localAssetPath) );
 		} else {
-			$uniqueAssetStr = md5( $value->handle );
+            $uniqueAssetStr = md5( $value->handle );
 		}
 
-		$transientName = 'wpacu_css_optimize_'.$uniqueAssetStr . '_imports_url_v3';
+        $transientName = 'wpacu_css_optimize_' . $uniqueAssetStr . '_imports_url_v4';
+
+        if ($isCssFile) {
+            $transientName .= '_tree1';
+        }
 		// Page options and exclusions can change minification for the same source file.
-		$transientName .= $doFileMinify ? '_minify_1' : '_minify_0';
-		$transientName .= FontsGoogleLocal::getAssetOptimizationCacheSuffix();
+        $transientName .= $doFileMinify ? '_minify_1' : '_minify_0';
+        $transientName .= FontsGoogleLocal::getAssetOptimizationCacheSuffix();
 
-		$skipCache = false;
+        $skipCache = false;
 
-		if (isset($_GET['wpacu_no_cache']) || wpacuIsDefinedConstant('WPACU_NO_CACHE')) {
-			$skipCache = true;
+        if (isset($_GET['wpacu_no_cache']) || wpacuIsDefinedConstant('WPACU_NO_CACHE')) {
+            $skipCache = true;
 		}
 
         $savedValuesArray = OptimizeCommon::getTransient($transientName, $skipCache);
+
         if ( ! $skipCache ) {
 
-		    if ( isset($savedValuesArray[0]) && $savedValuesArray[0] === 'no_alter' ) {
+            if ( isset($savedValuesArray[0]) && $savedValuesArray[0] === 'no_alter' ) {
                 if ( isset($_GET['wpacu_debug']) ) {
-                	\WpAssetCleanUp\DebugOptimizationDetails::record(
+                    \WpAssetCleanUp\DebugOptimizationDetails::record(
                         'css',
                         $value,
                         'File optimization',
@@ -457,18 +470,18 @@ class OptimizeCss
                     );
                 }
 
-			    return array();
+                return array();
 		    }
 
 		    if ( ! empty($savedValuesArray) ) {
-				if ( $savedValuesArray['ver'] === $dbVer ) {
-					$localPathToCssOptimized = str_replace( '//', '/', Misc::getWpRootDirPathBasedOnPath($savedValuesArray['optimize_uri']) . $savedValuesArray['optimize_uri'] );
+                if ( $savedValuesArray['ver'] === $dbVer ) {
+                    $localPathToCssOptimized = str_replace( '//', '/', Misc::getWpRootDirPathBasedOnPath($savedValuesArray['optimize_uri']) . $savedValuesArray['optimize_uri'] );
 
 					// Read the file from its caching (that makes the processing faster)
 					// It will fallback to the original CSS file
-					if ( isset( $savedValuesArray['source_uri'] ) && is_file( $localPathToCssOptimized ) ) {
-						if ( $instance->settings['fetch_cached_files_details_from'] === 'db_disk' ) {
-							$GLOBALS['wpacu_from_location_inc'] ++;
+                    if ( isset( $savedValuesArray['source_uri'] ) && is_file( $localPathToCssOptimized ) ) {
+                        if ( $instance->settings['fetch_cached_files_details_from'] === 'db_disk' ) {
+                            $GLOBALS['wpacu_from_location_inc'] ++;
 						}
 
 						return array(
@@ -481,27 +494,27 @@ class OptimizeCss
 				}
 
 				// If nothing valid gets returned above, make sure the transient gets deleted as it's re-added later on
-				OptimizeCommon::deleteTransient($transientName);
+                OptimizeCommon::deleteTransient($transientName);
 			}
 	    }
 
         $hadFileImports = false;
         $src            = $srcForDynamicCacheCheck;
 
-		if ( $cacheDynamicLoadedCssEnabled && $dynamicLoadedCssSourceType === 'simple-custom-css' ) {
-			$pathToAssetDir = '';
-			$sourceBeforeOptimization = $value->src;
+        if ( $cacheDynamicLoadedCssEnabled && $dynamicLoadedCssSourceType === 'simple-custom-css' ) {
+            $pathToAssetDir           = '';
+            $sourceBeforeOptimization = $value->src;
 
-			if ( ! ($cssContent = DynamicLoadedAssets::getAssetContentFrom('simple-custom-css', $value)) ) {
-				return array();
+            if ( ! ($cssContent = DynamicLoadedAssets::getAssetContentFrom('simple-custom-css', $value)) ) {
+                return array();
 			}
 		} elseif ($cacheDynamicLoadedCssEnabled && $dynamicLoadedCssSourceType === 'dynamic') {
-			$pathToAssetDir = '';
-			$sourceBeforeOptimization = str_replace('&#038;', '&', $value->src);
+            $pathToAssetDir           = '';
+            $sourceBeforeOptimization = str_replace('&#038;', '&', $value->src);
 
-			if ( ! ($cssContent = DynamicLoadedAssets::getAssetContentFrom('dynamic', $value)) ) {
+            if ( ! ($cssContent = DynamicLoadedAssets::getAssetContentFrom('dynamic', $value)) ) {
                 if ( isset($_GET['wpacu_debug']) ) {
-                	\WpAssetCleanUp\DebugOptimizationDetails::record(
+                    \WpAssetCleanUp\DebugOptimizationDetails::record(
                         'css',
                         $value,
                         'File optimization',
@@ -510,12 +523,12 @@ class OptimizeCss
                     );
                 }
 
-				return array();
+                return array();
 			}
 		} else {
-			if ( ! $isCssFile ) {
+            if ( ! $isCssFile ) {
                 if ( isset($_GET['wpacu_debug']) ) {
-                	\WpAssetCleanUp\DebugOptimizationDetails::record(
+                    \WpAssetCleanUp\DebugOptimizationDetails::record(
                         'css',
                         $value,
                         'File optimization',
@@ -524,47 +537,50 @@ class OptimizeCss
                     );
                 }
 
-				return array();
+                return array();
 			}
 
 			/*
 			 * This is a local .CSS file
 			 */
-			$pathToAssetDir = OptimizeCommon::getPathToAssetDir($src);
+            $pathToAssetDir = OptimizeCommon::getPathToAssetDir($src);
 
-			$cssContent = FileSystem::fileGetContents($localAssetPath, 'combine_css_imports', $hadFileImports);
+            $cssContent = FileSystem::fileGetContents($localAssetPath, 'combine_css_imports', $hadFileImports);
 
-			$sourceBeforeOptimization = str_replace(Misc::getWpRootDirPathBasedOnPath($localAssetPath), '/', $localAssetPath);
+            $sourceBeforeOptimization = str_replace(Misc::getWpRootDirPathBasedOnPath($localAssetPath), '/', $localAssetPath);
 		}
 
-		$cssContent = trim($cssContent);
+        $cssContent = trim($cssContent);
 
 		/*
 		 * [START] CSS Content Optimization
 		*/
 		// If there are no changes from this point, do not optimize (keep the file where it is)
-		$cssContentBefore = $cssContent;
+        $cssContentBefore = $cssContent;
 
-		if ($cssContent) { // only proceed with extra alterations if there is some content there (save resources)
-			$cssContentBeforeAlteration = $cssContent;
-			$cssContent = apply_filters( 'wpacu_local_fonts_display_css_output', $cssContent, Main::instance()->settings['local_fonts_display'] );
-			if (isset($_GET['wpacu_debug'])) {
-				$cssContent = \WpAssetCleanUp\DebugOptimizationDetails::observe('css', $value, 'Font display', __('The local font-display filter changed the CSS content.', 'wp-asset-clean-up'), $cssContentBeforeAlteration, $cssContent);
+        if ($cssContent) { // only proceed with extra alterations if there is some content there (save resources)
+            $cssContentBeforeAlteration = $cssContent;
+            $cssContent                 = apply_filters( 'wpacu_local_fonts_display_css_output', $cssContent, Main::instance()->settings['local_fonts_display'] );
+
+            if (isset($_GET['wpacu_debug'])) {
+                $cssContent = \WpAssetCleanUp\DebugOptimizationDetails::observe('css', $value, 'Font display', __('The local font-display filter changed the CSS content.', 'wp-asset-clean-up'), $cssContentBeforeAlteration, $cssContent);
 			}
 
-			if ( Main::instance()->settings['google_fonts_display'] ) {
+            if ( Main::instance()->settings['google_fonts_display'] ) {
 				// Any "font-display" enabled in "Settings" - "Google Fonts"?
-				$cssContentBeforeAlteration = $cssContent;
-				$cssContent = FontsGoogle::alterGoogleFontUrlFromCssContent( $cssContent );
-				if (isset($_GET['wpacu_debug'])) {
-					$cssContent = \WpAssetCleanUp\DebugOptimizationDetails::observe('css', $value, 'Google Fonts display', __('The display parameter in Google Fonts references was changed.', 'wp-asset-clean-up'), $cssContentBeforeAlteration, $cssContent);
+                $cssContentBeforeAlteration = $cssContent;
+                $cssContent                 = FontsGoogle::alterGoogleFontUrlFromCssContent( $cssContent );
+
+                if (isset($_GET['wpacu_debug'])) {
+                    $cssContent = \WpAssetCleanUp\DebugOptimizationDetails::observe('css', $value, 'Google Fonts display', __('The display parameter in Google Fonts references was changed.', 'wp-asset-clean-up'), $cssContentBeforeAlteration, $cssContent);
 				}
 			}
 
 			if (FontsGoogleRemove::hasSpecificRules()) {
-				$cssContentBeforeAlteration = $cssContent;
-				$cssContent = FontsGoogleRemove::applySpecificRemovalToCss($cssContent);
-				if (isset($_GET['wpacu_debug'])) {
+                $cssContentBeforeAlteration = $cssContent;
+                $cssContent                 = FontsGoogleRemove::applySpecificRemovalToCss($cssContent);
+
+                if (isset($_GET['wpacu_debug'])) {
                     $cssContent = \WpAssetCleanUp\DebugOptimizationDetails::observe(
                         'css',
                         $value,
@@ -576,12 +592,12 @@ class OptimizeCss
 				}
 			}
 
-			if ( Main::instance()->settings['google_fonts_local'] ) {
-				$cssContentBeforeAlteration = $cssContent;
-				$cssContent = FontsGoogleLocal::alterContent( $cssContent, 'css' );
+            if ( Main::instance()->settings['google_fonts_local'] ) {
+                $cssContentBeforeAlteration = $cssContent;
+                $cssContent                 = FontsGoogleLocal::alterContent( $cssContent, 'css' );
 
-				if ( isset($_GET['wpacu_debug']) ) {
-					$cssContent = \WpAssetCleanUp\DebugOptimizationDetails::observe(
+                if ( isset($_GET['wpacu_debug']) ) {
+                    $cssContent = \WpAssetCleanUp\DebugOptimizationDetails::observe(
                         'css',
                         $value,
                         'Local Google Fonts',
@@ -593,10 +609,10 @@ class OptimizeCss
 			}
 
 			// Remove Google Fonts imports when requested.
-			$cssContentBeforeAlteration = $cssContent;
-			$cssContent = self::importsUpdate( $cssContent );
+            $cssContentBeforeAlteration = $cssContent;
+            $cssContent                 = self::importsUpdate( $cssContent );
 
-			if (isset($_GET['wpacu_debug'])) {
+            if (isset($_GET['wpacu_debug'])) {
                 $cssContent = \WpAssetCleanUp\DebugOptimizationDetails::observe(
                     'css',
                     $value,
@@ -607,12 +623,12 @@ class OptimizeCss
                 );
 			}
 
-			if (FontsGoogleRemove::hasSpecificRules()) {
-				$cssContentBeforeAlteration = $cssContent;
-				$cssContent = FontsGoogleRemove::applySpecificRemovalToCss($cssContent);
+            if (FontsGoogleRemove::hasSpecificRules()) {
+                $cssContentBeforeAlteration = $cssContent;
+                $cssContent                 = FontsGoogleRemove::applySpecificRemovalToCss($cssContent);
 
-				if (isset($_GET['wpacu_debug'])) {
-					$cssContent = \WpAssetCleanUp\DebugOptimizationDetails::observe(
+                if (isset($_GET['wpacu_debug'])) {
+                    $cssContent = \WpAssetCleanUp\DebugOptimizationDetails::observe(
                         'css',
                         $value,
                         'Google Fonts removal',
@@ -629,44 +645,47 @@ class OptimizeCss
         // remaining import has an absolute URL or a relative URL we can rebase.
         if (self::hasImportRule($cssContent)) {
             $target = '(?:https?://|/)';
+
             if ($isCssFile) {
                 $target .= '|[a-z0-9_./-]+\.css(?=["\'\s)])';
             }
             $relocatableImports = '~@import\s*(?:url\(\s*)?["\']?(?:' . $target . ')~i';
+
             if ($cssContent === $cssContentBefore || self::hasImportRule(preg_replace($relocatableImports, '', $cssContent))) {
                 return array();
             }
         }
 
 		// If it stays like this, it means there is content there, even if only comments
-		$cssContentBecomesEmptyAfterMin = false;
+        $cssContentBecomesEmptyAfterMin = false;
 
-		if ($doFileMinify && $cssContent) { // only bother to minify it if it has any content, save resources
+        if ($doFileMinify && $cssContent) { // only bother to minify it if it has any content, save resources
 			// Minify this file?
-			$cssContentBeforeMin = trim($cssContent);
-			if (isset($_GET['wpacu_debug'])) {
-				$cssContentAfterMin = \WpAssetCleanUp\DebugOptimizationDetails::minify('css', $value, $cssContent);
+            $cssContentBeforeMin = trim($cssContent);
+
+            if (isset($_GET['wpacu_debug'])) {
+                $cssContentAfterMin = \WpAssetCleanUp\DebugOptimizationDetails::minify('css', $value, $cssContent);
 			} else {
-				$cssContentAfterMin = MinifyCss::applyMinification($cssContent);
+                $cssContentAfterMin = MinifyCss::applyMinification($cssContent);
 			}
 
-			$cssContent = $cssContentAfterMin;
+            $cssContent = $cssContentAfterMin;
 
 			if ($cssContentBeforeMin && $cssContentAfterMin === '') {
 				// It had content, but became empty after minification, most likely it had only comments (e.g. a default child theme's style)
-				$cssContentBecomesEmptyAfterMin = true;
+                $cssContentBecomesEmptyAfterMin = true;
 			}
 		}
 
-		if ($cssContentBecomesEmptyAfterMin || $cssContent === '') {
-			$cssContent = '/**/';
+        if ($cssContentBecomesEmptyAfterMin || $cssContent === '') {
+            $cssContent = '/**/';
 		} else {
-			if ( Main::instance()->settings['google_fonts_remove'] ) {
-				$cssContentBeforeAlteration = $cssContent;
-				$cssContent = FontsGoogleRemove::cleanFontFaceReferences( $cssContent );
+            if ( Main::instance()->settings['google_fonts_remove'] ) {
+                $cssContentBeforeAlteration = $cssContent;
+                $cssContent                 = FontsGoogleRemove::cleanFontFaceReferences( $cssContent );
 
-				if (isset($_GET['wpacu_debug'])) {
-					$cssContent = \WpAssetCleanUp\DebugOptimizationDetails::observe(
+                if (isset($_GET['wpacu_debug'])) {
+                    $cssContent = \WpAssetCleanUp\DebugOptimizationDetails::observe(
                         'css',
                         $value,
                         'Google Fonts removal',
@@ -680,7 +699,7 @@ class OptimizeCss
 			// No changes were made, thus, there's no point in changing the original file location
 			if ( $isCssFile && trim( $cssContentBefore ) === trim( $cssContent ) ) {
                 if (isset($_GET['wpacu_debug'])) {
-                	\WpAssetCleanUp\DebugOptimizationDetails::record(
+                    \WpAssetCleanUp\DebugOptimizationDetails::record(
                         'css',
                         $value,
                         'File optimization',
@@ -689,18 +708,18 @@ class OptimizeCss
                     );
                 }
 				// There's no point in changing the original CSS (static) file location
-				if ( ! $hadFileImports ) {
+                if ( ! $hadFileImports ) {
                     OptimizeCommon::setTransient($transientName, 'no_alter');
                 }
-				return array();
+                return array();
 			}
 
 			// Does it have a source map? Strip it
-			if (strpos($cssContent, '/*# sourceMappingURL=') !== false) {
-				$cssContent = OptimizeCommon::stripSourceMap($cssContent, 'css');
+            if (strpos($cssContent, '/*# sourceMappingURL=') !== false) {
+                $cssContent = OptimizeCommon::stripSourceMap($cssContent, 'css');
 			}
 
-			$cssContent = self::maybeFixCssContent( $cssContent, $pathToAssetDir . '/' ); // Path
+            $cssContent = self::maybeFixCssContent( $cssContent, $pathToAssetDir . '/' ); // Path
 		}
 		/*
          * [END] CSS Content Optimization
@@ -718,44 +737,46 @@ class OptimizeCss
 			$fileVer = (strlen($fileVer) > 50) ? substr(md5($fileVer), 0, 20) : $fileVer; // don't end up with too long filenames
 		}
 		*/
-		$fileVer = sha1($cssContent);
+        $fileVer = sha1($cssContent);
 
-		$uniqueCachedAssetName = OptimizeCommon::generateUniqueNameForCachedAsset($isCssFile, $localAssetPath, $value->handle, $fileVer);
+        $uniqueCachedAssetName = OptimizeCommon::generateUniqueNameForCachedAsset($isCssFile, $localAssetPath, $value->handle, $fileVer);
 
-		$newFilePathUri  = self::getRelPathCssCacheDir() . OptimizeCommon::$optimizedSingleFilesDir . '/' . $uniqueCachedAssetName;
-		$newFilePathUri .= '.css';
 
-		if ($cssContent === '') {
-			$cssContent = '/**/';
+        if ($cssContent === '') {
+            $cssContent = '/**/';
 		}
 
-		if ($cssContent === '/**/') {
+        if ($cssContent === '/**/') {
 			// Leave a signature that the file is empty, thus it would be faster to take further actions upon it later on, saving resources)
-			$newFilePathUri = str_replace('.css', '-wpacu-empty-file.css', $newFilePathUri);
+            $uniqueCachedAssetName .= '-wpacu-empty-file';
 		}
 
-		$newLocalPath    = WP_CONTENT_DIR . $newFilePathUri; // Ful Local path
+        $itemDirectory  = self::getRelPathCssCacheDir() . OptimizeCommon::$optimizedSingleFilesDir;
+        $assetFilename  = $uniqueCachedAssetName . '.css';
+        $newFilePathUri = $itemDirectory . '/' . $assetFilename;
+
         $newLocalPathUrl = content_url($newFilePathUri);    // Full URL path
 
-		if ($cssContent && $cssContent !== '/**/' && apply_filters('wpacu_print_info_comments_in_cached_assets', true)) {
-			$cssContent = '/*!' . $sourceBeforeOptimization . '*/' . $cssContent;
+        if ($cssContent && $cssContent !== '/**/' && apply_filters('wpacu_print_info_comments_in_cached_assets', true)) {
+            $cssContent = '/*!' . $sourceBeforeOptimization . '*/' . $cssContent;
 		}
 
-		$saveFile = FileSystem::filePutContents($newLocalPath, $cssContent);
+        $saveFile = FileSystem::writeOptimizedAsset(WP_CONTENT_DIR . $itemDirectory, $assetFilename, $cssContent);
+
         if (isset($_GET['wpacu_debug'])) {
-			if ($saveFile) {
-				$status = 'Cached';
-				$reason = __('The processed CSS was written to an optimized cache file.', 'wp-asset-clean-up');
+            if ($saveFile) {
+                $status = 'Cached';
+                $reason = __('The processed CSS was written to an optimized cache file.', 'wp-asset-clean-up');
 			} else {
-				$status = 'Failed';
-				$reason = __('The processed CSS could not be written to the cache file.', 'wp-asset-clean-up');
+                $status = 'Failed';
+                $reason = __('The processed CSS could not be written to the cache file.', 'wp-asset-clean-up');
 			}
-			\WpAssetCleanUp\DebugOptimizationDetails::record('css', $value, 'File optimization', $status, $reason);
+            \WpAssetCleanUp\DebugOptimizationDetails::record('css', $value, 'File optimization', $status, $reason);
         }
 
-		if ( ! $saveFile && ! $cssContent ) {
+        if ( ! $saveFile || ! $cssContent ) {
             if ( isset($_GET['wpacu_debug']) ) {
-            	\WpAssetCleanUp\DebugOptimizationDetails::record(
+                \WpAssetCleanUp\DebugOptimizationDetails::record(
                     'css',
                     $value,
                     'File optimization',
@@ -764,7 +785,7 @@ class OptimizeCss
                 );
             }
 			// Fallback to the original CSS if the optimized version can't be created or updated
-			return array();
+            return array();
 		}
 
 		$saveOutput = OptimizeCommon::getSourceRelPath($src) . "\n" .
@@ -772,11 +793,11 @@ class OptimizeCss
 		              $dbVer;
 
 		// Re-add transient
-		if ( ! $hadFileImports ) {
+        if ( ! $hadFileImports ) {
             OptimizeCommon::setTransient($transientName, $saveOutput);
         }
 
-		return array(
+        return array(
 			OptimizeCommon::getSourceRelPath($src), // Original SRC (Relative path)
 			OptimizeCommon::getSourceRelPath($newLocalPathUrl), // New SRC (Relative path)
 			$value->src, // SRC (as it is)
@@ -790,10 +811,10 @@ class OptimizeCss
 	 *
 	 * @return mixed|void
 	 */
-	public static function alterHtmlSource($htmlSource, $cleanUpTemporaryAttributes = true)
+    public static function alterHtmlSource($htmlSource, $cleanUpTemporaryAttributes = true)
 	{
-		if (isset($_GET['wpacu_no_optimize_css'])) {
-			return $htmlSource;
+        if (isset($_GET['wpacu_no_optimize_css'])) {
+            return $htmlSource;
 		}
 
         // Critical CSS can supply the first stylesheet on the page.
@@ -808,21 +829,21 @@ class OptimizeCss
 		// Are there any assets unloaded where their "children" are ignored?
 		// Since they weren't dequeued the WP way (to avoid unloading the "children"), they will be stripped here
         /* [wpacu_timing] */ $wpacuTimingName = 'alter_html_source_unload_ignore_deps_css'; Misc::scriptExecTimer($wpacuTimingName); /* [/wpacu_timing] */
-		if (! Main::instance()->preventAssetRules()) {
-			$htmlSource = self::ignoreDependencyRuleAndKeepChildrenLoaded($htmlSource);
+        if ( ! Main::instance()->preventAssetRules() ) {
+            $htmlSource = self::ignoreDependencyRuleAndKeepChildrenLoaded($htmlSource);
 		}
         /* [wpacu_timing] */ Misc::scriptExecTimer($wpacuTimingName, 'end'); /* [/wpacu_timing] */
 
 		/* [wpacu_timing] */ $wpacuTimingName = 'alter_html_source_original_to_optimized_css'; Misc::scriptExecTimer($wpacuTimingName); /* [/wpacu_timing] */
-		if (OptimizeCommon::isWorthCheckingForCssOptimization()) {
+        if (OptimizeCommon::isWorthCheckingForCssOptimization()) {
 			// 'wpacu_css_optimize_list' caching list is also checked; if it's empty, no optimization is made
-			$htmlSource = self::updateHtmlSourceOriginalToOptimizedCss($htmlSource);
+            $htmlSource = self::updateHtmlSourceOriginalToOptimizedCss($htmlSource);
 		}
 		/* [wpacu_timing] */ Misc::scriptExecTimer($wpacuTimingName, 'end'); /* [/wpacu_timing] */
 
-		if ( ! Main::instance()->preventAssetRules() ) {
+        if ( ! Main::instance()->preventAssetRules() ) {
 			/* [wpacu_timing] */ $wpacuTimingName = 'alter_html_source_for_change_css_position'; Misc::scriptExecTimer($wpacuTimingName); /* [/wpacu_timing] */
-			if ( ! wpacuIsDefinedConstant('WPACU_NO_POSITIONS_CHANGED_FOR_ASSETS') ) {
+            if ( ! wpacuIsDefinedConstant('WPACU_NO_POSITIONS_CHANGED_FOR_ASSETS') ) {
                 $htmlSource = apply_filters('wpacu_internal_change_css_position', $htmlSource);
 
                 // Backwards compatibility for any custom callbacks still using the old Pro hook
@@ -843,9 +864,9 @@ class OptimizeCss
             /* [wpacu_timing] */ Misc::scriptExecTimer($wpacuTimingName, 'end'); /* [/wpacu_timing] */
 		}
 
-		if (self::isInlineCssEnabled()) {
+        if (self::isInlineCssEnabled()) {
 			/* [wpacu_timing] */ $wpacuTimingName = 'alter_html_source_for_inline_css'; Misc::scriptExecTimer($wpacuTimingName); /* [/wpacu_timing] */
-			$htmlSource = self::doInline($htmlSource);
+            $htmlSource = self::doInline($htmlSource);
 			/* [wpacu_timing] */ Misc::scriptExecTimer($wpacuTimingName, 'end'); /* [/wpacu_timing] */
 		}
 
@@ -882,13 +903,13 @@ class OptimizeCss
              MinifyCss::isMinifyCssEnabled() &&
              in_array( Main::instance()->settings['minify_loaded_css_for'], array( 'inline', 'all' ) ) &&
 		     ! Main::instance()->preventAssetsSettings() ) {
-			$htmlSource = MinifyCss::minifyInlineStyleTags( $htmlSource );
+            $htmlSource = MinifyCss::minifyInlineStyleTags( $htmlSource );
 		}
 		/* [wpacu_timing] */ Misc::scriptExecTimer($wpacuTimingName, 'end'); /* [/wpacu_timing] */
 
 		/* [wpacu_timing] */ $wpacuTimingName = 'alter_html_source_for_defer_footer_css'; Misc::scriptExecTimer($wpacuTimingName); /* [/wpacu_timing] */
-		$htmlSource = apply_filters('wpacu_internal_defer_footer_styles', $htmlSource);
-		$htmlSource = apply_filters('wpacu_pro_defer_footer_styles',      $htmlSource); // Backwards compatibility for any custom callbacks still using the old Pro hook
+        $htmlSource = apply_filters('wpacu_internal_defer_footer_styles', $htmlSource);
+        $htmlSource = apply_filters('wpacu_pro_defer_footer_styles',      $htmlSource); // Backwards compatibility for any custom callbacks still using the old Pro hook
 		/* [wpacu_timing] */ Misc::scriptExecTimer($wpacuTimingName, 'end'); /* [/wpacu_timing] */
 
         /* [wpacu_timing] */ $wpacuTimingName = 'alter_html_source_for_local_fonts_display_style_inline'; Misc::scriptExecTimer($wpacuTimingName); /* [/wpacu_timing] */
@@ -920,7 +941,7 @@ class OptimizeCss
 		/* [wpacu_timing] */ Misc::scriptExecTimer($wpacuTimingName, 'end'); /* [/wpacu_timing] */
 
 		// Any critical CSS?
-		$htmlSource = apply_filters('wpacu_alter_source_for_critical_css', $htmlSource);
+        $htmlSource = apply_filters('wpacu_alter_source_for_critical_css', $htmlSource);
 
 		// NOSCRIPT fallback: Applies for Google Fonts (async) (Lite and Pro) /  Preloads (Async in the Pro version) / Critical CSS (as LINK "stylesheet" tags will be async preloaded)
 		/* [wpacu_timing] */ $wpacuTimingName = 'alter_html_source_for_add_async_preloads_noscript'; Misc::scriptExecTimer($wpacuTimingName); /* [/wpacu_timing] */
@@ -931,7 +952,7 @@ class OptimizeCss
 
 		/* [wpacu_timing] */ Misc::scriptExecTimer('alter_html_source_for_optimize_css', 'end'); /* [/wpacu_timing] */
 
-		return $htmlSource;
+        return $htmlSource;
 	}
 
     /**
@@ -947,9 +968,9 @@ class OptimizeCss
 	/**
 	 * @return string
 	 */
-	public static function getRelPathCssCacheDir()
+    public static function getRelPathCssCacheDir()
 	{
-		return OptimizeCommon::getRelPathPluginCacheDir().'css/'; // keep trailing slash at the end
+        return OptimizeCommon::getRelPathPluginCacheDir() . 'css/'; // keep trailing slash at the end
 	}
 
 	/**
@@ -958,16 +979,16 @@ class OptimizeCss
 	 *
 	 * @return string
 	 */
-	public static function getFirstLinkTag($firstLinkHref, $htmlSource)
+    public static function getFirstLinkTag($firstLinkHref, $htmlSource)
 	{
-		preg_match_all('#<link[^>]*stylesheet[^>]*(>)#Umi', $htmlSource, $matches);
+        preg_match_all('#<link[^>]*stylesheet[^>]*(>)#Umi', $htmlSource, $matches);
 		foreach ($matches[0] as $matchTag) {
-			if (strpos($matchTag, $firstLinkHref) !== false) {
-				return trim($matchTag);
+            if (strpos($matchTag, $firstLinkHref) !== false) {
+                return trim($matchTag);
 			}
 		}
 
-		return '';
+        return '';
 	}
 
     /**
@@ -981,8 +1002,15 @@ class OptimizeCss
      */
     public static function maybeFixCssContent($cssContent, $appendBefore, $fix = 'path')
     {
-        if ($fix !== 'path' || $appendBefore === '' ||
-            (stripos($cssContent, 'url(') === false && stripos($cssContent, '@import') === false)) {
+        if ($fix !== 'path' || $appendBefore === '') {
+            return $cssContent;
+        }
+
+        $cssContent = CssUrlRewriter::rewriteRelativeImageSetStrings($cssContent, static function ($url) use ($appendBefore) {
+            return $appendBefore . $url;
+        });
+
+        if (stripos($cssContent, 'url(') === false && stripos($cssContent, '@import') === false) {
             return $cssContent;
         }
 
@@ -1031,54 +1059,54 @@ REGEX;
 	 * @return mixed
      * @noinspection NestedAssignmentsUsageInspection
      */
-	public static function updateHtmlSourceOriginalToOptimizedCss($htmlSource)
+    public static function updateHtmlSourceOriginalToOptimizedCss($htmlSource)
 	{
-		$parseSiteUrlPath = (string)parse_url(site_url(), PHP_URL_PATH);
+        $parseSiteUrlPath = (string)parse_url(site_url(), PHP_URL_PATH);
 
-		$siteUrlNoProtocol = str_replace(array('http://', 'https://'), '//', site_url());
+        $siteUrlNoProtocol = str_replace(array('http://', 'https://'), '//', site_url());
 
-		$cssOptimizeList = ObjectCache::wpacu_cache_get('wpacu_css_optimize_list') ?: array();
+        $cssOptimizeList = ObjectCache::wpacu_cache_get('wpacu_css_optimize_list') ?: array();
 
 		$allEnqueuedCleanSources = ObjectCache::wpacu_cache_get('wpacu_css_enqueued_hrefs') ?: array();
 
 		$allEnqueuedCleanSourcesIncludingTheirRelPaths = array();
 
-		foreach ($allEnqueuedCleanSources as $allEnqueuedCleanSource) {
-			$allEnqueuedCleanSourcesIncludingTheirRelPaths[] = $allEnqueuedCleanSource;
+        foreach ($allEnqueuedCleanSources as $allEnqueuedCleanSource) {
+            $allEnqueuedCleanSourcesIncludingTheirRelPaths[] = $allEnqueuedCleanSource;
 
-			if (strncmp($allEnqueuedCleanSource, 'http://', 7) === 0 || strncmp($allEnqueuedCleanSource, 'https://', 8) === 0) {
-				$allEnqueuedCleanSourcesIncludingTheirRelPaths[] = str_replace(array('http://', 'https://'), '//', $allEnqueuedCleanSource);
+            if (strncmp($allEnqueuedCleanSource, 'http://', 7) === 0 || strncmp($allEnqueuedCleanSource, 'https://', 8) === 0) {
+                $allEnqueuedCleanSourcesIncludingTheirRelPaths[] = str_replace(array('http://', 'https://'), '//', $allEnqueuedCleanSource);
 
 				// e.g. www.mysite.com/blog/
-				if ($parseSiteUrlPath !== '/' && strlen($parseSiteUrlPath) > 1) {
-					$allEnqueuedCleanSourcesIncludingTheirRelPaths[] = $parseSiteUrlPath . str_replace(site_url(), '', $allEnqueuedCleanSource);
+                if ($parseSiteUrlPath !== '/' && strlen($parseSiteUrlPath) > 1) {
+                    $allEnqueuedCleanSourcesIncludingTheirRelPaths[] = $parseSiteUrlPath . str_replace(site_url(), '', $allEnqueuedCleanSource);
 				}
 
 				// e.g. www.mysite.com/
-				if ($parseSiteUrlPath === '/' || ! $parseSiteUrlPath) {
-					$allEnqueuedCleanSourcesIncludingTheirRelPaths[] = str_replace(site_url(), '', $allEnqueuedCleanSource);
+                if ($parseSiteUrlPath === '/' || ! $parseSiteUrlPath) {
+                    $allEnqueuedCleanSourcesIncludingTheirRelPaths[] = str_replace(site_url(), '', $allEnqueuedCleanSource);
 				}
 			}
 		}
 
-		$cdnUrls = OptimizeCommon::getAnyCdnUrls();
-		$cdnUrlForCss = isset($cdnUrls['css']) ? $cdnUrls['css'] : false;
+        $cdnUrls      = OptimizeCommon::getAnyCdnUrls();
+        $cdnUrlForCss = isset($cdnUrls['css']) ? $cdnUrls['css'] : false;
 
 		// Grabs both LINK "stylesheet" and those with as="style" which is for preloaded LINK tags
-		preg_match_all('#<link[^>]*(stylesheet|(as(\s+|)=(\s+|)(|"|\')style(|"|\')))[^>]*>#Umi', OptimizeCommon::cleanerHtmlSource( $htmlSource, array( 'for_fetching_link_tags' ) ), $matchesSourcesFromTags, PREG_SET_ORDER);
+        preg_match_all('#<link[^>]*(stylesheet|(as(\s+|)=(\s+|)(|"|\')style(|"|\')))[^>]*>#Umi', OptimizeCommon::cleanerHtmlSource( $htmlSource, array( 'for_fetching_link_tags' ) ), $matchesSourcesFromTags, PREG_SET_ORDER);
 
 		if (empty($matchesSourcesFromTags)) {
-			return $htmlSource;
+            return $htmlSource;
 		}
 
 		$cssOptimizeListHardcoded = $linkTagsToUpdate = $noscriptUrlReplacementRules = array();
 
-		foreach ($matchesSourcesFromTags as $matches) {
-			$linkSourceTag = $matches[0];
+        foreach ($matchesSourcesFromTags as $matches) {
+            $linkSourceTag = $matches[0];
 
-			if ($linkSourceTag === '' || strip_tags($linkSourceTag) !== '') {
+            if ($linkSourceTag === '' || strip_tags($linkSourceTag) !== '') {
 				// Hmm? Not a valid tag... Skip it...
-				continue;
+                continue;
 			}
 
 			// Check if the CSS has any 'data-wpacu-skip' attribute; if it does, do not alter it
@@ -1086,26 +1114,26 @@ REGEX;
                 continue;
             }
 
-			$cleanLinkHrefFromTagArray = OptimizeCommon::getLocalCleanSourceFromTag($linkSourceTag);
+            $cleanLinkHrefFromTagArray = OptimizeCommon::getLocalCleanSourceFromTag($linkSourceTag);
 
 			// Skip external links, no point in carrying on
-			if (! $cleanLinkHrefFromTagArray || ! is_array($cleanLinkHrefFromTagArray)) {
-				continue;
+            if ( ! $cleanLinkHrefFromTagArray || ! is_array($cleanLinkHrefFromTagArray) ) {
+                continue;
 			}
 
 			// Is it a local CSS? Check if it's hardcoded (not enqueued the WordPress way)
-			$cleanLinkHrefFromTag = $cleanLinkHrefFromTagArray['source'];
+            $cleanLinkHrefFromTag = $cleanLinkHrefFromTagArray['source'];
 
 			$afterQuestionMark = $cleanLinkHrefFromTagArray['after_question_mark'];
 
-			$isHardcodedDetected = false;
+            $isHardcodedDetected = false;
 
-			if (! in_array($cleanLinkHrefFromTag, $allEnqueuedCleanSourcesIncludingTheirRelPaths)) {
+            if ( ! in_array($cleanLinkHrefFromTag, $allEnqueuedCleanSourcesIncludingTheirRelPaths) ) {
 				// Not in the final enqueued list? Most likely hardcoded (not added via wp_enqueue_scripts())
 				// Emulate the object value (as the enqueued styles)
-				$generatedHandle = md5($cleanLinkHrefFromTag);
+                $generatedHandle = md5($cleanLinkHrefFromTag);
 
-				$value = (object)array(
+                $value = (object)array(
 					'handle' => $generatedHandle,
 					'wpacu_generated_handle' => true,
 					'src'    => $cleanLinkHrefFromTag,
@@ -1113,22 +1141,22 @@ REGEX;
 				);
 
 				$optimizeValues = self::maybeOptimizeIt($value);
-				ObjectCache::wpacu_cache_set('wpacu_maybe_optimize_it_css_'.$generatedHandle, $optimizeValues);
+                ObjectCache::wpacu_cache_set('wpacu_maybe_optimize_it_css_' . $generatedHandle, $optimizeValues);
 
-				if (! empty($optimizeValues)) {
-					$isHardcodedDetected = true;
-					$cssOptimizeListHardcoded[] = $optimizeValues;
+                if ( ! empty($optimizeValues) ) {
+                    $isHardcodedDetected = true;
+                    $cssOptimizeListHardcoded[] = $optimizeValues;
 				}
 			}
 
             if ( ! $isHardcodedDetected ) {
-				$listToParse = $cssOptimizeList;
+                $listToParse = $cssOptimizeList;
 			} else {
-				$listToParse = $cssOptimizeListHardcoded;
+                $listToParse = $cssOptimizeListHardcoded;
 			}
 
-			if (empty($listToParse)) {
-				continue;
+            if (empty($listToParse)) {
+                continue;
 			}
 
 			foreach ($listToParse as $listValues) {
@@ -1138,68 +1166,70 @@ REGEX;
 
 				// if the relative path from the WP root does not match the value of the source from the tag, do not continue
 				// e.g. '/wp-content/plugins/my-plugin/script.js' has to be inside '<script src="/wp-content/plugins/my-plugin/script.js?ver=1.1"></script>'
-				if (strpos($cleanLinkHrefFromTag, $listValues[0]) === false) {
-					continue;
+                if (strpos($cleanLinkHrefFromTag, $listValues[0]) === false) {
+                    continue;
 				}
 
 				// The contents of the CSS file has been changed and thus, we will replace the source path from the original tag with the cached (e.g. minified) one
 
 				// If the minified files are deleted (e.g. /wp-content/cache/ is cleared)
 				// do not replace the CSS file path to avoid breaking the website
-				$localPathOptimizedFile = rtrim(Misc::getWpRootDirPathBasedOnPath($listValues[1]), '/') . $listValues[1];
+                $localPathOptimizedFile = rtrim(Misc::getWpRootDirPathBasedOnPath($listValues[1]), '/') . $listValues[1];
 
-				if (! is_file($localPathOptimizedFile)) {
-					continue;
+                if ( ! is_file($localPathOptimizedFile) ) {
+                    continue;
 				}
 
 				// Make sure the source URL gets updated even if it starts with // (some plugins/theme strip the protocol when enqueuing assets)
 				// If the first value fails to be replaced, the next one will be attempted for replacement
 				// the order of the elements in the array is very important
-				$sourceUrlList = array(
+                $sourceUrlList = array(
 					site_url() . $listValues[0], // with protocol
 					$siteUrlNoProtocol . $listValues[0], // without protocol
 				);
 
-				if ($parseSiteUrlPath && (strpos($listValues[0], $parseSiteUrlPath) === 0 || strpos($cleanLinkHrefFromTag, $parseSiteUrlPath) === 0)) {
-					$sourceUrlList[] = $cleanLinkHrefFromTag;
+                if ($parseSiteUrlPath && (strpos($listValues[0], $parseSiteUrlPath) === 0 || strpos($cleanLinkHrefFromTag, $parseSiteUrlPath) === 0)) {
+                    $sourceUrlList[] = $cleanLinkHrefFromTag;
 				}
 
-				if ($parseSiteUrlPath && strpos($cleanLinkHrefFromTag, $parseSiteUrlPath) === 0 && strpos($cleanLinkHrefFromTag, $listValues[0]) !== false) {
-					$sourceUrlList[] = str_replace('//', '/', $parseSiteUrlPath.'/'.$listValues[0]);
+                if ($parseSiteUrlPath && strpos($cleanLinkHrefFromTag, $parseSiteUrlPath) === 0 && strpos($cleanLinkHrefFromTag, $listValues[0]) !== false) {
+                    $sourceUrlList[] = str_replace('//', '/', $parseSiteUrlPath . '/' . $listValues[0]);
 				}
-				elseif ( $cleanLinkHrefFromTag === $listValues[0] ) {
-					$sourceUrlList[] = $listValues[0];
+                elseif ( $cleanLinkHrefFromTag === $listValues[0] ) {
+                    $sourceUrlList[] = $listValues[0];
 				}
 
-				if ($cdnUrlForCss) {
+                if ($cdnUrlForCss) {
 					// Does it have a CDN?
-					$sourceUrlList[] = OptimizeCommon::cdnToUrlFormat($cdnUrlForCss, 'rel') . $listValues[0];
+                    $sourceUrlList[] = OptimizeCommon::cdnToUrlFormat($cdnUrlForCss, 'rel') . $listValues[0];
 				}
 
 				// Any rel tag? You never know
 				// e.g. <link src="/wp-content/themes/my-theme/style.css"></script>
-				if ( (strncmp($listValues[2], '/', 1) === 0 && strncmp($listValues[2], '//', 2) !== 0)
+                if ( (strncmp($listValues[2], '/', 1) === 0 && strncmp($listValues[2], '//', 2) !== 0)
 					|| (strncmp($listValues[2], '/', 1) !== 0 &&
                         strncmp($listValues[2], '//', 2) !== 0 &&
                         strncasecmp($listValues[2], 'http://', 7) !== 0 &&
                         strncasecmp($listValues[2], 'https://', 8) !== 0) ) {
-					$sourceUrlList[] = $listValues[2];
+                    $sourceUrlList[] = $listValues[2];
 
 					}
 
-				if ( $cleanLinkHrefFromTag === $listValues[0] ) {
-					$sourceUrlList[] = $cleanLinkHrefFromTag;
+                if ( $cleanLinkHrefFromTag === $listValues[0] ) {
+                    $sourceUrlList[] = $cleanLinkHrefFromTag;
 				}
 
 				// If no CDN is set, it will return site_url() as a prefix
-				$optimizeUrl = OptimizeCommon::cdnToUrlFormat($cdnUrlForCss, 'raw') . $listValues[1]; // string
+                $optimizeUrl = OptimizeCommon::cdnToUrlFormat($cdnUrlForCss, 'raw') . $listValues[1]; // string
 
-				if ($linkSourceTag !== str_replace($sourceUrlList, $optimizeUrl, $linkSourceTag)) {
+				$newLinkSourceTag = self::updateStylesheetLinkTag($linkSourceTag, $sourceUrlList, $optimizeUrl);
+
+                if ($newLinkSourceTag !== $linkSourceTag) {
 					// Extra measure: Check the file size which should be 4 bytes, but add some margin error in case some environments will report less
-					$isEmptyOptimizedFile = (strpos($localPathOptimizedFile, '-wpacu-empty-file.css') !== false && filesize($localPathOptimizedFile) < 10);
+                    $isEmptyOptimizedFile = (strpos($localPathOptimizedFile, '-wpacu-empty-file.css') !== false && filesize($localPathOptimizedFile) < 10);
 
 					// Strip it as its content (after optimization, for instance) is empty; no point in having extra HTTP requests
-					if ($isEmptyOptimizedFile) {
+                    if ($isEmptyOptimizedFile) {
 						// Note: As for September 3, 2020, the inline CSS associated with the handle is no longer removed if the main CSS file is empty
 						// There could be cases when the main CSS file is empty (e.g. theme's styling), but the inline STYLE tag associated with it has syntax that is needed
 
@@ -1207,8 +1237,7 @@ REGEX;
 
 						} else {
 						// Do the replacement
-						$newLinkSourceTag = self::updateOriginalToOptimizedTag( $linkSourceTag, $sourceUrlList, $optimizeUrl );
-						$linkTagsToUpdate[$linkSourceTag] = $newLinkSourceTag;
+                        $linkTagsToUpdate[$linkSourceTag] = $newLinkSourceTag;
 
                         // The reduced HTML used above intentionally excludes NOSCRIPT blocks. This keeps
                         // asset discovery fast and prevents a fallback copy from being optimized as a
@@ -1222,7 +1251,7 @@ REGEX;
                         );
 						}
 
-					break; // there was a match, stop here
+                    break; // there was a match, stop here
 				}
 			}
 		}
@@ -1263,19 +1292,19 @@ REGEX;
             return $htmlSource;
         }
 
-        $replacements = array();
+        $replacements         = array();
         $noscriptSearchOffset = $firstNoscriptPosition;
 
         // Work only inside textual NOSCRIPT ranges. This intentionally includes reusable templates
         // stored in comments, JavaScript strings or HTML attributes: if such a template is later
         // inserted into the DOM, its stylesheet fallback should already use the optimized URL.
         while (($noscriptStart = stripos($htmlSource, '<noscript', $noscriptSearchOffset)) !== false) {
-            if (! self::startsWithHtmlTagName($htmlSource, $noscriptStart, 'noscript')) {
+            if ( ! self::startsWithHtmlTagName($htmlSource, $noscriptStart, 'noscript') ) {
                 $noscriptSearchOffset = $noscriptStart + 9;
                 continue;
             }
 
-            $openingTagEnd = self::findHtmlTagEnd($htmlSource, $noscriptStart);
+            $openingTagEnd   = self::findHtmlTagEnd($htmlSource, $noscriptStart);
             $closingTagStart = $openingTagEnd !== false
                 ? self::findClosingHtmlTagStart($htmlSource, 'noscript', $openingTagEnd + 1)
                 : false;
@@ -1289,7 +1318,7 @@ REGEX;
 
             while (($linkTagStart = stripos($htmlSource, '<link', $linkSearchOffset)) !== false
                    && $linkTagStart < $closingTagStart) {
-                if (! self::startsWithHtmlTagName($htmlSource, $linkTagStart, 'link')) {
+                if ( ! self::startsWithHtmlTagName($htmlSource, $linkTagStart, 'link') ) {
                     $linkSearchOffset = $linkTagStart + 5;
                     continue;
                 }
@@ -1301,7 +1330,7 @@ REGEX;
                 }
 
                 $linkTagEnd++;
-                $linkTag = substr($htmlSource, $linkTagStart, $linkTagEnd - $linkTagStart);
+                $linkTag        = substr($htmlSource, $linkTagStart, $linkTagEnd - $linkTagStart);
                 $updatedLinkTag = self::updateNoscriptStylesheetLinkTag($linkTag, $replacementRules);
 
                 if ($updatedLinkTag !== $linkTag) {
@@ -1358,7 +1387,7 @@ REGEX;
      */
     private static function findHtmlTagEnd($contents, $tagStart)
     {
-        $quote = '';
+        $quote          = '';
         $contentsLength = strlen($contents);
 
         for ($index = $tagStart + 1; $index < $contentsLength; $index++) {
@@ -1436,13 +1465,13 @@ REGEX;
 
             // The primary WordPress tag is commonly absolute while a custom NOSCRIPT copy is
             // root-relative. Include its canonical path without changing primary-tag matching.
-            if (! empty($replacementRule['source_path'])) {
+            if ( ! empty($replacementRule['source_path']) ) {
                 $sourceUrls[] = $replacementRule['source_path'];
 
                 // WordPress can be installed below the domain root (for example, /blog).
                 // In that case a custom fallback may include the installation prefix even
                 // though the canonical cache mapping stores a path relative to the WP root.
-                if (! empty($replacementRule['site_path']) && $replacementRule['site_path'] !== '/') {
+                if ( ! empty($replacementRule['site_path']) && $replacementRule['site_path'] !== '/' ) {
                     $sourceUrls[] = rtrim($replacementRule['site_path'], '/') . '/'
                                     . ltrim($replacementRule['source_path'], '/');
                 }
@@ -1501,7 +1530,7 @@ REGEX;
     private static function getHtmlTagAttribute($htmlTag, $attributeName)
     {
         $tagLength = strlen($htmlTag);
-        $index = 1; // Skip the opening angle bracket.
+        $index     = 1; // Skip the opening angle bracket.
 
         // Skip the tag name. The caller already verified that this is a LINK tag.
         while ($index < $tagLength && ! ctype_space($htmlTag[$index]) && $htmlTag[$index] !== '>') {
@@ -1587,13 +1616,19 @@ REGEX;
      * @param string $href
      * @param string $sourceUrl
      * @param string $optimizedUrl
+     * @param bool $keepQuery Keep the original query on a NOSCRIPT fallback.
      *
      * @return string
      */
-    private static function replaceMatchingStylesheetUrl($href, $sourceUrl, $optimizedUrl)
+    private static function replaceMatchingStylesheetUrl($href, $sourceUrl, $optimizedUrl, $keepQuery = true)
     {
         if ($sourceUrl === '') {
             return $href;
+        }
+
+        // A protocol-relative candidate must match the complete host and path.
+        if (strncmp($sourceUrl, '//', 2) === 0 && preg_match('~^https?:~i', $href, $scheme)) {
+            $sourceUrl = $scheme[0] . $sourceUrl;
         }
 
         if ($href === $sourceUrl) {
@@ -1604,14 +1639,14 @@ REGEX;
             $suffix = substr($href, strlen($sourceUrl));
 
             if ($suffix !== '' && ($suffix[0] === '?' || $suffix[0] === '#')) {
-                return $optimizedUrl . $suffix;
+                return ! $keepQuery && $suffix[0] === '?' ? $optimizedUrl : $optimizedUrl . $suffix;
             }
         }
 
         // Attribute values using "&amp;" and "&#038;" are equivalent once parsed by a browser.
         // Compare decoded values as a fallback, then emit a safely encoded replacement.
-        $decodedHref = html_entity_decode($href, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $decodedSourceUrl = html_entity_decode($sourceUrl, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $decodedHref         = html_entity_decode($href, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $decodedSourceUrl    = html_entity_decode($sourceUrl, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $decodedOptimizedUrl = html_entity_decode($optimizedUrl, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
         if ($decodedHref === $decodedSourceUrl) {
@@ -1622,7 +1657,8 @@ REGEX;
             $suffix = substr($decodedHref, strlen($decodedSourceUrl));
 
             if ($suffix !== '' && ($suffix[0] === '?' || $suffix[0] === '#')) {
-                return htmlspecialchars($decodedOptimizedUrl . $suffix, ENT_QUOTES | ENT_HTML5, 'UTF-8', false);
+                $replacement = ! $keepQuery && $suffix[0] === '?' ? $decodedOptimizedUrl : $decodedOptimizedUrl . $suffix;
+                return htmlspecialchars($replacement, ENT_QUOTES | ENT_HTML5, 'UTF-8', false);
             }
         }
 
@@ -1636,77 +1672,95 @@ REGEX;
 	 *
 	 * @return array|string|string[]|null
 	 */
-	public static function updateOriginalToOptimizedTag($linkSourceTag, $sourceUrlList, $optimizeUrl)
+    public static function updateOriginalToOptimizedTag($linkSourceTag, $sourceUrlList, $optimizeUrl)
 	{
-        $newLinkSourceTag = '';
-
-		if (is_array($sourceUrlList) && ! empty($sourceUrlList)) {
-			foreach ($sourceUrlList as $sourceUrl) {
-				$newLinkSourceTag = str_replace($sourceUrl, $optimizeUrl, $linkSourceTag);
-
-				if ($newLinkSourceTag !== $linkSourceTag) {
-					break;
-				}
-			}
-		} else {
-			$newLinkSourceTag = str_replace( $sourceUrlList, $optimizeUrl, $linkSourceTag );
-		}
-
-        if ($newLinkSourceTag === '') {
-            return $linkSourceTag; // something's not right
+        // WP_Styles::do_item() can emit multiple links and inline styles for a repositioned handle.
+        if (stripos($linkSourceTag, '<link') === 0 && strpos($linkSourceTag, '<', 1) === false) {
+            return self::updateStylesheetLinkTag($linkSourceTag, $sourceUrlList, $optimizeUrl);
         }
 
-		// Needed in case it's added to the Combine CSS exceptions list
-		if (self::proceedWithCssCombine()) {
-			$sourceUrlRel     = is_array($sourceUrlList) ? OptimizeCommon::getSourceRelPath($sourceUrlList[0]) : OptimizeCommon::getSourceRelPath($sourceUrlList);
-			$newLinkSourceTag = str_ireplace('<link ', '<link data-wpacu-link-rel-href-before="'.$sourceUrlRel.'" ', $newLinkSourceTag);
-		}
+        $tokens = HtmlCleanup::getStyleTokens($linkSourceTag) ?: array();
 
-		$hrefValue = Misc::getValueFromTag($newLinkSourceTag);
+        foreach (array_reverse($tokens) as $token) {
+            if ($token['tag_name'] !== 'LINK') {
+                continue;
+            }
 
-		// No space from the matching and ? should be there
-		if ($hrefValue && ( strpos( $hrefValue, ' ' ) === false )) {
-			if ( strpos( $hrefValue, '?' ) !== false ) {
-				// Strip things like ?ver=
-				list( , $toStrip ) = explode( '?', $hrefValue );
-				$toStrip            = '?' . trim( $toStrip );
-				$newLinkSourceTag = str_replace( $toStrip, '', $newLinkSourceTag );
-			}
+            $link    = substr($linkSourceTag, $token['offset'], $token['length']);
+            $updated = self::updateStylesheetLinkTag($link, $sourceUrlList, $optimizeUrl);
 
-			if ( strpos( $hrefValue, '&#038;ver' ) !== false ) {
-				// Replace any .js&#038;ver with .js
-				$toStrip = strrchr($hrefValue, '&#038;ver');
-				$newLinkSourceTag = str_replace( $toStrip, '', $newLinkSourceTag );
-			}
-		}
+            if ($updated !== $link) {
+                $linkSourceTag = substr_replace($linkSourceTag, $updated, $token['offset'], $token['length']);
+            }
+        }
 
-		global $wp_version;
+        return self::updateNoscriptStylesheetUrls($linkSourceTag, array(
+            array('source_urls' => (array) $sourceUrlList, 'optimized_url' => $optimizeUrl)
+        ));
+    }
 
-		$newLinkSourceTag = str_replace('.css&#038;ver='.$wp_version, '.css', $newLinkSourceTag);
-		$newLinkSourceTag = str_replace('.css&#038;ver=', '.css', $newLinkSourceTag);
+    /**
+     * @param string $linkSourceTag
+     * @param string|string[] $sourceUrlList
+     * @param string $optimizeUrl
+     * @return string
+     */
+    private static function updateStylesheetLinkTag($linkSourceTag, $sourceUrlList, $optimizeUrl)
+    {
+        $attribute = self::getHtmlTagAttribute($linkSourceTag, 'href');
 
-		return preg_replace('!\s+!', ' ', $newLinkSourceTag); // replace multiple spaces with only one space
+        if ($attribute === null) {
+            return $linkSourceTag;
+        }
+
+        // Some enqueued links append the version with an encoded ampersand instead of a question mark.
+        $href = preg_replace('~(?<=\.css)&#038;ver=.*$~i', '', $attribute['value']);
+
+        foreach ((array) $sourceUrlList as $sourceUrl) {
+            $updatedHref = self::replaceMatchingStylesheetUrl($href, (string) $sourceUrl, $optimizeUrl, false);
+
+            if ($updatedHref === $href) {
+                continue;
+            }
+
+            $newLinkSourceTag = substr_replace(
+                $linkSourceTag,
+                htmlspecialchars($updatedHref, ENT_QUOTES | ENT_HTML5, 'UTF-8', false),
+                $attribute['value_offset'],
+                $attribute['value_length']
+            );
+
+            if (self::proceedWithCssCombine()) {
+                // Keep the original path for Combine CSS exclusions.
+                $sourceUrlRel     = OptimizeCommon::getSourceRelPath(is_array($sourceUrlList) ? reset($sourceUrlList) : $sourceUrlList);
+                $newLinkSourceTag = substr_replace($newLinkSourceTag, ' data-wpacu-link-rel-href-before="' . esc_attr($sourceUrlRel) . '"', 5, 0);
+            }
+
+            return $newLinkSourceTag;
+        }
+
+        return $linkSourceTag;
 	}
 
 	/**
 	 * @return bool
 	 */
-	public static function isInlineCssEnabled()
+    public static function isInlineCssEnabled()
 	{
-		$isEnabledInSettingsWithListOrAuto = (Main::instance()->settings['inline_css_files'] &&
+        $isEnabledInSettingsWithListOrAuto = (Main::instance()->settings['inline_css_files'] &&
             (trim(Main::instance()->settings['inline_css_files_list']) !== '' || self::isAutoInlineEnabled()));
 
-		if (! $isEnabledInSettingsWithListOrAuto) {
-			return false;
+        if ( ! $isEnabledInSettingsWithListOrAuto ) {
+            return false;
 		}
 
 		// Deactivate it for debugging purposes via query string /?wpacu_no_inline_js
-		if ( isset($_GET['wpacu_no_inline_css']) ) {
-			return false;
+        if ( isset($_GET['wpacu_no_inline_css']) ) {
+            return false;
 		}
 
 		// Finally, return true
-		return true;
+        return true;
 	}
 
 	/**
@@ -1716,7 +1770,7 @@ REGEX;
 	 *
 	 * @return mixed
 	 */
-	public static function doInline($htmlSource)
+    public static function doInline($htmlSource)
 	{
         $skipTagsContaining = array(
             // Do not inline the admin bar SCRIPT file, saving resources as it's shown for the logged-in user only
@@ -1729,10 +1783,10 @@ REGEX;
 
         $skipTagsContaining = apply_filters('wpacu_internal_optimize_css_skip_inline_tags_containing', $skipTagsContaining);
 
-		$allPatterns = self::getAllInlineChosenPatterns();
+        $allPatterns = self::getAllInlineChosenPatterns();
 
 		// Skip any LINK tags within conditional comments (e.g. Internet Explorer ones)
-		preg_match_all(
+        preg_match_all(
 			'#<link[^>]*stylesheet[^>]*>#Umsi',
 			OptimizeCommon::cleanerHtmlSource( $htmlSource, array( 'strip_content_between_conditional_comments', 'for_fetching_link_tags' ) ),
 			$matchesSourcesFromTags,
@@ -1740,21 +1794,21 @@ REGEX;
 		);
 
 		// In case automatic inlining is used
-		$belowSizeInput = (int)Main::instance()->settings['inline_css_files_below_size_input'];
+        $belowSizeInput = (int)Main::instance()->settings['inline_css_files_below_size_input'];
 
-		if ($belowSizeInput === 0) {
-			$belowSizeInput = 1; // needs to have a minimum value
+        if ($belowSizeInput === 0) {
+            $belowSizeInput = 1; // needs to have a minimum value
 		}
 
-		if (! empty($matchesSourcesFromTags)) {
-			$cdnUrls = OptimizeCommon::getAnyCdnUrls();
-			$cdnUrlForCss = isset($cdnUrls['css']) ? trim($cdnUrls['css']) : false;
+		if ( ! empty($matchesSourcesFromTags) ) {
+            $cdnUrls      = OptimizeCommon::getAnyCdnUrls();
+            $cdnUrlForCss = isset($cdnUrls['css']) ? trim($cdnUrls['css']) : false;
 
-			foreach ($matchesSourcesFromTags as $matchList) {
-				$matchedTag = $matchList[0];
+            foreach ($matchesSourcesFromTags as $matchList) {
+                $matchedTag = $matchList[0];
 
-				if (strncasecmp($matchedTag, '<link', 5) !== 0 ) {
-					continue;
+                if (strncasecmp($matchedTag, '<link', 5) !== 0 ) {
+                    continue;
 				}
 
                 foreach ($skipTagsContaining as $skipTagContaining) {
@@ -1763,15 +1817,15 @@ REGEX;
                     }
                 }
 
-				if (strip_tags($matchedTag) !== '') {
-					continue; // something is funny, don't mess with the HTML alteration, leave it as it was
+                if (strip_tags($matchedTag) !== '') {
+                    continue; // something is funny, don't mess with the HTML alteration, leave it as it was
 				}
 
 				$chosenInlineCssMatches = false;
 
 				// Condition #1: Only chosen (via textarea) CSS get inlined
-				if ( false !== strpos( $matchedTag, ' wpacu-to-be-inlined' ) ) {
-					$chosenInlineCssMatches = true;
+                if ( false !== strpos( $matchedTag, ' wpacu-to-be-inlined' ) ) {
+                    $chosenInlineCssMatches = true;
 				} elseif ( ! empty( $allPatterns ) ) {
 					// Fallback, in case "wpacu-to-be-inlined" was not already added to the tag
                     foreach ($allPatterns as $patternToCheck) {
@@ -1783,40 +1837,41 @@ REGEX;
 				}
 
 				// Is auto inline disabled and the chosen CSS does not match? Continue to the next LINK tag
-				if (! $chosenInlineCssMatches && ! self::isAutoInlineEnabled()) {
-					continue;
+                if ( ! $chosenInlineCssMatches && ! self::isAutoInlineEnabled() ) {
+                    continue;
 				}
 
-				$linkHrefOriginal = Misc::getValueFromTag($matchedTag);
-				$localAssetPath = OptimizeCommon::getLocalAssetPath($linkHrefOriginal, 'css');
+                $linkHrefOriginal = Misc::getValueFromTag($matchedTag);
+                $localAssetPath   = OptimizeCommon::getLocalAssetPath($linkHrefOriginal, 'css');
 
-				if (! $localAssetPath) {
-					continue; // Not on the same domain
+                if ( ! $localAssetPath ) {
+                    continue; // Not on the same domain
 				}
 
 				// Condition #2: Auto inline is enabled and there's no match for any entry in the textarea
-				if (! $chosenInlineCssMatches && self::isAutoInlineEnabled()) {
-					$fileSizeKb = number_format(filesize($localAssetPath) / 1024, 2);
+                if ( ! $chosenInlineCssMatches && self::isAutoInlineEnabled() ) {
+                    $fileSizeKb = number_format(filesize($localAssetPath) / 1024, 2);
 
 					// If it's not smaller than the value from the input, do not continue with the inlining
-					if ($fileSizeKb >= $belowSizeInput) {
-						continue;
+                    if ($fileSizeKb >= $belowSizeInput) {
+                        continue;
 					}
 				}
 
 				// Is there a media attribute? Make sure to add it to the STYLE tag
-				$mediaAttrValue = Misc::getValueFromTag($matchedTag, 'media');
+                $mediaAttrValue = Misc::getValueFromTag($matchedTag, 'media');
 
-				$mediaAttr = ($mediaAttrValue && $mediaAttrValue !== 'all') ? 'media=\''.$mediaAttrValue.'\'' : '';
+                $mediaAttr = ($mediaAttrValue && $mediaAttrValue !== 'all') ? 'media=\'' . $mediaAttrValue . '\'' : '';
 
-				$appendBeforeAnyRelPath = $cdnUrlForCss ? OptimizeCommon::cdnToUrlFormat($cdnUrlForCss, 'raw') : '';
+                $appendBeforeAnyRelPath = $cdnUrlForCss ? OptimizeCommon::cdnToUrlFormat($cdnUrlForCss, 'raw') : '';
 
                 $cssContent = FileSystem::fileGetContents($localAssetPath, 'combine_css_imports');
+
                 if ($cssContent === false || self::hasImportRule($cssContent)) {
                     continue;
                 }
 
-				$cssContent = self::maybeFixCssContent(
+                $cssContent = self::maybeFixCssContent(
                     $cssContent,
 					$appendBeforeAnyRelPath . OptimizeCommon::getPathToAssetDir($linkHrefOriginal) . '/'
 				);
@@ -1824,23 +1879,23 @@ REGEX;
 				// The CSS file is read from its original plugin/theme/cache location
 				// If minify was enabled, then it's already minified, no point in re-minify it to save resources
 				// Changing paths (relative) to fonts, images, etc. are relevant in this case
-				$cssContent = self::maybeAlterContentForCssFile($cssContent, false);
+                $cssContent = self::maybeAlterContentForCssFile($cssContent, false);
 
-				if ($cssContent && $cssContent !== '/**/') {
-					$htmlSource = str_replace(
+                if ($cssContent && $cssContent !== '/**/') {
+                    $htmlSource = str_replace(
 						$matchedTag,
-						'<style '.Misc::getStyleTypeAttribute().' '.$mediaAttr.' data-wpacu-inline-css-file=\'1\'>'."\n".$cssContent."\n".'</style>',
+						'<style ' . Misc::getStyleTypeAttribute() . ' ' . $mediaAttr . ' data-wpacu-inline-css-file=\'1\'>' . "\n" . $cssContent . "\n" . '</style>',
 						$htmlSource
 					);
 				} else {
 					// After CSS alteration (e.g. minify), there's no content left; most likely the CSS file contained only comments, elements without any syntax or empty spaces
 					// Strip the tag completely as there's no reason to print an empty SCRIPT tag to further add to the total DOM elements
-					$htmlSource = str_replace($matchedTag, '', $htmlSource);
+                    $htmlSource = str_replace($matchedTag, '', $htmlSource);
 				}
 			}
 		}
 
-		return $htmlSource;
+        return $htmlSource;
 	}
 
 	/**
@@ -1852,35 +1907,35 @@ REGEX;
 	 *
 	 * @return mixed|string|string[]|null
 	 */
-	public static function maybeAlterContentForCssFile($cssContent, $doCssMinify = false, $extraParams = array())
+    public static function maybeAlterContentForCssFile($cssContent, $doCssMinify = false, $extraParams = array())
 	{
-		if (! trim($cssContent)) {
-			return $cssContent;
+        if ( ! trim($cssContent) ) {
+            return $cssContent;
 		}
 
 		/* [START] Change CSS Content */
 		// Remove Google Fonts imports when requested.
-		$cssContent = self::importsUpdate( $cssContent );
+        $cssContent = self::importsUpdate( $cssContent );
 
-		if (in_array('alter_font_face', $extraParams)) {
-			$cssContent = apply_filters( 'wpacu_local_fonts_display_css_output', $cssContent, Main::instance()->settings['local_fonts_display'] );
+        if (in_array('alter_font_face', $extraParams)) {
+            $cssContent = apply_filters( 'wpacu_local_fonts_display_css_output', $cssContent, Main::instance()->settings['local_fonts_display'] );
 		}
 
-		if ( $doCssMinify ) {
-			$cssContent = MinifyCss::applyMinification( $cssContent, $doCssMinify );
+        if ( $doCssMinify ) {
+            $cssContent = MinifyCss::applyMinification( $cssContent, $doCssMinify );
 		}
 
-		if ( Main::instance()->settings['google_fonts_remove'] ) {
-			$cssContent = FontsGoogleRemove::cleanFontFaceReferences( $cssContent );
+        if ( Main::instance()->settings['google_fonts_remove'] ) {
+            $cssContent = FontsGoogleRemove::cleanFontFaceReferences( $cssContent );
 		}
 
 		// Does it have a source map? Strip it
-		if (strpos($cssContent, '/*# sourceMappingURL=') !== false) {
-			$cssContent = OptimizeCommon::stripSourceMap($cssContent, 'css');
+        if (strpos($cssContent, '/*# sourceMappingURL=') !== false) {
+            $cssContent = OptimizeCommon::stripSourceMap($cssContent, 'css');
 		}
 		/* [END] Change CSS Content */
 
-		return $cssContent;
+        return $cssContent;
 	}
 
 	/**
@@ -1890,86 +1945,86 @@ REGEX;
 	 *
 	 * @return mixed|string
 	 */
-	public static function maybeAlterContentForInlineStyleTag($cssContent, $doCssMinify = false, $extraParams = array())
+    public static function maybeAlterContentForInlineStyleTag($cssContent, $doCssMinify = false, $extraParams = array())
 	{
-		if (! trim($cssContent)) {
-			return $cssContent;
+        if ( ! trim($cssContent) ) {
+            return $cssContent;
 		}
 
-		$useCacheForInlineStyle = true;
+        $useCacheForInlineStyle = true;
 
-		if (mb_strlen($cssContent) > 500000) { // Bigger then ~500KB? Skip alteration
-			return $cssContent;
+        if (mb_strlen($cssContent) > 500000) { // Bigger then ~500KB? Skip alteration
+            return $cssContent;
 		}
 
 		// Old inline cache entries can contain hoisted or truncated imports.
-		if (mb_strlen($cssContent) < 40000 || self::hasImportRule($cssContent)) {
-			$useCacheForInlineStyle = false;
+        if (mb_strlen($cssContent) < 40000 || self::hasImportRule($cssContent)) {
+            $useCacheForInlineStyle = false;
 		}
 
 		// For debugging purposes
-		if (isset($_GET['wpacu_no_cache']) || wpacuIsDefinedConstant('WPACU_NO_CACHE')) {
+        if (isset($_GET['wpacu_no_cache']) || wpacuIsDefinedConstant('WPACU_NO_CACHE')) {
             $useCacheForInlineStyle = false;
         }
 
         $pathToInlineCssOptimizedItem = '';
 
-		if ($useCacheForInlineStyle) {
+        if ($useCacheForInlineStyle) {
 			// Anything in the cache? Take it from there and don't spend resources with the minification
 			// (which in some environments uses the CPU, depending on the complexity of the JavaScript code) and any other alteration
-			$cssContentBeforeHash = sha1( $cssContent );
+            $cssContentBeforeHash = sha1( $cssContent );
 
-			$pathToInlineCssOptimizedItem = WP_CONTENT_DIR . self::getRelPathCssCacheDir() . '/item/inline/' . $cssContentBeforeHash . '.css';
+            $pathToInlineCssOptimizedItem = WP_CONTENT_DIR . self::getRelPathCssCacheDir() . '/item/inline/' . $cssContentBeforeHash . '.css';
 
 			// Check if the file exists before moving forward
-			if ( is_file( $pathToInlineCssOptimizedItem ) ) {
-				$cachedCssFileExpiresIn = OptimizeCommon::$cachedAssetFileExpiresIn;
+            if ( is_file( $pathToInlineCssOptimizedItem ) ) {
+                $cachedCssFileExpiresIn = OptimizeCommon::$cachedAssetFileExpiresIn;
 
-				if ( filemtime( $pathToInlineCssOptimizedItem ) < ( time() - $cachedCssFileExpiresIn ) ) {
+                if ( filemtime( $pathToInlineCssOptimizedItem ) < ( time() - $cachedCssFileExpiresIn ) ) {
 					// Has the caching period expired? Remove the file as a new one has to be generated
-					@unlink( $pathToInlineCssOptimizedItem );
+                    @unlink( $pathToInlineCssOptimizedItem );
 				} else {
 					// Not expired / Return its content from the cache in a faster way
-					$inlineCssStorageItemJsonContent = trim( FileSystem::fileGetContents( $pathToInlineCssOptimizedItem ) );
+                    $inlineCssStorageItemJsonContent = trim( FileSystem::fileGetContents( $pathToInlineCssOptimizedItem ) );
 
-					if ( $inlineCssStorageItemJsonContent !== '' ) {
-						return $inlineCssStorageItemJsonContent;
+                    if ( $inlineCssStorageItemJsonContent !== '' ) {
+                        return $inlineCssStorageItemJsonContent;
 					}
 				}
 			}
 		}
 
 		/* [START] Change CSS Content */
-		if ( $doCssMinify && in_array('just_minify', $extraParams) ) {
-			$cssContent = MinifyCss::applyMinification( $cssContent, $useCacheForInlineStyle );
+        if ( $doCssMinify && in_array('just_minify', $extraParams) ) {
+            $cssContent = MinifyCss::applyMinification( $cssContent, $useCacheForInlineStyle );
 		} else {
 			// Remove Google Fonts imports when requested.
-			$cssContent = self::importsUpdate( $cssContent );
+            $cssContent = self::importsUpdate( $cssContent );
 
-			if ( $doCssMinify ) {
-				$cssContent = MinifyCss::applyMinification( $cssContent, $useCacheForInlineStyle );
+            if ( $doCssMinify ) {
+                $cssContent = MinifyCss::applyMinification( $cssContent, $useCacheForInlineStyle );
 			}
 
-			if ( Main::instance()->settings['google_fonts_remove'] ) {
-				$cssContent = FontsGoogleRemove::cleanFontFaceReferences( $cssContent );
+            if ( Main::instance()->settings['google_fonts_remove'] ) {
+                $cssContent = FontsGoogleRemove::cleanFontFaceReferences( $cssContent );
 			}
 		}
 		/* [END] Change CSS Content */
 
-		if ($useCacheForInlineStyle && $pathToInlineCssOptimizedItem) {
+        if ($useCacheForInlineStyle && $pathToInlineCssOptimizedItem) {
 			// Store the optimized content to the cached CSS file which would be read quicker
-			FileSystem::filePutContents( $pathToInlineCssOptimizedItem, $cssContent );
+            FileSystem::filePutContents( $pathToInlineCssOptimizedItem, $cssContent );
 		}
 
-		return $cssContent;
+        return $cssContent;
 	}
 
 	/**
 	 * @return bool
 	 */
-	public static function isAutoInlineEnabled()
+    public static function isAutoInlineEnabled()
 	{
-		return Main::instance()->settings['inline_css_files'] &&
+        return Main::instance()->settings['inline_css_files'] &&
 		       Main::instance()->settings['inline_css_files_below_size'] &&
 		       (int)Main::instance()->settings['inline_css_files_below_size_input'] > 0;
 	}
@@ -1983,8 +2038,22 @@ REGEX;
      */
     public static function hasImportRule($content)
     {
-        return stripos($content, '@import') !== false
-            || (strpos($content, '\\') !== false && preg_match('/@[a-z]{0,5}\\\\/i', $content));
+        if (stripos($content, '@import') === false
+            && (strpos($content, '\\') === false || ! preg_match('/@[a-z]{0,5}\\\\/i', $content))) {
+            return false;
+        }
+
+        if (strpos($content, '/*') === false) {
+            return true;
+        }
+
+        foreach (CssUrlRewriter::splitComments($content) as $isComment => $part) {
+            if ( ! $isComment && preg_match('/@(?:import|[a-z]{0,5}\\\\)/i', $part) ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -2008,9 +2077,9 @@ REGEX;
 	 * @return array|bool
      * @noinspection NestedPositiveIfStatementsInspection
      */
-	public static function isOptimizeCssEnabledByOtherParty($returnType = 'list')
+    public static function isOptimizeCssEnabledByOtherParty($returnType = 'list')
 	{
-		$pluginsToCheck = array(
+        $pluginsToCheck = array(
 			'autoptimize/autoptimize.php'            => 'Autoptimize',
 			'wp-rocket/wp-rocket.php'                => 'WP Rocket',
 			'wp-fastest-cache/wpFastestCache.php'    => 'WP Fastest Cache',
@@ -2022,150 +2091,171 @@ REGEX;
 			'breeze/breeze.php'                      => 'Breeze – WordPress Cache Plugin'
 		);
 
-		$cssOptimizeEnabledIn = array();
+        $cssOptimizeEnabledIn = array();
 
-		foreach ($pluginsToCheck as $plugin => $pluginTitle) {
+        foreach ($pluginsToCheck as $plugin => $pluginTitle) {
 			// "Autoptimize" check
-			if ($plugin === 'autoptimize/autoptimize.php' && wpacuIsPluginActive($plugin) && get_option('autoptimize_css')) {
-				$cssOptimizeEnabledIn[] = $pluginTitle;
+            if ($plugin === 'autoptimize/autoptimize.php' && wpacuIsPluginActive($plugin) && get_option('autoptimize_css')) {
+                $cssOptimizeEnabledIn[] = $pluginTitle;
 
-				if ($returnType === 'if_enabled') { return true; }
+                if ($returnType === 'if_enabled') {
+                    return true;
+                }
 			}
 
 			// "WP Rocket" check
-			if ($plugin === 'wp-rocket/wp-rocket.php' && wpacuIsPluginActive($plugin)) {
-				if (function_exists('get_rocket_option')) {
-					$wpRocketMinifyCss = trim(get_rocket_option('minify_css')) ?: false;
-					$wpRocketMinifyConcatenateCss = trim(get_rocket_option('minify_concatenate_css')) ?: false;
+            if ($plugin === 'wp-rocket/wp-rocket.php' && wpacuIsPluginActive($plugin)) {
+                if (function_exists('get_rocket_option')) {
+                    $wpRocketMinifyCss            = trim(get_rocket_option('minify_css')) ?: false;
+                    $wpRocketMinifyConcatenateCss = trim(get_rocket_option('minify_concatenate_css')) ?: false;
 				} else {
-					$wpRocketSettings  = get_option('wp_rocket_settings');
-					$wpRocketMinifyCss = isset($wpRocketSettings['minify_css']) && trim($wpRocketSettings['minify_css']);
-					$wpRocketMinifyConcatenateCss = isset($wpRocketSettings['minify_concatenate_css']) && trim($wpRocketSettings['minify_concatenate_css']);
+                    $wpRocketSettings             = get_option('wp_rocket_settings');
+                    $wpRocketMinifyCss            = isset($wpRocketSettings['minify_css']) && trim($wpRocketSettings['minify_css']);
+                    $wpRocketMinifyConcatenateCss = isset($wpRocketSettings['minify_concatenate_css']) && trim($wpRocketSettings['minify_concatenate_css']);
 				}
 
-				if ($wpRocketMinifyCss || $wpRocketMinifyConcatenateCss) {
-					$cssOptimizeEnabledIn[] = $pluginTitle;
+                if ($wpRocketMinifyCss || $wpRocketMinifyConcatenateCss) {
+                    $cssOptimizeEnabledIn[] = $pluginTitle;
 
-					if ($returnType === 'if_enabled') { return true; }
+                    if ($returnType === 'if_enabled') {
+                        return true;
+                    }
 				}
 			}
 
 			// "WP Fastest Cache" check
-			if ($plugin === 'wp-fastest-cache/wpFastestCache.php' && wpacuIsPluginActive($plugin)) {
-				$wpfcOptionsJson = get_option('WpFastestCache');
-				$wpfcOptions = @json_decode($wpfcOptionsJson, ARRAY_A);
+            if ($plugin === 'wp-fastest-cache/wpFastestCache.php' && wpacuIsPluginActive($plugin)) {
+                $wpfcOptionsJson = get_option('WpFastestCache');
+                $wpfcOptions     = @json_decode($wpfcOptionsJson, ARRAY_A);
 
-				if (isset($wpfcOptions['wpFastestCacheMinifyCss']) || isset($wpfcOptions['wpFastestCacheCombineCss'])) {
-					$cssOptimizeEnabledIn[] = $pluginTitle;
+                if (isset($wpfcOptions['wpFastestCacheMinifyCss']) || isset($wpfcOptions['wpFastestCacheCombineCss'])) {
+                    $cssOptimizeEnabledIn[] = $pluginTitle;
 
-					if ($returnType === 'if_enabled') { return true; }
+                    if ($returnType === 'if_enabled') {
+                        return true;
+                    }
 				}
 			}
 
 			// "W3 Total Cache" check
-			if ($plugin === 'w3-total-cache/w3-total-cache.php' && wpacuIsPluginActive($plugin)) {
-				$w3tcConfigMaster = Misc::getW3tcMasterConfig();
-				$w3tcEnableCss = (int)trim(Misc::extractBetween($w3tcConfigMaster, '"minify.css.enable":', ','), '" ');
+            if ($plugin === 'w3-total-cache/w3-total-cache.php' && wpacuIsPluginActive($plugin)) {
+                $w3tcConfigMaster = Misc::getW3tcMasterConfig();
+                $w3tcEnableCss    = (int)trim(Misc::extractBetween($w3tcConfigMaster, '"minify.css.enable":', ','), '" ');
 
-				if ($w3tcEnableCss === 1) {
-					$cssOptimizeEnabledIn[] = $pluginTitle;
+                if ($w3tcEnableCss === 1) {
+                    $cssOptimizeEnabledIn[] = $pluginTitle;
 
-					if ($returnType === 'if_enabled') { return true; }
+                    if ($returnType === 'if_enabled') {
+                        return true;
+                    }
 				}
 			}
 
 			// "SG Optimizer" check
-			if ($plugin === 'sg-cachepress/sg-cachepress.php' && wpacuIsPluginActive($plugin)) {
+            if ($plugin === 'sg-cachepress/sg-cachepress.php' && wpacuIsPluginActive($plugin)) {
 				if (class_exists('\SiteGround_Optimizer\Options\Options')
 				    && method_exists('\SiteGround_Optimizer\Options\Options', 'is_enabled')
 				    && @\SiteGround_Optimizer\Options\Options::is_enabled('siteground_optimizer_combine_css')) {
-					$cssOptimizeEnabledIn[] = $pluginTitle;
-					if ($returnType === 'if_enabled') { return true; }
+                    $cssOptimizeEnabledIn[] = $pluginTitle;
+
+                    if ($returnType === 'if_enabled') {
+                        return true;
+                    }
 				}
 			}
 
 			// "Fast Velocity Minify" check
-			if ($plugin === 'fast-velocity-minify/fvm.php' && wpacuIsPluginActive($plugin)) {
+            if ($plugin === 'fast-velocity-minify/fvm.php' && wpacuIsPluginActive($plugin)) {
 				// It's enough if it's active due to its configuration
-				$cssOptimizeEnabledIn[] = $pluginTitle;
+                $cssOptimizeEnabledIn[] = $pluginTitle;
 
-				if ($returnType === 'if_enabled') { return true; }
+                if ($returnType === 'if_enabled') {
+                    return true;
+                }
 			}
 
 			// "LiteSpeed Cache" check
-			if ($plugin === 'litespeed-cache/litespeed-cache.php' && wpacuIsPluginActive($plugin) && ($liteSpeedCacheConf = apply_filters('litespeed_cache_get_options', get_option('litespeed-cache-conf')))) {
-				if ( (isset($liteSpeedCacheConf['css_minify']) && $liteSpeedCacheConf['css_minify'])
+            if ($plugin === 'litespeed-cache/litespeed-cache.php' && wpacuIsPluginActive($plugin) && ($liteSpeedCacheConf = apply_filters('litespeed_cache_get_options', get_option('litespeed-cache-conf')))) {
+                if ( (isset($liteSpeedCacheConf['css_minify']) && $liteSpeedCacheConf['css_minify'])
 				     || (isset($liteSpeedCacheConf['css_combine']) && $liteSpeedCacheConf['css_combine']) ) {
-					$cssOptimizeEnabledIn[] = $pluginTitle;
+                    $cssOptimizeEnabledIn[] = $pluginTitle;
 
-					if ($returnType === 'if_enabled') { return true; }
+                    if ($returnType === 'if_enabled') {
+                        return true;
+                    }
 				}
 			}
 
 			// "Swift Performance Lite" check
-			if ($plugin === 'swift-performance-lite/performance.php' &&
+            if ($plugin === 'swift-performance-lite/performance.php' &&
                 class_exists('Swift_Performance_Lite') &&
                 method_exists('Swift_Performance_Lite', 'check_option') &&
                 wpacuIsPluginActive($plugin)) {
-				if ( @\Swift_Performance_Lite::check_option('merge-styles', 1) ) {
-					$cssOptimizeEnabledIn[] = $pluginTitle;
+                if ( @\Swift_Performance_Lite::check_option('merge-styles', 1) ) {
+                    $cssOptimizeEnabledIn[] = $pluginTitle;
 				}
 
-				if ($returnType === 'if_enabled') { return true; }
+                if ($returnType === 'if_enabled') {
+                    return true;
+                }
 			}
 
 			// "Breeze – WordPress Cache Plugin"
-			if ($plugin === 'breeze/breeze.php' && wpacuIsPluginActive($plugin)) {
-				$breezeBasicSettings    = get_option('breeze_basic_settings');
-				$breezeAdvancedSettings = get_option('breeze_advanced_settings');
+            if ($plugin === 'breeze/breeze.php' && wpacuIsPluginActive($plugin)) {
+                $breezeBasicSettings    = get_option('breeze_basic_settings');
+                $breezeAdvancedSettings = get_option('breeze_advanced_settings');
 
-				if (isset($breezeBasicSettings['breeze-minify-css'], $breezeAdvancedSettings['breeze-group-css'])
+                if (isset($breezeBasicSettings['breeze-minify-css'], $breezeAdvancedSettings['breeze-group-css'])
 				    && $breezeBasicSettings['breeze-minify-css'] && $breezeAdvancedSettings['breeze-group-css']) {
-					$cssOptimizeEnabledIn[] = $pluginTitle;
+                    $cssOptimizeEnabledIn[] = $pluginTitle;
 
-					if ($returnType === 'if_enabled') { return true; }
+                    if ($returnType === 'if_enabled') {
+                        return true;
+                    }
 				}
 			}
 		}
 
-		if ($returnType === 'if_enabled') { return false; }
+        if ($returnType === 'if_enabled') {
+            return false;
+        }
 
-		return $cssOptimizeEnabledIn;
+        return $cssOptimizeEnabledIn;
 	}
 
 	/**
 	 * @return bool
 	 */
-	public static function isWpRocketOptimizeCssDeliveryEnabled()
+    public static function isWpRocketOptimizeCssDeliveryEnabled()
 	{
-		if (wpacuIsPluginActive('wp-rocket/wp-rocket.php')) {
-			if (function_exists('get_rocket_option')) {
-				$wpRocketAsyncCss = trim(get_rocket_option('async_css')) ?: false;
+        if (wpacuIsPluginActive('wp-rocket/wp-rocket.php')) {
+            if (function_exists('get_rocket_option')) {
+                $wpRocketAsyncCss = trim(get_rocket_option('async_css')) ?: false;
 			} else {
-				$wpRocketSettings  = get_option('wp_rocket_settings');
-				$wpRocketAsyncCss = isset($wpRocketSettings['async_css']) && trim($wpRocketSettings['async_css']);
+                $wpRocketSettings = get_option('wp_rocket_settings');
+                $wpRocketAsyncCss = isset($wpRocketSettings['async_css']) && trim($wpRocketSettings['async_css']);
 			}
 
-			return $wpRocketAsyncCss;
+            return $wpRocketAsyncCss;
 		}
 
-		return false;
+        return false;
 	}
 
 	/**
 	 * @return bool
 	 */
-	public static function wpfcMinifyCssEnabledOnly()
+    public static function wpfcMinifyCssEnabledOnly()
 	{
-		if (wpacuIsPluginActive('wp-fastest-cache/wpFastestCache.php')) {
-			$wpfcOptionsJson = get_option('WpFastestCache');
-			$wpfcOptions     = @json_decode($wpfcOptionsJson, ARRAY_A);
+        if (wpacuIsPluginActive('wp-fastest-cache/wpFastestCache.php')) {
+            $wpfcOptionsJson = get_option('WpFastestCache');
+            $wpfcOptions     = @json_decode($wpfcOptionsJson, ARRAY_A);
 
 			// "Minify CSS" is enabled, "Combine CSS" is disabled
-			return isset($wpfcOptions['wpFastestCacheMinifyCss']) && ! isset($wpfcOptions['wpFastestCacheCombineCss']);
+            return isset($wpfcOptions['wpFastestCacheMinifyCss']) && ! isset($wpfcOptions['wpFastestCacheCombineCss']);
 		}
 
-		return false;
+        return false;
 	}
 
 	/**
@@ -2173,27 +2263,27 @@ REGEX;
 	 *
 	 * @return mixed
 	 */
-	public static function ignoreDependencyRuleAndKeepChildrenLoaded($htmlSource)
+    public static function ignoreDependencyRuleAndKeepChildrenLoaded($htmlSource)
 	{
-		$ignoreChild = Main::instance()->getIgnoreChildren();
+        $ignoreChild = Main::instance()->getIgnoreChildren();
 
 		if ( ! empty($ignoreChild['styles']) ) {
-			foreach (array_keys($ignoreChild['styles']) as $styleHandle) {
+            foreach (array_keys($ignoreChild['styles']) as $styleHandle) {
 				// Always load the Dashicons if the top admin bar (toolbar) is shown
-				if ($styleHandle === 'dashicons' && is_admin_bar_showing()) {
-					continue;
+                if ($styleHandle === 'dashicons' && is_admin_bar_showing()) {
+                    continue;
 				}
 
-				if (isset(Main::instance()->wpAllStyles['registered'][$styleHandle]->src, Main::instance()->ignoreChildren['styles'][$styleHandle.'_has_unload_rule']) && Main::instance()->wpAllStyles['registered'][$styleHandle]->src && Main::instance()->ignoreChildren['styles'][$styleHandle.'_has_unload_rule']) {
-					if ($scriptExtraAfterHtml = self::generateInlineAssocHtmlForHandle($styleHandle)) {
-						$htmlSource = str_replace($scriptExtraAfterHtml, '', $htmlSource);
+                if (isset(Main::instance()->wpAllStyles['registered'][$styleHandle]->src, Main::instance()->ignoreChildren['styles'][$styleHandle . '_has_unload_rule']) && Main::instance()->wpAllStyles['registered'][$styleHandle]->src && Main::instance()->ignoreChildren['styles'][$styleHandle . '_has_unload_rule']) {
+                    if ($scriptExtraAfterHtml = self::generateInlineAssocHtmlForHandle($styleHandle)) {
+                        $htmlSource = str_replace($scriptExtraAfterHtml, '', $htmlSource);
 					}
 
-					$listWithMatches   = array();
-					$listWithMatches[] = 'data-wpacu-style-handle=[\'"]'.$styleHandle.'[\'"]';
+                    $listWithMatches   = array();
+                    $listWithMatches[] = 'data-wpacu-style-handle=[\'"]' . $styleHandle . '[\'"]';
 
-					if ($styleSrc = Main::instance()->wpAllStyles['registered'][$styleHandle]->src) {
-						$listWithMatches[] = OptimizeCommon::getSourceRelPath($styleSrc);
+                    if ($styleSrc = Main::instance()->wpAllStyles['registered'][$styleHandle]->src) {
+                        $listWithMatches[] = OptimizeCommon::getSourceRelPath($styleSrc);
 					}
 
 					$htmlSource = CleanUp::cleanLinkTagFromHtmlSource($listWithMatches, $htmlSource);
@@ -2201,7 +2291,7 @@ REGEX;
 			}
 		}
 
-		return $htmlSource;
+        return $htmlSource;
 	}
 
 	/**
@@ -2212,41 +2302,41 @@ REGEX;
 	 *
 	 * @return array
 	 */
-	public static function getInlineAssociatedWithLinkHandle($styleTagOrHandle, $wpacuRegisteredStyles, $from = 'tag', $return = 'value')
+    public static function getInlineAssociatedWithLinkHandle($styleTagOrHandle, $wpacuRegisteredStyles, $from = 'tag', $return = 'value')
 	{
-		$styleExtraAfter = '';
+        $styleExtraAfter = '';
 
-		if ($from === 'tag') {
-			preg_match_all('#data-wpacu-style-handle=([\'])' . '(.*)' . '(\1)#Usmi', $styleTagOrHandle, $outputMatches);
-			$styleHandle = (isset($outputMatches[2][0]) && $outputMatches[2][0]) ? trim($outputMatches[2][0], '"\'') : '';
+        if ($from === 'tag') {
+            preg_match_all('#data-wpacu-style-handle=([\'])' . '(.*)' . '(\1)#Usmi', $styleTagOrHandle, $outputMatches);
+            $styleHandle = (isset($outputMatches[2][0]) && $outputMatches[2][0]) ? trim($outputMatches[2][0], '"\'') : '';
 		} else {
-			$styleHandle = $styleTagOrHandle;
+            $styleHandle = $styleTagOrHandle;
 		}
 
-		if ($return === 'value' && $styleHandle && isset($wpacuRegisteredStyles[$styleHandle]->extra)) {
-			$styleExtraArray = $wpacuRegisteredStyles[$styleHandle]->extra;
+        if ($return === 'value' && $styleHandle && isset($wpacuRegisteredStyles[$styleHandle]->extra)) {
+            $styleExtraArray = $wpacuRegisteredStyles[$styleHandle]->extra;
 
-			if (isset($styleExtraArray['after']) && ! empty($styleExtraArray['after'])) {
-				$styleExtraAfter .= "<style id='".$styleHandle."-inline-css' ".Misc::getStyleTypeAttribute().">\n";
+            if (isset($styleExtraArray['after']) && ! empty($styleExtraArray['after'])) {
+                $styleExtraAfter .= "<style id='" . $styleHandle . "-inline-css' " . Misc::getStyleTypeAttribute() . ">\n";
 
-				foreach ($styleExtraArray['after'] as $afterData) {
-					if (! is_bool($afterData)) {
-						$styleExtraAfter .= $afterData."\n";
+                foreach ($styleExtraArray['after'] as $afterData) {
+                    if ( ! is_bool($afterData) ) {
+                        $styleExtraAfter .= $afterData . "\n";
 					}
 				}
 
-				$styleExtraAfter .= '</style>';
+                $styleExtraAfter .= '</style>';
 			}
 
-			return array('after' => $styleExtraAfter);
+            return array('after' => $styleExtraAfter);
 		}
 
-		if ( $return === 'html' && $styleHandle ) {
+        if ( $return === 'html' && $styleHandle ) {
 			// 'after' is the only one for inline CSS; there's no 'data' or 'before' like in the inline JS
-			return array('after' => self::generateInlineAssocHtmlForHandle($styleHandle));
+            return array('after' => self::generateInlineAssocHtmlForHandle($styleHandle));
 		}
 
-		return array('after' => array());
+        return array('after' => array());
 	}
 
 	/**
@@ -2255,18 +2345,18 @@ REGEX;
 	 *
 	 * @return string
 	 */
-	public static function generateInlineAssocHtmlForHandle($handle, $inlineStyleContent = '')
+    public static function generateInlineAssocHtmlForHandle($handle, $inlineStyleContent = '')
 	{
-		global $wp_styles;
+        global $wp_styles;
 
-		if ( ! $inlineStyleContent ) {
-			$inlineStyleContent = $wp_styles->print_inline_style( $handle, false );
+        if ( ! $inlineStyleContent ) {
+            $inlineStyleContent = $wp_styles->print_inline_style( $handle, false );
 		}
 
-		$output = '';
+        $output = '';
 
-		if ( $inlineStyleContent ) {
-			$output = sprintf(
+        if ( $inlineStyleContent ) {
+            $output = sprintf(
 				"<style id='%s-inline-css'%s>\n%s\n</style>",
 				esc_attr( $handle ),
 				Misc::getStyleTypeAttribute(),
@@ -2274,7 +2364,7 @@ REGEX;
 			);
 		}
 
-		return $output;
+        return $output;
 	}
 
 	/**
@@ -2282,26 +2372,26 @@ REGEX;
 	 *
 	 * @return array|string|string[]
 	 */
-	public function appendNoScriptCertainLinkTags($htmlSource)
+    public function appendNoScriptCertainLinkTags($htmlSource)
 	{
-		preg_match_all('#<link[^>]*(data-wpacu-preload-it-async)[^>]*(>)#Umi', $htmlSource, $matchesSourcesFromTags, PREG_SET_ORDER);
+        preg_match_all('#<link[^>]*(data-wpacu-preload-it-async)[^>]*(>)#Umi', $htmlSource, $matchesSourcesFromTags, PREG_SET_ORDER);
 
-		$noScripts = '';
+        $noScripts = '';
 
-		if (! empty($matchesSourcesFromTags)) {
-			foreach ($matchesSourcesFromTags as $matchedValues) {
-				$matchedTag = $matchedValues[0];
+        if ( ! empty($matchesSourcesFromTags) ) {
+            foreach ($matchesSourcesFromTags as $matchedValues) {
+                $matchedTag = $matchedValues[0];
 
-				$mediaAttrValue = Misc::getValueFromTag($matchedTag, 'media');
-				$hrefAttrValue  = Misc::getValueFromTag($matchedTag);
+                $mediaAttrValue = Misc::getValueFromTag($matchedTag, 'media');
+                $hrefAttrValue  = Misc::getValueFromTag($matchedTag);
 
-				$noScripts .= '<noscript><link rel="stylesheet" href="'.$hrefAttrValue.'" media="'.$mediaAttrValue.'" /></noscript>'."\n";
+                $noScripts .= '<noscript><link rel="stylesheet" href="' . $hrefAttrValue . '" media="' . $mediaAttrValue . '" /></noscript>' . "\n";
 			}
 		}
 
-		$noScripts = apply_filters('wpacu_internal_add_noscript_css_link_tags', $noScripts);
+        $noScripts = apply_filters('wpacu_internal_add_noscript_css_link_tags', $noScripts);
 
-		return str_replace(self::MOVE_NOSCRIPT_TO_BODY_FOR_CERTAIN_LINK_TAGS, $noScripts, $htmlSource);
+        return str_replace(self::MOVE_NOSCRIPT_TO_BODY_FOR_CERTAIN_LINK_TAGS, $noScripts, $htmlSource);
 	}
 
     /**
@@ -2318,7 +2408,7 @@ REGEX;
         // Always in the front-end view
         // Do not combine if there's a POST request as there could be assets loading conditionally
         // that might not be needed when the page is accessed without POST, making the final CSS file larger
-        if (! empty($_POST) || is_admin()) {
+        if ( ! empty($_POST) || is_admin() ) {
             return false; // Do not combine
         }
 
@@ -2328,7 +2418,7 @@ REGEX;
             return false;
         }
 
-        if (! OptimizeCommon::doCombineIsRegularPage()) {
+        if ( ! OptimizeCommon::doCombineIsRegularPage() ) {
             return false;
         }
 

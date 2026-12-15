@@ -55,7 +55,7 @@ class Overview
 
         $missingIds = array_values(array_diff($termTaxonomyIds, array_keys($cachedTermDetails)));
 
-        if ( ! empty($missingIds)) {
+        if ( ! empty($missingIds) ) {
             global $wpdb;
 
             $placeholders = implode(', ', array_fill(0, count($missingIds), '%d'));
@@ -105,7 +105,7 @@ class Overview
             }
 
             foreach ($missingIds as $missingId) {
-                if ( ! array_key_exists($missingId, $cachedTermDetails)) {
+                if ( ! array_key_exists($missingId, $cachedTermDetails) ) {
                     $cachedTermDetails[$missingId] = false;
                 }
             }
@@ -148,8 +148,8 @@ class Overview
                 continue;
             }
 
-            $termData      = $termDetails[$termTaxonomyId];
-            $postsCount    = (int)$termData['posts_count'];
+            $termData       = $termDetails[$termTaxonomyId];
+            $postsCount     = (int)$termData['posts_count'];
             $postsCountText = sprintf(
                 _n('%s post', '%s posts', $postsCount, 'wp-asset-clean-up'),
                 number_format_i18n($postsCount)
@@ -186,11 +186,11 @@ class Overview
 
         $missingIds = array_values(array_diff($postIds, array_keys($cachedLabels)));
 
-        if ( ! empty($missingIds)) {
+        if ( ! empty($missingIds) ) {
             foreach ($missingIds as $missingId) {
                 $post = get_post($missingId);
 
-                if ( ! isset($post->ID, $post->post_type)) {
+                if ( ! isset($post->ID, $post->post_type) ) {
                     $cachedLabels[$missingId] = sprintf(
                         __('Unknown or deleted singular page — ID: %d', 'wp-asset-clean-up'),
                         $missingId
@@ -232,12 +232,12 @@ class Overview
      */
     public static function getPostTooltipText($postData, $includeTrashNotice = false)
     {
-        if ( ! isset($postData->post_title, $postData->post_type)) {
+        if ( ! isset($postData->post_title, $postData->post_type) ) {
             return '';
         }
 
         $postTitle = trim((string)$postData->post_title);
-        $postSlug = isset($postData->post_name) ? trim(rawurldecode((string)$postData->post_name)) : '';
+        $postSlug  = isset($postData->post_name) ? trim(rawurldecode((string)$postData->post_name)) : '';
 
         if ($postTitle === '') {
             $postTitle = __('(no title)', 'wp-asset-clean-up');
@@ -285,11 +285,13 @@ class Overview
     public static function countPagesWithOptions($results)
     {
         $records = isset($results['posts']) && is_array($results['posts']) ? $results['posts'] : array();
-        if (! empty($results['homepage'])) {
+
+        if ( ! empty($results['homepage']) ) {
             $records[] = $results['homepage'];
         }
         $knownOptions = self::getPageOptionsToText();
-        $count = 0;
+        $count        = 0;
+
         foreach ($records as $record) {
             if (isset($record['options']) && is_array($record['options'])
                 && array_filter(array_intersect_key($record['options'], $knownOptions))) {
@@ -376,7 +378,7 @@ class Overview
         if (isset($handleData[$handleDataKey])) {
             if ( isset($handleData[$handleDataKey]['post_type']) && ! empty($handleData[$handleDataKey]['post_type']) ) {
                 $outputGroupKey = 'unload_bulk_post_type';
-                $ruleKey = 'unload_bulk_post_type';
+                $ruleKey        = 'unload_bulk_post_type';
 
                 $handleChangesOutputs[$outputGroupKey]  = '';
 
@@ -385,7 +387,7 @@ class Overview
                 $postTypesOutputs = array();
 
                 foreach ($handleData[$handleDataKey]['post_type'] as $postType) {
-                    $output = '<span style="color: #cc0000;">' . $postType . Overview::anyNoPostTypeEntriesMsg($postType) . '</span>';
+                    $output = '<span style="color: #cc0000;">' . esc_html($postType) . Overview::anyNoPostTypeEntriesMsg($postType) . '</span>';
 
                     $postTypesOutputs[] = self::renderNoWrapRuleOutput(
                         $output,
@@ -446,7 +448,7 @@ class Overview
                 $handleChangesOutputs[$outputGroupKey] = self::wrapRuleViewChangeOutput($handleChangesOutputs[$outputGroupKey], $ruleKey);
         }
 
-        $handleDataKey = 'unload_on_this_page';
+        $handleDataKey  = 'unload_on_this_page';
         $outputGroupKey = 'unload_on_these_posts';
 
         // On this page: post, page, attachment, custom post type
@@ -571,7 +573,7 @@ class Overview
         }
 
         // Load exceptions? Per page, via RegEx, if user is logged-in
-        $handleDataKey = $ruleKey =  'load_exception_on_home_page';
+        $handleDataKey  = $ruleKey =  'load_exception_on_home_page';
         $outputGroupKey = $handleDataKey;
 
         if (isset($handleData[$handleDataKey]) && $handleData[$handleDataKey]) {
@@ -590,7 +592,7 @@ class Overview
 
         if ( ! empty($handleData['load_exception_on_this_page']['post']) ) {
             $outputGroupKey = 'load_exception_on_this_post';
-            $ruleKey = 'load_exception_on_this_post';
+            $ruleKey        = 'load_exception_on_this_post';
 
             $handleChangesOutputs[$outputGroupKey] = '<span style="color: green;">Loaded (as an exception) on these specific posts, pages, products, or other entries: ';
 
@@ -637,7 +639,7 @@ class Overview
         // e.g. Unloaded site-wide, but loaded on all 'product' (WooCommerce) pages
         if (isset($handleData['load_exception_post_type'])) {
             $outputGroupKey = 'load_exception_post_type';
-            $ruleKey = 'load_exception_post_type';
+            $ruleKey        = 'load_exception_post_type';
 
             $handleChangesOutputs[$outputGroupKey] = '<span style="color: green;">Loaded (as an exception)</span> in all pages of the following post types: ';
 
@@ -647,7 +649,7 @@ class Overview
 
             foreach ($handleData['load_exception_post_type'] as $postType) {
                 $output = self::renderNoWrapRuleOutput(
-                    '<strong>' . $postType . '</strong>' . Overview::anyNoPostTypeEntriesMsg($postType),
+                    '<strong>' . esc_html($postType) . '</strong>' . Overview::anyNoPostTypeEntriesMsg($postType),
                     $handleData,
                     $ruleKey,
                     $postType
@@ -724,6 +726,7 @@ class Overview
 
             $handleChangesOutputs['load_exception_notice'] = '<div><small><strong>' . esc_html__('Orphaned load exceptions:', 'wp-asset-clean-up') . '</strong> <em>' . esc_html__('There are no unload rules for this asset, so its load exceptions have nothing to override and can be removed in Edit Mode. When the asset is enqueued, it loads normally without these exceptions.', 'wp-asset-clean-up') . '</em></small>&nbsp;' .
                                                             ' ' . $clearLoadExceptionsArea . '</div><div style="clear:both;"></div>';
+
             foreach ($handleChangesOutputs as $outputKey => $output) {
                 if (strpos($outputKey, 'load') === 0) {
                     $handleChangesOutputs[$outputKey] = '<div class="wpacu-overview-orphaned-load-exception">' . $output . '</div>';
@@ -822,7 +825,7 @@ class Overview
             $wpacuFrontPageUnloadsArray = wpacuJsonDecodeToArray($wpacuFrontPageUnloads);
 
             foreach (array('styles', 'scripts') as $assetType) {
-                if ( ! empty($wpacuFrontPageUnloadsArray[$assetType])) {
+                if ( ! empty($wpacuFrontPageUnloadsArray[$assetType]) ) {
                     foreach ($wpacuFrontPageUnloadsArray[$assetType] as $assetHandle) {
                         $allHandles[$assetType][$assetHandle]['unload_on_home_page'] = 1;
                         }
@@ -837,7 +840,7 @@ class Overview
             $wpacuFrontPageLoadExceptionsArray = wpacuJsonDecodeToArray($wpacuFrontPageLoadExceptions);
 
             foreach (array('styles', 'scripts') as $assetType) {
-                if ( ! empty($wpacuFrontPageLoadExceptionsArray[$assetType])) {
+                if ( ! empty($wpacuFrontPageLoadExceptionsArray[$assetType]) ) {
                     foreach ($wpacuFrontPageLoadExceptionsArray[$assetType] as $assetHandle) {
                         $allHandles[$assetType][$assetHandle]['load_exception_on_home_page'] = 1;
                         }
@@ -850,9 +853,9 @@ class Overview
 
         if ($wpacuFrontPageData) {
             $wpacuFrontPageDataArray = wpacuJsonDecodeToArray($wpacuFrontPageData);
-            if ( ! empty($wpacuFrontPageDataArray['scripts'])) {
+            if ( ! empty($wpacuFrontPageDataArray['scripts']) ) {
                 foreach ($wpacuFrontPageDataArray['scripts'] as $assetHandle => $assetData) {
-                    if ( ! empty($assetData['attributes'])) {
+                    if ( ! empty($assetData['attributes']) ) {
                         // async, defer attributes
                         $allHandles['scripts'][$assetHandle]['script_attrs']['home_page'] = $assetData['attributes'];
                         }
@@ -860,7 +863,7 @@ class Overview
             }
 
             // Do not apply "async", "defer" exceptions (e.g. "defer" is applied site-wide, except the home page)
-            if ( ! empty($wpacuFrontPageDataArray['scripts_attributes_no_load'])) {
+            if ( ! empty($wpacuFrontPageDataArray['scripts_attributes_no_load']) ) {
                 foreach ($wpacuFrontPageDataArray['scripts_attributes_no_load'] as $assetHandle => $assetAttrsNoLoad) {
                     $allHandles['scripts'][$assetHandle]['attrs_no_load']['home_page'] = $assetAttrsNoLoad;
                     }
@@ -931,16 +934,16 @@ SQL;
                             }
                     }
                 } elseif ($wpacuValues['meta_key'] === '_' . $wpacuPluginId . '_data') {
-                    if ( ! empty($decodedValues['scripts'])) {
+                    if ( ! empty($decodedValues['scripts']) ) {
                         foreach ($decodedValues['scripts'] as $assetHandle => $scriptData) {
-                            if ( ! empty($scriptData['attributes'])) {
+                            if ( ! empty($scriptData['attributes']) ) {
                                 // async, defer attributes
                                 $allHandles['scripts'][$assetHandle]['script_attrs'][$refKey][$refId] = $scriptData['attributes'];
                                 }
                         }
                     }
 
-                    if ( ! empty($decodedValues['scripts_attributes_no_load'])) {
+                    if ( ! empty($decodedValues['scripts_attributes_no_load']) ) {
                         foreach ($decodedValues['scripts_attributes_no_load'] as $assetHandle => $scriptNoLoadAttrs) {
                             $allHandles['scripts'][$assetHandle]['attrs_no_load'][$refKey][$refId] = $scriptNoLoadAttrs;
                             }
@@ -983,10 +986,10 @@ SQL;
                 }
 
             foreach ($allPossibleDataTypes as $dataType) {
-                if ( ! empty($wpacuGlobalDataArray[$assetType][$dataType])) {
+                if ( ! empty($wpacuGlobalDataArray[$assetType][$dataType]) ) {
                     foreach ($wpacuGlobalDataArray[$assetType][$dataType] as $assetHandle => $dataValue) {
                         if ($dataType === 'everywhere' && $assetType === 'scripts' && isset($dataValue['attributes'])) {
-                            if ( ! is_array($dataValue['attributes']) || count($dataValue['attributes']) === 0) {
+                            if ( ! is_array($dataValue['attributes']) || count($dataValue['attributes']) === 0 ) {
                                 continue;
                             }
                             // async/defer applied site-wide
@@ -1003,7 +1006,7 @@ SQL;
 
             // [Advanced/Pro ones]
             foreach (array('unload_regex', 'load_regex') as $unloadType) {
-                if ( ! empty($wpacuGlobalDataArray[$assetType][$unloadType])) {
+                if ( ! empty($wpacuGlobalDataArray[$assetType][$unloadType]) ) {
                     foreach ($wpacuGlobalDataArray[$assetType][$unloadType] as $assetHandle => $unloadData) {
                         if (isset($unloadData['enable'], $unloadData['value']) && $unloadData['enable'] && $unloadData['value']) {
                             $allHandles[$assetType][$assetHandle][$unloadType] = $unloadData['value'];
@@ -1016,7 +1019,7 @@ SQL;
 
         // [Advanced/Pro ones]
         // Do not apply "async", "defer" exceptions (e.g. "defer" is applied site-wide, except the 404, search, date)
-        if ( ! empty($wpacuGlobalDataArray['scripts_attributes_no_load'])) {
+        if ( ! empty($wpacuGlobalDataArray['scripts_attributes_no_load']) ) {
             foreach ($wpacuGlobalDataArray['scripts_attributes_no_load'] as $unloadedIn => $unloadedInValues) {
                 foreach ($unloadedInValues as $assetHandle => $assetAttrsNoLoad) {
                     $allHandles['scripts'][$assetHandle]['attrs_no_load'][$unloadedIn] = $assetAttrsNoLoad;
@@ -1032,7 +1035,7 @@ SQL;
         $wpacuGlobalUnloadDataArray = wpacuJsonDecodeToArray($wpacuGlobalUnloadData);
 
         foreach (array('styles', 'scripts') as $assetType) {
-            if ( ! empty($wpacuGlobalUnloadDataArray[$assetType])) {
+            if ( ! empty($wpacuGlobalUnloadDataArray[$assetType]) ) {
                 foreach ($wpacuGlobalUnloadDataArray[$assetType] as $assetHandle) {
                     $allHandles[$assetType][$assetHandle]['unload_site_wide'] = 1;
                     }
@@ -1046,7 +1049,7 @@ SQL;
         $wpacuBulkUnloadDataArray = wpacuJsonDecodeToArray($wpacuBulkUnloadData);
 
         foreach (array('styles', 'scripts') as $assetType) {
-            if ( ! empty($wpacuBulkUnloadDataArray[$assetType])) {
+            if ( ! empty($wpacuBulkUnloadDataArray[$assetType]) ) {
                 foreach ($wpacuBulkUnloadDataArray[$assetType] as $unloadBulkType => $unloadBulkValues) {
                     if (empty($unloadBulkValues)) {
                         continue;
@@ -1078,7 +1081,7 @@ SQL;
 
         // Keep handles with alternatives visible even when they have no unload rules.
         foreach (\WpAssetCleanUp\OptimiseAssets\AlternativeAssets::getRules() as $alternativeRule) {
-            if ( ! \WpAssetCleanUp\OptimiseAssets\AlternativeAssets::supportsAssetType($alternativeRule['type'])) {
+            if ( ! \WpAssetCleanUp\OptimiseAssets\AlternativeAssets::supportsAssetType($alternativeRule['type']) ) {
                 continue;
             }
             $alternativeType = $alternativeRule['type'] === 'css' ? 'styles' : 'scripts';
@@ -1135,7 +1138,7 @@ SQL;
         // 2) For the homepage set as latest posts (e.g. not a single page set as the front page, this is included in the previous check)
         $globalPageOptionsList = wpacuGetGlobalData();
 
-        if ( ! empty($globalPageOptionsList['page_options']['homepage'])) {
+        if ( ! empty($globalPageOptionsList['page_options']['homepage']) ) {
             $this->data['page_options_results']['homepage'] = array('options' => $globalPageOptionsList['page_options']['homepage']);
         }
         // [/PAGE OPTIONS]
@@ -1206,7 +1209,7 @@ SQL;
             ksort($handleData['attrs_no_load']['post']);
 
             foreach ($handleData['attrs_no_load']['post'] as $postId => $attrList) {
-                if ( ! in_array($attr, $attrList, true)) {
+                if ( ! in_array($attr, $attrList, true) ) {
                     continue;
                 }
 
@@ -1219,7 +1222,7 @@ SQL;
                 );
             }
 
-            if ( ! empty($postItems)) {
+            if ( ! empty($postItems) ) {
                 $exceptions[] = '<strong>Posts:</strong> ' . self::maybeCollapseScriptAttrItemsOutput(
                     $postItems,
                     $itemsLimit,
@@ -1235,7 +1238,7 @@ SQL;
             ksort($handleData['attrs_no_load']['term']);
 
             foreach ($handleData['attrs_no_load']['term'] as $termId => $attrList) {
-                if ( ! in_array($attr, $attrList, true)) {
+                if ( ! in_array($attr, $attrList, true) ) {
                     continue;
                 }
 
@@ -1264,7 +1267,7 @@ SQL;
             ksort($handleData['attrs_no_load']['user']);
 
             foreach ($handleData['attrs_no_load']['user'] as $userId => $attrList) {
-                if ( ! in_array($attr, $attrList, true)) {
+                if ( ! in_array($attr, $attrList, true) ) {
                     continue;
                 }
 
@@ -1277,7 +1280,7 @@ SQL;
                 );
             }
 
-            if ( ! empty($userItems)) {
+            if ( ! empty($userItems) ) {
                 $exceptions[] = '<strong>Authors:</strong> ' . self::maybeCollapseScriptAttrItemsOutput(
                     $userItems,
                     $itemsLimit,
@@ -1295,7 +1298,7 @@ SQL;
                 continue;
             }
 
-            if ( ! in_array($attr, $attrList, true)) {
+            if ( ! in_array($attr, $attrList, true) ) {
                 continue;
             }
 
@@ -1322,7 +1325,7 @@ SQL;
             );
         }
 
-        if ( ! empty($otherPageItems)) {
+        if ( ! empty($otherPageItems) ) {
             $exceptions[] = '<strong>Other pages:</strong> ' . self::maybeCollapseScriptAttrItemsOutput(
                 $otherPageItems,
                 $itemsLimit,
@@ -1437,7 +1440,7 @@ SQL;
                 if ($exceptionsOutput) {
                     $siteWideOutput .= '<span class="wpacu-script-attr-exceptions">
                         <span class="wpacu-script-attr-except-badge">except</span>
-                        '.$exceptionsOutput.'
+                        ' . $exceptionsOutput . '
                     </span>';
                 }
 
@@ -1459,7 +1462,7 @@ SQL;
         foreach ($orphanAttrsNoLoad as $attr) {
             $exceptionsOutput = self::getScriptAttrNoLoadExceptionsOutput($handleData, $attr);
 
-            if ( ! $exceptionsOutput) {
+            if ( ! $exceptionsOutput ) {
                 continue;
             }
 
@@ -1719,8 +1722,8 @@ SQL;
         $taxonomy    = $termData->taxonomy;
         $termLink    = taxonomy_exists($taxonomy) ? get_term_link($termData, $taxonomy) : false;
 
-		if ( ! is_string($termLink)) {
-			return '<span style="color: darkred; font-style: italic;">Taxonomy for term ID ' . esc_html($termId) . ' is not registered anymore</span>';
+        if ( ! is_string($termLink) ) {
+            return '<span style="color: darkred; font-style: italic;">Taxonomy for term ID ' . esc_html($termId) . ' is not registered anymore</span>';
 		}
 
         $termRelLink = str_replace(site_url(), '', $termLink);
@@ -1824,7 +1827,7 @@ SQL;
             }
 
             // [Advanced/Pro ones]
-            if ( ! $isHardcoded) {
+            if ( ! $isHardcoded ) {
                 // [/Advanced/Pro ones]
                 ?>
                 <strong><span style="color: green;"><?php echo esc_html($handle); ?></span></strong>
@@ -1891,6 +1894,7 @@ SQL;
 
             // If called from "Bulk Changes" -> "Preloads"
             $preloadedStatus = isset($data['assets_info'][$assetType][$handle]['preloaded_status']) ? $data['assets_info'][$assetType][$handle]['preloaded_status'] : false;
+
             if ($preloadedStatus === 'async') {
                 echo '&nbsp;(<strong><em>' . $preloadedStatus . '</em></strong>)';
             }
@@ -1936,9 +1940,9 @@ SQL;
             }
 
             if (isset($handleExtras[0])) {
-                $handleExtras[0] = ' <span style="font-weight: 300; color: grey;">/</span> '.$handleExtras[0];
+                $handleExtras[0] = ' <span style="font-weight: 300; color: grey;">/</span> ' . $handleExtras[0];
             } elseif (isset($handleExtras[1])) {
-                $handleExtras[1] = ' <span style="font-weight: 300; color: grey;">/</span> '.$handleExtras[1];
+                $handleExtras[1] = ' <span style="font-weight: 300; color: grey;">/</span> ' . $handleExtras[1];
             }
 
             /*
@@ -1960,7 +1964,7 @@ SQL;
                  * Async, Defer attributes
                  */
                 // Per home page
-                if ( ! empty($handleData['script_attrs']['home_page'])) {
+                if ( ! empty($handleData['script_attrs']['home_page']) ) {
                     ksort($handleData['script_attrs']['home_page']);
                     $handleExtras[2] = 'Homepage attributes: ';
 
@@ -1981,7 +1985,7 @@ SQL;
                 }
 
                 // Date archive pages
-                if ( ! empty($handleData['script_attrs']['date'])) {
+                if ( ! empty($handleData['script_attrs']['date']) ) {
                     ksort($handleData['script_attrs']['date']);
                     $handleExtras[22] = 'Date archive attributes: ';
 
@@ -2002,7 +2006,7 @@ SQL;
                 }
 
                 // 404 page
-                if ( ! empty($handleData['script_attrs']['404'])) {
+                if ( ! empty($handleData['script_attrs']['404']) ) {
                     ksort($handleData['script_attrs']['404']);
                     $handleExtras[23] = '404 Not Found attributes: ';
 
@@ -2023,7 +2027,7 @@ SQL;
                 }
 
                 // Search results page
-                if ( ! empty($handleData['script_attrs']['search'])) {
+                if ( ! empty($handleData['script_attrs']['search']) ) {
                     ksort($handleData['script_attrs']['search']);
                     $handleExtras[24] = 'Search results attributes: ';
 
@@ -2087,7 +2091,7 @@ SQL;
                 }
 
                 // Per post page
-                if ( ! empty($handleData['script_attrs']['post'])) {
+                if ( ! empty($handleData['script_attrs']['post']) ) {
                     $handleExtras[3] = 'Per post attributes: ';
 
                     $ruleKey = 'post_script_attr';
@@ -2157,7 +2161,7 @@ SQL;
                 }
 
                 // User archive page (specific author)
-                if ( ! empty($handleData['script_attrs']['user'])) {
+                if ( ! empty($handleData['script_attrs']['user']) ) {
                     $ruleKey = 'author_archive_script_attr';
 
                     $handleExtras[31] = 'Per author page attributes: ';
@@ -2225,7 +2229,7 @@ SQL;
                 }
 
                 // Per category page
-                if ( ! empty($handleData['script_attrs']['term'])) {
+                if ( ! empty($handleData['script_attrs']['term']) ) {
                     $handleExtras[33] = 'Per taxonomy attributes: ';
 
                     $taxPagesList = '';
@@ -2233,7 +2237,7 @@ SQL;
                     foreach ($handleData['script_attrs']['term'] as $termId => $attrList) {
                         $taxData = term_exists((int)$termId) ? get_term($termId) : false;
 
-                        if ( ! $taxData || (isset($taxData->errors['invalid_taxonomy']) && ! empty($taxData->errors['invalid_taxonomy']))) {
+                        if ( ! $taxData || (isset($taxData->errors['invalid_taxonomy']) && ! empty($taxData->errors['invalid_taxonomy'])) ) {
                             if (self::isEditMode()) {
                                 $formattedValuesArray = array_map(static function ($value) use ($handleData, $termId) {
                                     return self::renderNoWrapRuleOutput(
@@ -2255,9 +2259,9 @@ SQL;
                             $termLink    = taxonomy_exists($taxonomy) ? get_term_link($taxData, $taxonomy) : false;
                             $termRelLink = is_string($termLink) ? str_replace(site_url(), '', $termLink) : '';
 
-							if ( ! is_string($termLink)) {
-								$taxPagesList .= '<span style="color: darkred; font-style: italic;">Error: Taxonomy for term ID ' . esc_html($termId) . ' is not registered anymore (rule does not apply)</span> | &nbsp;&nbsp;&nbsp; ';
-								continue;
+                            if ( ! is_string($termLink) ) {
+                                $taxPagesList .= '<span style="color: darkred; font-style: italic;">Error: Taxonomy for term ID ' . esc_html($termId) . ' is not registered anymore (rule does not apply)</span> | &nbsp;&nbsp;&nbsp; ';
+                                continue;
 							}
 
                             if (self::isEditMode()) {
@@ -2308,7 +2312,7 @@ SQL;
                         }
 
                         // Are there any exceptions? e.g. async, defer unloaded site-wide, but loaded on the homepage
-                        if ( ! empty($handleData['attrs_no_load'])) {
+                        if ( ! empty($handleData['attrs_no_load']) ) {
                             // $attrSetIn could be 'home_page', 'term', 'user', 'date', '404', 'search'
                             $handleExtras[4] .= ' <em>(with exceptions from applying added for these pages: ';
 
@@ -2387,7 +2391,7 @@ SQL;
                                     $postPagesList = '';
 
                                     foreach ($attrSetValues as $postId => $attrSetValuesTwo) {
-                                        if ( ! in_array($attrValue, $attrSetValuesTwo)) {
+                                        if ( ! in_array($attrValue, $attrSetValuesTwo) ) {
                                             continue;
                                         }
 
@@ -2420,20 +2424,20 @@ SQL;
                                     $taxPagesList = '';
 
                                     foreach ($attrSetValues as $termId => $attrSetValuesTwo) {
-                                        if ( ! in_array($attrValue, $attrSetValuesTwo)) {
+                                        if ( ! in_array($attrValue, $attrSetValuesTwo) ) {
                                             continue;
                                         }
 
                                         $taxData = term_exists((int)$termId) ? get_term($termId) : false;
 
-                                        if ( ! $taxData || (isset($taxData->errors['invalid_taxonomy']) && ! empty($taxData->errors['invalid_taxonomy']))) {
+                                        if ( ! $taxData || (isset($taxData->errors['invalid_taxonomy']) && ! empty($taxData->errors['invalid_taxonomy'])) ) {
                                             $output = '<span style="color: darkred; font-style: italic;">Error: Taxonomy with ID ' . (int)$termId . ' does not exist anymore (rule does not apply)</span>';
                                         } else {
                                             $taxonomy    = $taxData->taxonomy;
                                             $termLink    = taxonomy_exists($taxonomy) ? get_term_link($taxData, $taxonomy) : false;
                                             $termRelLink = is_string($termLink) ? str_replace(site_url(), '', $termLink) : '';
 
-											$output = ! is_string($termLink)
+                                            $output = ! is_string($termLink)
 												? '<span style="color: darkred; font-style: italic;">Error: Taxonomy for term ID ' . (int)$termId . ' is not registered anymore (rule does not apply)</span>'
 												: '<a href="' . esc_url($termLink) . '">' . esc_html($termRelLink) . '</a>';
                                         }
@@ -2459,7 +2463,7 @@ SQL;
                                     $authorPagesList = '';
 
                                     foreach ($attrSetValues as $userId => $attrSetValuesTwo) {
-                                        if ( ! in_array($attrValue, $attrSetValuesTwo)) {
+                                        if ( ! in_array($attrValue, $attrSetValuesTwo) ) {
                                             continue;
                                         }
 
@@ -2498,12 +2502,12 @@ SQL;
                 }
             }
 
-            if ( ! empty($handleExtras)) {
+            if ( ! empty($handleExtras) ) {
                 echo '<small>' . implode(' <span style="font-weight: 300; color: grey;">/</span> ', $handleExtras) . '</small>';
             }
 
             if ($src) {
-                if ( ! $isBase64EncodedSrc) {
+                if ( ! $isBase64EncodedSrc ) {
                     $verDb          = (isset($data['assets_info'][$assetType][$handle][$verKey]) && $data['assets_info'][$assetType][$handle][$verKey]) ? $data['assets_info'][$assetType][$handle][$verKey] : false;
                     $appendAfterSrc = (strpos($src, '?') === false) ? '?' : '&';
 
@@ -2576,10 +2580,10 @@ SQL;
                         $viewDecodedText = __('View Decoded JS', 'wp-asset-clean-up');
                     }
 
-                    $base64Encoded = str_replace($dataToCheck, '', $src);
+                    $base64Encoded         = str_replace($dataToCheck, '', $src);
                     $maxDecodedSourceBytes = 2097152;
                     $maxEncodedSourceBytes = (int) ceil(($maxDecodedSourceBytes * 4) / 3) + 4;
-                    $decodedSource = false;
+                    $decodedSource         = false;
 
                     if (strlen($base64Encoded) <= $maxEncodedSourceBytes) {
                         $decodedSource = base64_decode($base64Encoded, true);
@@ -2622,7 +2626,7 @@ SQL;
             }
 
             // [Advanced/Pro ones]
-            if ( ! empty($handleData['alternative_assets'])) {
+            if ( ! empty($handleData['alternative_assets']) ) {
                 include WPACU_PLUGIN_DIR . '/templates/_admin-page-overview-areas/_alternative-assets.php';
             }
 
@@ -2643,7 +2647,7 @@ SQL;
                 }
 
                 if ($mediaQueryValue) {
-                    $handleData['html_output_value'] = '<code style="color: #004567;">'.htmlspecialchars($mediaQueryValue).'</code>';
+                    $handleData['html_output_value'] = '<code style="color: #004567;">' . htmlspecialchars($mediaQueryValue) . '</code>';
 
                     if (self::isEditMode()) {
                         $output = '<small style="color: #004567;"><span class="dashicons dashicons-desktop" style="vertical-align: middle;"></span> Downloads if this media query matches:&nbsp;</small>';
@@ -2747,8 +2751,8 @@ SQL;
         $appendAfter    = '';
         $postTypeStatus = Misc::isValidPostType($postType);
 
-        if ( ! $postTypeStatus['has_records']) {
-            $appendAfter = ' <span style="color: #cc0000;" title="There are no posts in the database having the following post type: ' . $postType . '" class="wpacu-tooltip dashicons dashicons-warning"></span>';
+        if ( ! $postTypeStatus['has_records'] ) {
+            $appendAfter = ' <span style="color: #cc0000;" title="There are no posts in the database having the following post type: ' . esc_attr($postType) . '" class="wpacu-tooltip dashicons dashicons-warning"></span>';
         }
 
         return $appendAfter;

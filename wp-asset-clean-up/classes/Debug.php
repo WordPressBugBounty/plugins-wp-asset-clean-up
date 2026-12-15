@@ -11,12 +11,36 @@ use WpAssetCleanUp\OptimiseAssets\OptimizeCommon;
 class Debug
 {
 
+    /**
+     *
+     */
     const PREVIEW_NONCE_ACTION = 'wpacu_debug_preview';
+
+    /**
+     *
+     */
     const PREVIEW_NONCE_NAME = 'wpacu_debug_nonce';
+
+    /**
+     *
+     */
     const PREVIEW_TOKEN_QUERY_KEY = 'wpacu_debug_preview';
+
+    /**
+     *
+     */
     const PREVIEW_TRANSIENT_PREFIX = 'wpacu_debug_preview_';
+
+    /**
+     *
+     */
     const PREVIEW_TOKEN_TTL = 900;
 
+    /**
+     * Labels of the Page Options that can be toggled in the debug preview, keyed by option name.
+     *
+     * @return array
+     */
     public static function getPreviewPageOptionLabels()
     {
         return array(
@@ -29,9 +53,17 @@ class Debug
         );
     }
 
+    /**
+     * Normalize the debug preview Page Options to '1' or '0' for every allowed option.
+     *
+     * @param mixed $options
+     *
+     * @return array
+     */
     public static function sanitizePreviewPageOptions($options)
     {
         $result = array();
+
         foreach (self::getPreviewPageOptionLabels() as $key => $label) {
             $result[$key] = is_array($options) && isset($options[$key])
                 && in_array($options[$key], array('1', 1, true), true) ? '1' : '0';
@@ -43,37 +75,37 @@ class Debug
 	/**
 	 * Debug constructor.
 	 */
-	public function __construct()
+    public function __construct()
 	{
         self::hydratePreviewRequestFromToken();
         add_action('init', array($this, 'handlePreviewFormSubmission'), -1000);
 
-		if ( isset($_GET['wpacu_debug']) && ! is_admin() ) {
+        if ( isset($_GET['wpacu_debug']) && ! is_admin() ) {
             add_action('wp_footer', array($this, 'showDebugOptionsFront'), PHP_INT_MAX);
 
             }
 
-		foreach( array('wp', 'admin_init') as $wpacuActionHook ) {
-			add_action( $wpacuActionHook, static function() {
-				if (isset( $_GET['wpacu_get_cache_dir_size'] ) && Menu::userCanAccessPlugin()) {
-					self::printCacheDirInfo();
+        foreach( array('wp', 'admin_init') as $wpacuActionHook ) {
+            add_action( $wpacuActionHook, static function() {
+                if (isset( $_GET['wpacu_get_cache_dir_size'] ) && Menu::userCanAccessPlugin()) {
+                    self::printCacheDirInfo();
 				}
 
 				// For debugging purposes
-				if (isset($_GET['wpacu_get_already_minified']) && Menu::userCanAccessPlugin()) {
+                if (isset($_GET['wpacu_get_already_minified']) && Menu::userCanAccessPlugin()) {
                     echo '<pre>'; print_r(OptimizeCommon::getAlreadyMarkedAsMinified()); echo '</pre>';
                     exit();
                 }
 
-				if (isset($_GET['wpacu_remove_already_minified']) && Menu::userCanAccessPlugin()) {
-					echo '<pre>'; OptimizeCommon::removeAlreadyMarkedAsMinified(); echo '</pre>';
-					exit();
+                if (isset($_GET['wpacu_remove_already_minified']) && Menu::userCanAccessPlugin()) {
+                    echo '<pre>'; OptimizeCommon::removeAlreadyMarkedAsMinified(); echo '</pre>';
+                    exit();
 				}
 
-				if (isset($_GET['wpacu_limit_already_minified']) && Menu::userCanAccessPlugin()) {
-					OptimizeCommon::limitAlreadyMarkedAsMinified();
-					echo '<pre>'; print_r(OptimizeCommon::getAlreadyMarkedAsMinified()); echo '</pre>';
-					exit();
+                if (isset($_GET['wpacu_limit_already_minified']) && Menu::userCanAccessPlugin()) {
+                    OptimizeCommon::limitAlreadyMarkedAsMinified();
+                    echo '<pre>'; print_r(OptimizeCommon::getAlreadyMarkedAsMinified()); echo '</pre>';
+                    exit();
 				}
 			} );
 		}
@@ -129,13 +161,13 @@ class Debug
      *
 	 * @return string|string[]
 	 */
-	public static function applyDebugTiming($htmlSource)
+    public static function applyDebugTiming($htmlSource)
 	{
-		if (isset($_GET['wpacu_debug'])) {
+        if (isset($_GET['wpacu_debug'])) {
             $htmlSource = str_replace('"optimizationDetails":"WPACU_OPTIMIZATION_DETAILS_PENDING"',
                 '"optimizationDetails":' . wp_json_encode(DebugOptimizationDetails::getRows(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT), $htmlSource);
 		}
-		$timingKeys = array(
+        $timingKeys = array(
 			'prepare_optimize_files_css',
 			'prepare_optimize_files_js',
 
@@ -194,26 +226,26 @@ class Debug
 
         $timingKeys = apply_filters('wpacu_internal_debug_timing_keys', $timingKeys);
 
-		foreach ( $timingKeys as $timingKey ) {
+        foreach ( $timingKeys as $timingKey ) {
             $htmlSource = self::printTimingFor($timingKey, $htmlSource);
 		}
 
-		return $htmlSource;
+        return $htmlSource;
 	}
 
 	/**
 	 *
 	 */
-	public function renderLegacyDebugOptionsFront()
+    public function renderLegacyDebugOptionsFront()
 	{
-	    if (! Menu::userCanAccessPlugin()) {
-	        return;
+        if ( ! Menu::userCanAccessPlugin() ) {
+            return;
         }
 
-	    $markedCssListForUnload = array_unique(Main::instance()->allUnloadedAssets['styles']);
-		$markedJsListForUnload  = array_unique(Main::instance()->allUnloadedAssets['scripts']);
+        $markedCssListForUnload = array_unique(Main::instance()->allUnloadedAssets['styles']);
+        $markedJsListForUnload  = array_unique(Main::instance()->allUnloadedAssets['scripts']);
 
-		$allDebugOptions = array(
+        $allDebugOptions = array(
 			// [For CSS]
 			'wpacu_no_css_unload'  => 'Do not apply any CSS unload rules',
 			'wpacu_no_css_minify'  => 'Do not minify any CSS',
@@ -240,11 +272,11 @@ class Debug
         $allDebugOptions = apply_filters('wpacu_internal_debug_options', $allDebugOptions);
 		?>
 		<style <?php echo Misc::getStyleTypeAttribute(); ?>>
-			<?php echo file_get_contents(WPACU_PLUGIN_DIR.'/assets/wpacu-debug.css'); ?>
+			<?php echo file_get_contents(WPACU_PLUGIN_DIR . '/assets/wpacu-debug.css'); ?>
 		</style>
 
         <script <?php echo Misc::getScriptTypeAttribute(); ?> data-wpacu-own-inline-script="true">
-	        <?php echo file_get_contents(WPACU_PLUGIN_DIR.'/assets/wpacu-debug.js'); ?>
+	        <?php echo file_get_contents(WPACU_PLUGIN_DIR . '/assets/wpacu-debug.js'); ?>
         </script>
 
 		<div id="wpacu-debug-options">
@@ -261,7 +293,9 @@ class Debug
                                     <label>
                                         <input type="checkbox"
                                            name="<?php echo esc_attr($debugKey); ?>"
-                                           <?php if ( isset($_REQUEST[$debugKey]) ) { echo 'checked="checked"'; } ?> /> &nbsp;<?php echo esc_html($debugText); ?>
+                                           <?php if ( isset($_REQUEST[$debugKey]) ) {
+                                               echo 'checked="checked"';
+                                           } ?> /> &nbsp;<?php echo esc_html($debugText); ?>
                                     </label>
                                 </li>
                             <?php
@@ -284,14 +318,14 @@ class Debug
 	                    <div style="margin: 0 0 10px; padding: 10px 0;">
 	                        <strong>CSS handles marked for unload:</strong>&nbsp;
 	                        <?php
-	                        if (! empty($markedCssListForUnload)) {
-	                            sort($markedCssListForUnload);
-		                        $markedCssListForUnloadFiltered = array_map(static function($handle) {
-		                        	return '<span style="color: darkred;">'.esc_html($handle).'</span>';
+                            if ( ! empty($markedCssListForUnload) ) {
+                                sort($markedCssListForUnload);
+                                $markedCssListForUnloadFiltered = array_map(static function($handle) {
+                                    return '<span style="color: darkred;">' . esc_html($handle) . '</span>';
 		                        }, $markedCssListForUnload);
-	                            echo implode(' &nbsp;/&nbsp; ', $markedCssListForUnloadFiltered);
+                                echo implode(' &nbsp;/&nbsp; ', $markedCssListForUnloadFiltered);
 	                        } else {
-	                            echo 'None';
+                                echo 'None';
 	                        }
 	                        ?>
 	                    </div>
@@ -299,15 +333,15 @@ class Debug
 	                    <div style="margin: 0 0 10px; padding: 10px 0;">
 	                        <strong>JS handles marked for unload:</strong>&nbsp;
 	                        <?php
-	                        if (! empty($markedJsListForUnload)) {
-	                            sort($markedJsListForUnload);
-		                        $markedJsListForUnloadFiltered = array_map(static function($handle) {
-			                        return '<span style="color: darkred;">'.esc_html($handle).'</span>';
+                            if ( ! empty($markedJsListForUnload) ) {
+                                sort($markedJsListForUnload);
+                                $markedJsListForUnloadFiltered = array_map(static function($handle) {
+                                    return '<span style="color: darkred;">' . esc_html($handle) . '</span>';
 		                        }, $markedJsListForUnload);
 
-	                            echo implode(' &nbsp;/&nbsp; ', $markedJsListForUnloadFiltered);
+                                echo implode(' &nbsp;/&nbsp; ', $markedJsListForUnloadFiltered);
 	                        } else {
-	                            echo 'None';
+                                echo 'None';
 	                        }
 	                        ?>
 	                    </div>
@@ -316,8 +350,9 @@ class Debug
 
                         <div style="margin: 0 0 10px; padding: 10px 0;">
 							<ul class="wpacu-debug-timing-root" style="list-style: none; padding-left: 0;">
+                                <?php Admin\JqueryLoader::printReadyHelper(); ?>
                                 <script data-wpacu-own-inline-script="true">
-                                    jQuery(document).ready(function($) {
+                                    window.wpacuJqueryReady(function($) {
                                         let valueNum = 0;
 
                                         $('[data-wpacu-count-it]').each(function(index, value) {
@@ -421,72 +456,72 @@ class Debug
 	/**
 	 *
 	 */
-	public static function printCacheDirInfo()
+    public static function printCacheDirInfo()
     {
-    	$assetCleanUpCacheDirRel = OptimizeCommon::getRelPathPluginCacheDir();
-	    $assetCleanUpCacheDir  = WP_CONTENT_DIR . $assetCleanUpCacheDirRel;
+        $assetCleanUpCacheDirRel = OptimizeCommon::getRelPathPluginCacheDir();
+        $assetCleanUpCacheDir    = WP_CONTENT_DIR . $assetCleanUpCacheDirRel;
 
-	    echo '<h3>'.WPACU_PLUGIN_TITLE.': Caching Directory Stats</h3>';
+        echo '<h3>' . WPACU_PLUGIN_TITLE . ': Caching Directory Stats</h3>';
 
-	    if (is_dir($assetCleanUpCacheDir)) {
-	    	$printCacheDirOutput = '<em>'.str_replace($assetCleanUpCacheDirRel, '<strong>'.$assetCleanUpCacheDirRel.'</strong>', $assetCleanUpCacheDir).'</em>';
+        if (is_dir($assetCleanUpCacheDir)) {
+            $printCacheDirOutput = '<em>' . str_replace($assetCleanUpCacheDirRel, '<strong>' . $assetCleanUpCacheDirRel . '</strong>', $assetCleanUpCacheDir) . '</em>';
 
-	    	if (! is_writable($assetCleanUpCacheDir)) {
-			    echo '<span style="color: red;">'.
-			            'The '.wp_kses($printCacheDirOutput, array('em' => array(), 'strong' => array())).' directory is <em>not writable</em>.</span>'.
+            if ( ! is_writable($assetCleanUpCacheDir) ) {
+                echo '<span style="color: red;">' .
+			            'The ' . wp_kses($printCacheDirOutput, array('em' => array(), 'strong' => array())) . ' directory is <em>not writable</em>.</span>' .
 			         '<br /><br />';
 		    } else {
-			    echo '<span style="color: green;">The '.wp_kses($printCacheDirOutput, array('em' => array(), 'strong' => array())).' directory is <em>writable</em>.</span>' . '<br /><br />';
+                echo '<span style="color: green;">The ' . wp_kses($printCacheDirOutput, array('em' => array(), 'strong' => array())) . ' directory is <em>writable</em>.</span>' . '<br /><br />';
 		    }
 
-		    $dirItems = new \RecursiveDirectoryIterator( $assetCleanUpCacheDir, \RecursiveDirectoryIterator::SKIP_DOTS );
+            $dirItems = new \RecursiveDirectoryIterator( $assetCleanUpCacheDir, \RecursiveDirectoryIterator::SKIP_DOTS );
 
-		    $totalFiles = 0;
-		    $totalSize  = 0;
+            $totalFiles = 0;
+            $totalSize  = 0;
 
-		    foreach (
+            foreach (
 			    new \RecursiveIteratorIterator( $dirItems, \RecursiveIteratorIterator::SELF_FIRST,
 				    \RecursiveIteratorIterator::CATCH_GET_CHILD ) as $item
 		    ) {
-			    $appendAfter = '';
+                $appendAfter = '';
 
-			    if ($item->isDir()) {
-			    	echo '<br />';
+                if ($item->isDir()) {
+                    echo '<br />';
 
-				    $appendAfter = ' - ';
+                    $appendAfter = ' - ';
 
-			    	if (is_writable($item)) {
-					    $appendAfter .= ' <em><strong>writable</strong> directory</em>';
+                    if (is_writable($item)) {
+                        $appendAfter .= ' <em><strong>writable</strong> directory</em>';
 				    } else {
-					    $appendAfter .= ' <em><strong style="color: red;">not writable</strong> directory</em>';
+                        $appendAfter .= ' <em><strong style="color: red;">not writable</strong> directory</em>';
 				    }
 			    } elseif ($item->isFile()) {
-			    	$appendAfter = '(<em>'.MiscAdmin::formatBytes($item->getSize()).'</em>)';
+                    $appendAfter = '(<em>' . MiscAdmin::formatBytes($item->getSize()) . '</em>)';
 
-			    	echo '&nbsp;-&nbsp;';
+                    echo '&nbsp;-&nbsp;';
 			    }
 
-			    echo wp_kses($item.' '.$appendAfter, array(
+                echo wp_kses($item . ' ' . $appendAfter, array(
 			            'em' => array(),
                         'strong' => array('style' => array()),
                         'br' => array(),
                         'span' => array('style' => array())
                     ))
 
-                     .'<br />';
+                     . '<br />';
 
 			    if ( $item->isFile() ) {
-				    $totalSize += $item->getSize();
-				    $totalFiles ++;
+                    $totalSize += $item->getSize();
+                    $totalFiles ++;
 			    }
 		    }
 
-		    echo '<br />'.'Total Files: <strong>'.$totalFiles.'</strong> / Total Size: <strong>'.MiscAdmin::formatBytes($totalSize).'</strong>';
+            echo '<br />' . 'Total Files: <strong>' . $totalFiles . '</strong> / Total Size: <strong>' . MiscAdmin::formatBytes($totalSize) . '</strong>';
 	    } else {
-		    echo 'The directory does not exists.';
+            echo 'The directory does not exists.';
 	    }
 
-	    exit();
+        exit();
     }
 
     /**
@@ -510,6 +545,7 @@ class Debug
             || wpacuIsDefinedConstant('WPACU_NO_HTML_CHANGES')
             || OptimizeCommon::preventAnyFrontendOptimization();
         $htmlAlterationsDisabledReason = __('A front-end optimization restriction', 'wp-asset-clean-up');
+
         if (MetaBoxes::hasNoFrontendOptimizationPageOption()) {
             $htmlAlterationsDisabledReason = __('CSS/JS optimizations disabled in Page Options', 'wp-asset-clean-up');
         } elseif (isset($_REQUEST['wpacu_no_html_changes'])) {
@@ -536,7 +572,7 @@ class Debug
             );
 
             foreach ((array)$timingsAvailableWithoutHtmlAlteration as $timingKey) {
-                if ( ! is_string($timingKey) || $timingKey === '') {
+                if ( ! is_string($timingKey) || $timingKey === '' ) {
                     continue;
                 }
 
@@ -544,6 +580,7 @@ class Debug
                     'wpacu_' . $timingKey . '_exec_time',
                     'wpacu_exec_time'
                 );
+
                 if (is_numeric($recordedTiming)) {
                     $legacyHtml = self::printTimingFor($timingKey, $legacyHtml);
                 }
@@ -602,9 +639,10 @@ class Debug
                 'clear_positions_pro_html_signatures_hardcoded_assets'
             );
             $skippedTimingHtml = '<span class="wpacu-debug-timing-skipped">' . esc_html__('Skipped', 'wp-asset-clean-up') . '</span>';
+
             foreach ($htmlPipelineTimingKeys as $timingKey) {
                 $quotedTimingKey = preg_quote('wpacu_' . $timingKey . '_exec_time', '/');
-                $legacyHtml = preg_replace(
+                $legacyHtml      = preg_replace(
                     '/\{' . $quotedTimingKey . '\}\s*\(\{' . $quotedTimingKey . '_sec\}\)/i',
                     $skippedTimingHtml,
                     $legacyHtml
@@ -613,7 +651,7 @@ class Debug
             }
 
             $notApplicableTimingHtml = '<span class="wpacu-debug-timing-na">' . esc_html__('N/A', 'wp-asset-clean-up') . '</span>';
-            $legacyHtml = preg_replace(
+            $legacyHtml              = preg_replace(
                 '/\{(wpacu_[a-z0-9_]+_exec_time)\}\s*\(\{\1_sec\}\)/i',
                 $notApplicableTimingHtml,
                 $legacyHtml
@@ -621,15 +659,16 @@ class Debug
             $legacyHtml = preg_replace('/\{wpacu_[a-z0-9_]+\}/i', $notApplicableTimingHtml, $legacyHtml);
         }
 
-        $legacyHtml = $this->preparePreviewFormHtml($legacyHtml);
-        $instanceId = 'wpacu-debug-' . str_replace('.', '', uniqid('', true));
+        $legacyHtml     = $this->preparePreviewFormHtml($legacyHtml);
+        $instanceId     = 'wpacu-debug-' . str_replace('.', '', uniqid('', true));
         $pluginRootFile = dirname(dirname(__FILE__)) . '/index.php';
-        $cssUrl = add_query_arg('wpacuversion', OwnAssets::assetVer('/assets/wpacu-debug-panel.css'), plugins_url('assets/wpacu-debug-panel.css', $pluginRootFile));
-        $jsUrl  = add_query_arg('wpacuversion', OwnAssets::assetVer('/assets/wpacu-debug-panel.js'), plugins_url('assets/wpacu-debug-panel.js', $pluginRootFile));
+        $cssUrl         = add_query_arg('wpacuversion', OwnAssets::assetVer('/assets/wpacu-debug-panel.css'), plugins_url('assets/wpacu-debug-panel.css', $pluginRootFile));
+        $jsUrl          = add_query_arg('wpacuversion', OwnAssets::assetVer('/assets/wpacu-debug-panel.js'), plugins_url('assets/wpacu-debug-panel.js', $pluginRootFile));
         $previewPayload = isset($GLOBALS['wpacu_debug_preview_payload']) && is_array($GLOBALS['wpacu_debug_preview_payload'])
             ? $GLOBALS['wpacu_debug_preview_payload']
             : array();
         $selectedSwitches = array();
+
         foreach (array_keys(self::getPreviewSwitches()) as $switchKey) {
             if (isset($_REQUEST[$switchKey])) {
                 $selectedSwitches[] = $switchKey;
@@ -647,7 +686,7 @@ class Debug
         sort($requestChangePlugins);
         sort($requestChangeCssHandles);
         sort($requestChangeJsHandles);
-        $savedPageOptions = array();
+        $savedPageOptions     = array();
         $pageOptionsAvailable = defined('WPACU_CURRENT_PAGE_ID') && (MainFront::isSingularPage() || MainFront::isHomePage());
 
         if ($pageOptionsAvailable) {
@@ -656,8 +695,8 @@ class Debug
 
         $optimizationDetails = 'WPACU_OPTIMIZATION_DETAILS_PENDING';
 
-		if ($htmlAlterationsDisabled && isset($_GET['wpacu_debug'])) {
-			$optimizationDetails = DebugOptimizationDetails::getRows();
+        if ($htmlAlterationsDisabled && isset($_GET['wpacu_debug'])) {
+            $optimizationDetails = DebugOptimizationDetails::getRows();
 		}
 
         $config = array(
@@ -704,7 +743,7 @@ class Debug
                 'cssHandles'        => __('Unloaded CSS handles', 'wp-asset-clean-up'),
                 'jsHandles'         => __('Unloaded JS handles', 'wp-asset-clean-up'),
                 'none'              => __('None', 'wp-asset-clean-up'),
-                'performanceSummary'=> __('Performance summary', 'wp-asset-clean-up'),
+                'performanceSummary' => __('Performance summary', 'wp-asset-clean-up'),
                 'totalRecorded'     => __('Total recorded', 'wp-asset-clean-up'),
                 'cssProcessing'     => __('CSS processing', 'wp-asset-clean-up'),
                 'pageOptionsTitle' => __('Page Options — temporary overrides', 'wp-asset-clean-up'),
@@ -743,7 +782,7 @@ class Debug
                 'timingsUnavailableBefore' => __('Some timing values are marked “Skipped” because their operations are disabled by', 'wp-asset-clean-up'),
                 'timingsUnavailableOption' => $htmlAlterationsDisabledReason,
                 'timingsUnavailableAfter'  => __('Other values can show “N/A” when they do not apply to this request.', 'wp-asset-clean-up'),
-                'unavailableOptions'=> __('Unavailable options', 'wp-asset-clean-up'),
+                'unavailableOptions' => __('Unavailable options', 'wp-asset-clean-up'),
                 'noMatches'         => __('No plugins match this search.', 'wp-asset-clean-up')
             )
         );
@@ -794,6 +833,8 @@ class Debug
      * Explicit allowlist for request-scoped switches offered by the form.
      * Direct legacy URLs using these dedicated parameters continue to work.
      *
+     * @param bool $evaluateRuntimeState
+     *
      * @return array
      */
     public static function getPreviewSwitches($evaluateRuntimeState = true)
@@ -831,6 +872,7 @@ class Debug
         );
 
         $isProEdition = is_dir(dirname(dirname(__FILE__)) . '/pro');
+
         if ( ! $isProEdition ) {
             foreach ($switches as $switchKey => $switchData) {
                 if (isset($switchData['edition']) && $switchData['edition'] === 'pro') {
@@ -866,6 +908,7 @@ class Debug
 
         foreach ($globallyControlledSwitches as $switchKey => $featureData) {
             $settingKey = $featureData['setting'];
+
             if (isset($switches[$switchKey])
                 && empty(Main::instance()->settings[$settingKey])) {
                 $switches[$switchKey]['disabled'] = true;
@@ -960,10 +1003,11 @@ class Debug
             ? wp_unslash($_POST['wpacu_debug_options'])
             : array();
         $supportedSwitches = self::getPreviewSwitches();
-        $selectedSwitches = array();
+        $selectedSwitches  = array();
 
         foreach ($submittedOptions as $submittedKey => $submittedValue) {
             $submittedKey = is_string($submittedKey) ? sanitize_key($submittedKey) : '';
+
             if ($submittedKey !== '' && isset($supportedSwitches[$submittedKey])) {
                 $selectedSwitches[] = $submittedKey;
             }
@@ -981,7 +1025,7 @@ class Debug
             : (isset($GLOBALS['wpacu_filtered_plugins']) && is_array($GLOBALS['wpacu_filtered_plugins'])
                 ? $GLOBALS['wpacu_filtered_plugins']
                 : array());
-        $pluginsManagerPlugins = self::sanitizeKnownPluginPaths($pluginsManagerPluginsRaw);
+        $pluginsManagerPlugins  = self::sanitizeKnownPluginPaths($pluginsManagerPluginsRaw);
         $previousPreviewPlugins = isset($GLOBALS['wpacu_debug_preview_payload']['plugins'])
             && is_array($GLOBALS['wpacu_debug_preview_payload']['plugins'])
             ? self::sanitizeKnownPluginPaths($GLOBALS['wpacu_debug_preview_payload']['plugins'])
@@ -995,14 +1039,14 @@ class Debug
             $previousPreviewPlugins,
             $serverValidatedFilteredPlugins
         )));
-        $selectedPlugins = self::sanitizePreviewPluginSelection($submittedPlugins, $allowedFilteredPlugins);
+        $selectedPlugins    = self::sanitizePreviewPluginSelection($submittedPlugins, $allowedFilteredPlugins);
         $sessionFingerprint = self::getPreviewSessionFingerprint();
 
         if ($sessionFingerprint === '') {
             wp_die(esc_html__('A valid logged-in WordPress session is required for this debugging preview.', 'wp-asset-clean-up'), '', array('response' => 403));
         }
 
-        $token = strtolower(wp_generate_password(32, false, false));
+        $token   = strtolower(wp_generate_password(32, false, false));
         $payload = array(
             'version'             => 1,
             'created_at'          => time(),
@@ -1021,7 +1065,8 @@ class Debug
         set_transient(self::PREVIEW_TRANSIENT_PREFIX . $token, $payload, self::PREVIEW_TOKEN_TTL);
 
         $redirectUrl = self::buildPreviewRedirectUrl($token, $selectedSwitches);
-        if (! empty($previewPageOptions['no_wpacu_load'])) {
+
+        if ( ! empty($previewPageOptions['no_wpacu_load']) ) {
             $redirectUrl = add_query_arg('wpacu_no_load', '1', $redirectUrl);
         }
         wp_safe_redirect($redirectUrl, 303);
@@ -1036,11 +1081,13 @@ class Debug
     public static function hydratePreviewRequestFromToken()
     {
         $payload = self::getValidatedPreviewPayload();
+
         if (empty($payload)) {
             return;
         }
 
         $supportedSwitches = self::getPreviewSwitches(false);
+
         foreach ((array)$payload['switches'] as $switchKey) {
             if (is_string($switchKey) && isset($supportedSwitches[$switchKey])) {
                 $_GET[$switchKey] = '1';
@@ -1049,6 +1096,7 @@ class Debug
         }
 
         $GLOBALS['wpacu_debug_preview_payload'] = $payload;
+
         if (isset($payload['page_options']) && is_array($payload['page_options'])) {
             $GLOBALS['wpacu_debug_page_options'] = self::sanitizePreviewPageOptions($payload['page_options']);
         }
@@ -1072,6 +1120,7 @@ class Debug
         }
 
         $payload = get_transient(self::PREVIEW_TRANSIENT_PREFIX . $token);
+
         if ( ! self::isPreviewPayloadValid($payload) ) {
             return false;
         }
@@ -1097,6 +1146,7 @@ class Debug
         }
 
         $currentFingerprint = self::getPreviewSessionFingerprint();
+
         if ($currentFingerprint === '' || ! hash_equals($payload['session_fingerprint'], $currentFingerprint)) {
             return false;
         }
@@ -1109,7 +1159,7 @@ class Debug
      */
     public static function getPreviewSessionFingerprint()
     {
-        if ( ! defined('LOGGED_IN_COOKIE') || empty($_COOKIE[LOGGED_IN_COOKIE]) || ! is_string($_COOKIE[LOGGED_IN_COOKIE])) {
+        if ( ! defined('LOGGED_IN_COOKIE') || empty($_COOKIE[LOGGED_IN_COOKIE]) || ! is_string($_COOKIE[LOGGED_IN_COOKIE]) ) {
             return '';
         }
 
@@ -1143,7 +1193,7 @@ class Debug
             ? wp_unslash($_SERVER['REQUEST_URI'])
             : '/';
         $scheme = is_ssl() ? 'https://' : 'http://';
-        $host = isset($_SERVER['HTTP_HOST']) && is_string($_SERVER['HTTP_HOST'])
+        $host   = isset($_SERVER['HTTP_HOST']) && is_string($_SERVER['HTTP_HOST'])
             ? preg_replace('/[^A-Za-z0-9.\\-:\\[\\]]/', '', wp_unslash($_SERVER['HTTP_HOST']))
             : parse_url(home_url('/'), PHP_URL_HOST);
         $currentUrl = $scheme . $host . $requestUri;
@@ -1161,12 +1211,13 @@ class Debug
                 'wpacu_settings_query_nonce'
             )
         );
-        $currentUrl = remove_query_arg($removeArgs, $currentUrl);
+        $currentUrl  = remove_query_arg($removeArgs, $currentUrl);
         $previewArgs = array(
             'wpacu_debug' => '1',
             self::PREVIEW_TOKEN_QUERY_KEY => $token
         );
         $supportedSwitches = self::getPreviewSwitches();
+
         foreach ((array)$selectedSwitches as $switchKey) {
             if (is_string($switchKey) && isset($supportedSwitches[$switchKey])) {
                 $previewArgs[$switchKey] = '1';
@@ -1193,15 +1244,16 @@ class Debug
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
         }
 
-        $knownPlugins = get_plugins();
+        $knownPlugins  = get_plugins();
         $activePlugins = (array)get_option('active_plugins', array());
+
         if (is_multisite()) {
             $activePlugins = array_merge($activePlugins, array_keys((array)get_site_option('active_sitewide_plugins', array())));
         }
-        $activePlugins = array_unique(array_map('strval', $activePlugins));
+        $activePlugins          = array_unique(array_map('strval', $activePlugins));
         $allowedFilteredPlugins = array_unique(array_map('strval', (array)$allowedFilteredPlugins));
-        $currentPluginDir = dirname(plugin_basename(dirname(dirname(__FILE__)) . '/index.php'));
-        $cleanPlugins = array();
+        $currentPluginDir       = dirname(plugin_basename(dirname(dirname(__FILE__)) . '/index.php'));
+        $cleanPlugins           = array();
 
         foreach ($submittedPlugins as $submittedPlugin) {
             if ( ! is_string($submittedPlugin) ) {
@@ -1209,6 +1261,7 @@ class Debug
             }
 
             $pluginPath = plugin_basename(sanitize_text_field($submittedPlugin));
+
             if ($pluginPath === ''
                 || ! isset($knownPlugins[$pluginPath])
                 || ( ! in_array($pluginPath, $activePlugins, true)
@@ -1241,16 +1294,17 @@ class Debug
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
         }
 
-        $knownPlugins = get_plugins();
+        $knownPlugins     = get_plugins();
         $currentPluginDir = dirname(plugin_basename(dirname(dirname(__FILE__)) . '/index.php'));
-        $cleanPlugins = array();
+        $cleanPlugins     = array();
 
         foreach ($pluginPaths as $pluginPath) {
-            if ( ! is_string($pluginPath)) {
+            if ( ! is_string($pluginPath) ) {
                 continue;
             }
 
             $pluginPath = plugin_basename($pluginPath);
+
             if ($pluginPath !== ''
                 && isset($knownPlugins[$pluginPath])
                 && strpos($pluginPath, $currentPluginDir . '/') !== 0) {

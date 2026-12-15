@@ -7,9 +7,24 @@ namespace WpAssetCleanUp\OptimiseAssets;
  */
 class CombineTagIndex
 {
+    /**
+     * @var array
+     */
     private $external = array();
+
+    /**
+     * @var array
+     */
     private $inlineScripts = array();
+
+    /**
+     * @var array
+     */
     private $inlineStyles = array();
+
+    /**
+     * @var array
+     */
     private $preloads = array();
 
     /**
@@ -25,11 +40,13 @@ class CombineTagIndex
         $tokens = $type === 'css'
             ? HtmlCleanup::getStyleTokens($html . '<link rel="stylesheet">')
             : HtmlCleanup::getScriptTokens($html . '<script></script>');
+
         if ( ! $tokens ) {
             return;
         }
 
         $end = array_pop($tokens);
+
         if ($end['offset'] !== strlen($html) || $end['manager']) {
             return;
         }
@@ -40,6 +57,7 @@ class CombineTagIndex
             }
 
             $attrs = $token['attributes'];
+
             if ($type === 'css' && $token['tag_name'] === 'STYLE' && isset($attrs['id'])) {
                 $this->inlineStyles[$attrs['id']][] = $token;
             }
@@ -51,6 +69,7 @@ class CombineTagIndex
 
             if ($type === 'js' && ! isset($attrs['src'])) {
                 $handle = isset($attrs['data-wpacu-script-handle']) ? $attrs['data-wpacu-script-handle'] : '';
+
                 if ($handle === '' && isset($attrs['id']) && preg_match('/^(.+)-js-(before|after|extra|translations)$/D', $attrs['id'], $match)) {
                     $handle = $match[1];
                 }
@@ -78,6 +97,7 @@ class CombineTagIndex
     public static function key($attributes)
     {
         $attributes = array_map('trim', $attributes);
+
         foreach (array('defer', 'async', 'nomodule', 'disabled') as $boolean) {
             if (isset($attributes[$boolean]) && $attributes[$boolean] === $boolean) {
                 $attributes[$boolean] = '';
@@ -100,15 +120,18 @@ class CombineTagIndex
     {
         $seen       = array();
         $duplicates = array();
+
         foreach ($document->getElementsByTagName($tagName) as $element) {
             if ( ! $element->hasAttribute($tagName === 'link' ? 'href' : 'src') ) {
                 continue;
             }
             $attributes = array();
+
             foreach ($element->attributes as $attribute) {
                 $attributes[$attribute->nodeName] = $attribute->nodeValue;
             }
             $key = self::key($attributes);
+
             if (isset($seen[$key])) {
                 $duplicates[$key] = true;
             }
@@ -135,6 +158,7 @@ class CombineTagIndex
 
         $group          = array();
         $previousOffset = -1;
+
         foreach ($files as $index => $source) {
             if ( ! is_string($source) || ! isset($keys[$index]) || ! is_string($keys[$index])
                 || empty($this->external[$keys[$index]]) ) {
@@ -142,14 +166,17 @@ class CombineTagIndex
             }
             $token = $this->external[$keys[$index]];
             $url   = $token['attributes'][$type === 'css' ? 'href' : 'src'];
+
             if ($token['offset'] <= $previousOffset
                 || $source !== str_replace('{site_url}', '', OptimizeCommon::getSourceRelPath(trim($url), true))) {
                 return array();
             }
             $previousOffset = $token['offset'];
+
             if (strpos($index, '_') !== false && strpos($source, OptimizeCommon::getRelPathPluginCacheDir()) === false) {
                 list($expectedHash) = explode('_', $index, 2);
                 $localPath          = OptimizeCommon::getLocalAssetPath($url, $type);
+
                 if ($expectedHash !== OptimizeCommon::getCombineFileHash($localPath, $sourceHashes)) {
                     return array();
                 }
@@ -201,6 +228,7 @@ class CombineTagIndex
         ksort($edits, SORT_NUMERIC);
         $result = '';
         $offset = 0;
+
         foreach ($edits as $start => $edit) {
             $result .= substr($html, $offset, $start - $offset) . $edit[1];
             $offset  = $start + $edit[0];

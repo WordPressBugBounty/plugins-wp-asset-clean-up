@@ -17,7 +17,7 @@ class Exclusions
      */
     public static function excludeMatchedImgTag($imgTag, $imageIndex, $lazyLoadSettings)
     {
-        if ( ! is_array($lazyLoadSettings)) {
+        if ( ! is_array($lazyLoadSettings) ) {
             return false;
         }
 

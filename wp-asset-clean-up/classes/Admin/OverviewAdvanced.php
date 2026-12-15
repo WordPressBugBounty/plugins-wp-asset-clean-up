@@ -128,9 +128,9 @@ class OverviewAdvanced
     }
 
     /**
-     * @param $allHandles
-     * @param $filterFor
-     * @param $extraValues
+     * @param string $filterFor
+     * @param array  $allHandles
+     * @param array  $extraValues
      *
      * @return array
      */
@@ -140,9 +140,9 @@ class OverviewAdvanced
             // Load exception for all pages of [post] type having specific taxonomies set
             $wpacuPostTypeLoadExceptionsViaTax = LoadExceptions::getTaxonomyValuesAssocToPostTypeLoadExceptions();
 
-            if ( ! empty($wpacuPostTypeLoadExceptionsViaTax)) {
+            if ( ! empty($wpacuPostTypeLoadExceptionsViaTax) ) {
                 foreach ($wpacuPostTypeLoadExceptionsViaTax as $postType => $assetsData) {
-                    if ( ! (isset($assetsData['styles']) || isset($assetsData['scripts']))) {
+                    if ( ! (isset($assetsData['styles']) || isset($assetsData['scripts'])) ) {
                         continue;
                     }
 
@@ -280,7 +280,7 @@ class OverviewAdvanced
                     $outputGroup    = '<span style="color: #cc0000;">Unloaded on all pages of <strong>' . esc_html($postType) . '</strong> (post type) ' . Overview::anyNoPostTypeEntriesMsg($postType) . ' associated with these taxonomies:</span><br />';
 
                     foreach ($termIds as $termId) {
-                        if (! term_exists((int)$termId)) {
+                        if ( ! term_exists((int)$termId) ) {
                             $output = '<strong><s>' . esc_html($termId) . '</s></strong>' .
                                       ' <span style="color: #cc0000;" title="The taxonomy might have been deleted: ID ' . esc_attr($termId) . '" class="wpacu-tooltip dashicons dashicons-warning"></span>';
 
@@ -296,18 +296,18 @@ class OverviewAdvanced
                             continue;
                         }
 
-						$term     = get_term($termId);
-						$taxonomy = ($term && ! is_wp_error($term)) ? get_taxonomy($term->taxonomy) : false;
-						$taxLabel = ($taxonomy && ! empty($taxonomy->label))
+                        $term     = get_term($termId);
+                        $taxonomy = ($term && ! is_wp_error($term)) ? get_taxonomy($term->taxonomy) : false;
+                        $taxLabel = ($taxonomy && ! empty($taxonomy->label))
 							? $taxonomy->label
 							: (($term && ! is_wp_error($term)) ? $term->taxonomy : 'Deleted or Missing');
 
-						$output = ($term && ! is_wp_error($term))
+                        $output = ($term && ! is_wp_error($term))
 							? esc_html($term->name) . ' (' . esc_html($term->count) . ')'
 							: '<strong><s>' . esc_html($termId) . '</s></strong>';
 
-						if ( ! $taxonomy) {
-							$output .= ' <span style="color: #cc0000;" title="The taxonomy is not registered anymore and this rule does not currently apply." class="wpacu-tooltip dashicons dashicons-warning"></span>';
+                        if ( ! $taxonomy ) {
+                            $output .= ' <span style="color: #cc0000;" title="The taxonomy is not registered anymore and this rule does not currently apply." class="wpacu-tooltip dashicons dashicons-warning"></span>';
 						}
 
                         $wrapped = Overview::renderNoWrapRuleOutput(
@@ -336,7 +336,7 @@ class OverviewAdvanced
                         foreach ($taxTermsToList as $categoryTitle => $termsAssoc) {
                             $taxonomyName = isset($taxLabelsToNames[$categoryTitle]) ? $taxLabelsToNames[$categoryTitle] : 'unknown';
                             $handleChangesOutputs[$outputGroupKey] .=
-                                '<li>'.
+                                '<li>' .
                                     '<strong>' . esc_html($categoryTitle) . '</strong> (' . esc_html($taxonomyName) . '): ' . implode(' | ', $termsAssoc) .
                                 '</li>';
                         }
@@ -347,8 +347,8 @@ class OverviewAdvanced
                             $handleChangesOutputs[$outputGroupKey] .= '<ul>';
                                 $delTaxIds = implode(', ', array_map('esc_html', $anyDelTaxList));
                                 $handleChangesOutputs[$outputGroupKey] .=
-                                    '<li>'.
-                                        '<span style="color: #cc0000;" title="The following taxonomy IDs were also found (the taxonomies might have been deleted from the database): ' . esc_attr($delTaxIds) . '" class="wpacu-tooltip dashicons dashicons-warning"></span>'.
+                                    '<li>' .
+                                        '<span style="color: #cc0000;" title="The following taxonomy IDs were also found (the taxonomies might have been deleted from the database): ' . esc_attr($delTaxIds) . '" class="wpacu-tooltip dashicons dashicons-warning"></span>' .
                                     '</li>';
                             $handleChangesOutputs[$outputGroupKey] .= '</ul>';
                         }
@@ -363,7 +363,7 @@ class OverviewAdvanced
                 }
             }
 
-            if ( ! empty($handleData[$handleDataKey]['taxonomy'])) {
+            if ( ! empty($handleData[$handleDataKey]['taxonomy']) ) {
                 $outputGroupKey = 'unload_on_all_tax_archive_pages';
 
                 $handleChangesOutputs[$outputGroupKey] = '<span style="color: #cc0000;">Unloaded on all archive pages of these taxonomies: ';
@@ -375,15 +375,15 @@ class OverviewAdvanced
                 foreach ($handleData[$handleDataKey]['taxonomy'] as $taxonomy) {
                     $appendAfter = '';
 
-                    if ( ! taxonomy_exists($taxonomy)) {
-                        $appendAfter = ' <span style="color: #cc0000;" title="The following taxonomy might not exist anymore: ' . $taxonomy . '" class="wpacu-tooltip dashicons dashicons-warning"></span> ';
-                        $output = $taxonomy . ' '. $appendAfter;
+                    if ( ! taxonomy_exists($taxonomy) ) {
+                        $appendAfter = ' <span style="color: #cc0000;" title="The following taxonomy might not exist anymore: ' . esc_attr($taxonomy) . '" class="wpacu-tooltip dashicons dashicons-warning"></span> ';
+                        $output      = esc_html($taxonomy) . ' ' . $appendAfter;
                     } else {
                         $taxonomyObj = get_taxonomy($taxonomy);
 
                         $taxonomyLabel = ($taxonomyObj && ! empty($taxonomyObj->label)) ? $taxonomyObj->label : $taxonomy;
 
-                        $output = '<a title="" target="_blank" href="' . esc_url(admin_url('edit-tags.php?taxonomy=' . $taxonomy)) . '">' . esc_html($taxonomyLabel) . '</a> (' . $taxonomy . ') ' . $appendAfter;
+                        $output = '<a title="" target="_blank" href="' . esc_url(admin_url('edit-tags.php?taxonomy=' . $taxonomy)) . '">' . esc_html($taxonomyLabel) . '</a> (' . esc_html($taxonomy) . ') ' . $appendAfter;
                     }
 
                     $taxonomyListArray[] = Overview::renderNoWrapRuleOutput(
@@ -427,7 +427,7 @@ class OverviewAdvanced
 
                     if ($bulkType === 'date' && $bulkValue === 1) {
                         $outputGroupKey = 'unload_on_date_archive_pages';
-                        $ruleKey = 'unload_on_archive_pages';
+                        $ruleKey        = 'unload_on_archive_pages';
 
                         $output = '<span style="color: #cc0000;">Unloaded on all archive `Date` pages (any date)</span>';
 
@@ -439,7 +439,7 @@ class OverviewAdvanced
                         );
                     } elseif ($bulkType === 'search' && $bulkValue === 1) {
                         $outputGroupKey = 'unload_on_archive_pages_search';
-                        $ruleKey = 'unload_on_search_page';
+                        $ruleKey        = 'unload_on_search_page';
 
                         $output = '<span style="color: #cc0000;">Unloaded on `Search` page (any keyword)</span>';
 
@@ -450,7 +450,7 @@ class OverviewAdvanced
                         );
                     } elseif ($bulkType === 404 && $bulkValue === 1) {
                         $outputGroupKey = 'unload_on_archive_pages_404';
-                        $ruleKey = 'unload_on_404_page';
+                        $ruleKey        = 'unload_on_404_page';
 
                         $output = '<span style="color: #cc0000;">Unloaded on `404 Not Found` page (any URL)</span>';
 
@@ -461,10 +461,10 @@ class OverviewAdvanced
                         );
                     } elseif (strpos($bulkType, 'custom_post_type_archive_') !== false) {
                         $outputGroupKey = 'unload_on_' . $bulkType;
-                        $ruleKey = 'unload_on_archive_pages';
+                        $ruleKey        = 'unload_on_archive_pages';
 
                         $customPostType = str_replace('custom_post_type_archive_', '', $bulkType);
-                        $output         = '<span style="color: #cc0000;">Unloaded on the archive (list of posts) page of <strong>' . $customPostType . '</strong> custom post type' . Overview::anyNoPostTypeEntriesMsg($customPostType) . '</span>';
+                        $output         = '<span style="color: #cc0000;">Unloaded on the archive (list of posts) page of <strong>' . esc_html($customPostType) . '</strong> custom post type' . Overview::anyNoPostTypeEntriesMsg($customPostType) . '</span>';
 
                         $handleChangesOutputs[$outputGroupKey] = Overview::renderNoWrapRuleOutput(
                              $output,
@@ -488,7 +488,7 @@ class OverviewAdvanced
 
             if (isset($handleData[$handleDataKey]['author']) && $handleData[$handleDataKey]['author']) {
                 $outputGroupKey = 'unload_all_author_pages';
-                $ruleKey = 'unload_all_author_pages';
+                $ruleKey        = 'unload_all_author_pages';
 
                 $output = '<span style="color: #cc0000;">Unloaded on all <strong>author</strong> pages</span>';
 
@@ -528,7 +528,7 @@ class OverviewAdvanced
                 foreach ($handleData[$handleDataKey]['term'] as $termId) {
                     $taxData = term_exists((int)$termId) ? get_term($termId) : false;
 
-                    if (! $taxData || (isset($taxData->errors['invalid_taxonomy']) && ! empty($taxData->errors['invalid_taxonomy']))) {
+                    if ( ! $taxData || (isset($taxData->errors['invalid_taxonomy']) && ! empty($taxData->errors['invalid_taxonomy'])) ) {
                         $label = '<span style="color: darkred; font-style: italic;">Error: Taxonomy with ID ' . esc_html($termId) . ' does not exist anymore (rule does not apply)</span>';
 
                         $taxListArray[] = Overview::renderNoWrapRuleOutput(
@@ -541,17 +541,18 @@ class OverviewAdvanced
                         $taxonomy = $taxData->taxonomy;
 
                         global $wp_rewrite;
+
                         $termPermalink = $wp_rewrite->get_extra_permastruct($taxonomy);
 
-						$termLink    = taxonomy_exists($taxonomy) ? get_term_link($taxData, $taxonomy) : false;
-						$termRelLink = is_string($termLink) ? str_replace(site_url(), '', $termLink) : '';
+                        $termLink    = taxonomy_exists($taxonomy) ? get_term_link($taxData, $taxonomy) : false;
+                        $termRelLink = is_string($termLink) ? str_replace(site_url(), '', $termLink) : '';
 
-						$label = ! is_string($termLink)
+                        $label = ! is_string($termLink)
 							? '<span style="color: darkred; font-style: italic;">Error: The taxonomy for term ID ' . esc_html($termId) . ' is not registered anymore (rule does not apply)</span>'
 							: '<a target="_blank" href="' . esc_url($termLink) . '">' . esc_html($termRelLink) . '</a>';
 
                         // Adaugă iconiță dacă nu există permalink
-                        if (! $termPermalink) {
+                        if ( ! $termPermalink ) {
                             $label .= ' <span style="color: #cc0000;" title="The taxonomy might not exist anymore as its permalink could not be retrieved" class="wpacu-tooltip dashicons dashicons-warning"></span>';
                         }
 
@@ -584,7 +585,7 @@ class OverviewAdvanced
 
             if ( ! empty($handleData[$handleDataKey]['user']) ) {
                 $outputGroupKey = 'unload_on_these_author_pages';
-                $ruleKey = 'unload_on_these_author_pages';
+                $ruleKey        = 'unload_on_these_author_pages';
 
                 $handleChangesOutputs[$outputGroupKey] = '<span style="color: #cc0000;">Unloaded in the following author pages: ';
 
@@ -645,7 +646,7 @@ class OverviewAdvanced
          */
         if ($handleDataKey === 'unload_regex') {
             $outputGroupKey = 'unload_uri_matches_regexes';
-            $ruleKey = 'unload_regex';
+            $ruleKey        = 'unload_regex';
 
             // Unload via RegEx
             if (isset($handleData[$handleDataKey]) && $handleData[$handleDataKey]) {
@@ -656,7 +657,7 @@ class OverviewAdvanced
                 $handleData['html_output_value'] = '<code>' . nl2br($handleData[$handleDataKey]) . '</code>';
 
                 if (Overview::isViewMode()) {
-                    $regexOutput .= ' '.$handleData['html_output_value'];
+                    $regexOutput .= ' ' . $handleData['html_output_value'];
                 }
 
                 $regexOutput .= '</span>';
@@ -708,22 +709,22 @@ class OverviewAdvanced
 
                     foreach ($termIds as $termId) {
                         if ( ! term_exists((int)$termId) ) {
-                            $taxLabel = 'N/A: '.(int)$termId;
+                            $taxLabel = 'N/A: ' . (int)$termId;
                             $output   = '<strong><s>' . (int)$termId . '</s></strong>' .
                                         '<span style="color: #cc0000;" title="The taxonomy might not be available anymore as it was not detected from the specified ID: ' . esc_attr($termId) . '" class="wpacu-tooltip dashicons dashicons-warning"></span>';
                         } else {
-							$term     = get_term($termId);
-							$taxonomy = ($term && ! is_wp_error($term)) ? get_taxonomy($term->taxonomy) : false;
-							$taxLabel = ($taxonomy && ! empty($taxonomy->label))
+                            $term     = get_term($termId);
+                            $taxonomy = ($term && ! is_wp_error($term)) ? get_taxonomy($term->taxonomy) : false;
+                            $taxLabel = ($taxonomy && ! empty($taxonomy->label))
 								? $taxonomy->label
-								: (($term && ! is_wp_error($term)) ? $term->taxonomy : 'N/A: '.(int)$termId);
+								: (($term && ! is_wp_error($term)) ? $term->taxonomy : 'N/A: ' . (int)$termId);
 
-							$output = ($term && ! is_wp_error($term))
+                            $output = ($term && ! is_wp_error($term))
 								? esc_html($term->name) . ' (' . esc_html($term->count) . ')'
 								: '<strong><s>' . (int)$termId . '</s></strong>';
 
-							if ( ! $taxonomy) {
-								$output .= ' <span style="color: #cc0000;" title="The taxonomy is not registered anymore and this rule does not currently apply." class="wpacu-tooltip dashicons dashicons-warning"></span>';
+                            if ( ! $taxonomy ) {
+                                $output .= ' <span style="color: #cc0000;" title="The taxonomy is not registered anymore and this rule does not currently apply." class="wpacu-tooltip dashicons dashicons-warning"></span>';
 							}
                         }
 
@@ -745,7 +746,7 @@ class OverviewAdvanced
                         });
 
                         $handleChangesOutputs[$outputGroupKey] .=
-                            '<div style="margin: 5px 0;">'.
+                            '<div style="margin: 5px 0;">' .
                                 '<strong>' . esc_html($taxonomyLabel) . '</strong>: ' .
                                 implode(' | ', $termsOutputs) .
                             '</div>';
@@ -757,7 +758,7 @@ class OverviewAdvanced
 
             // Load exceptions? Per taxonomy page (e.g. /category/clothes/)
             $outputGroupKey = 'load_exception_on_these_taxonomy_pages';
-            $ruleKey = 'load_exception_on_this_page_tax_id';
+            $ruleKey        = 'load_exception_on_this_page_tax_id';
 
             if ( ! empty($handleData['load_exception_on_this_page']['term']) ) {
                 $handleChangesOutputs[$outputGroupKey] = '<span style="color: green;">Loaded (as an exception) in the following <strong>taxonomy</strong> pages: ';
@@ -772,7 +773,7 @@ class OverviewAdvanced
                     if ($termData) {
                         $output = '<a title="" target="_blank" href="' . esc_url( admin_url( 'term.php?taxonomy=' . $termData->taxonomy . '&tag_ID=' . $termId ) ) . '">' . $termId . '</a> (' . $termData->name . ' / taxonomy: ' . $termData->taxonomy . ')';
                     } else {
-                        $output = '<span style="color: darkred; font-style: italic;">Error: Taxonomy with ID '.$termId.' does not exist anymore (rule does not apply)</span>';
+                        $output = '<span style="color: darkred; font-style: italic;">Error: Taxonomy with ID ' . $termId . ' does not exist anymore (rule does not apply)</span>';
                     }
 
                     $taxTermListArray[] = Overview::renderNoWrapRuleOutput(
@@ -842,7 +843,7 @@ class OverviewAdvanced
             }
 
             $outputGroupKey = 'load_exception_via_author_type';
-            $handleDataKey = $outputGroupKey;
+            $handleDataKey  = $outputGroupKey;
 
             $ruleKey = 'load_exception_via_author_type';
 
@@ -861,7 +862,7 @@ class OverviewAdvanced
 
             // Load exceptions? Per user archive page (e.g. /author/john/)
             $outputGroupKey = 'load_exception_on_these_author_pages';
-            $handleDataKey = 'load_exception_on_this_page';
+            $handleDataKey  = 'load_exception_on_this_page';
 
             if (isset($handleData[$handleDataKey]['user'])) {
                 $handleChangesOutputs[$outputGroupKey] = '<span style="color: green;">Loaded (as an exception) in the following user archive pages: ';
@@ -979,7 +980,7 @@ class OverviewAdvanced
 
                 if (Overview::isViewMode()) {
                     // e.g. in edit mode, it will show the textarea with the value below the $output
-                    $output .= ' '.$handleData['html_output_value'];
+                    $output .= ' ' . $handleData['html_output_value'];
                 }
 
                 $handleChangesOutputs[$outputGroupKey] = Overview::renderRuleOutput(

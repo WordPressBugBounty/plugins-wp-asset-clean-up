@@ -26,14 +26,49 @@ namespace WpAssetCleanUp\OptimiseAssets;
  */
 class FontsLocalPreloadScanner
 {
+    /**
+     *
+     */
     const AJAX_ACTION      = 'wpassetcleanup_prepare_local_fonts_preload_scan';
+
+    /**
+     *
+     */
     const NONCE_ACTION     = 'wpacu_local_fonts_preload_scan';
+
+    /**
+     *
+     */
     const QUERY_ARG        = 'wpacu_local_font_preload_scan';
+
+    /**
+     *
+     */
     const VIEW_QUERY_ARG   = 'wpacu_local_font_preload_scan_view';
+
+    /**
+     *
+     */
     const TRANSIENT_PREFIX = 'wpacu_lfps_';
+
+    /**
+     *
+     */
     const MAX_FONT_URLS    = 50;
+
+    /**
+     *
+     */
     const MAX_SCAN_PAGES   = 6;
+
+    /**
+     *
+     */
     const MAX_EXTRA_URLS   = 2;
+
+    /**
+     *
+     */
     const TOKEN_TTL        = 1800;
 
     /**

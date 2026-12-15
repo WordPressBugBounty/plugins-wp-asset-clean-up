@@ -72,14 +72,16 @@ class HtmlCleanup
 
         $space     = '[\x09\x0a\x0c\x0d\x20]';
         $attribute = '[^\x00\x09\x0a\x0c\x0d\x20\x22\x27<>/=]++(?:' . $space . '*=' . $space . '*(?:"[^"\x00]*"|\x27[^\x27\x00]*\x27|[^\x00\x09\x0a\x0c\x0d\x20\x22\x27`=<>]++))?';
+
         if ( ! $bodyOnly ) {
             // HTML retains = in an unquoted value, including URL query strings.
             // Execution-order analysis keeps its existing strict grammar.
             $attribute = str_replace('`=<>', '`<>', $attribute);
         }
-        $ending    = '(?:' . $space . '++' . $attribute . ')*+' . $space . '*/?>';
-        $special   = 'body|template|span|script|style|textarea|title|iframe|xmp|noembed|noframes|noscript|plaintext|select|svg|math|frameset';
+        $ending     = '(?:' . $space . '++' . $attribute . ')*+' . $space . '*/?>';
+        $special    = 'body|template|span|script|style|textarea|title|iframe|xmp|noembed|noframes|noscript|plaintext|select|svg|math|frameset';
         $stylesOnly = $assetType === 'style';
+
         if ($assetType === 'image') {
             $special .= '|img';
         } elseif ($stylesOnly) {
@@ -97,6 +99,7 @@ class HtmlCleanup
 
         while (($status = preg_match($pattern, $html, $token, PREG_OFFSET_CAPTURE, $offset)) === 1) {
             $start = $token[0][1];
+
             if (substr($html, $start, 4) === '<!--') {
                 if ( ! preg_match('~\G<!--(?:-?>|[\s\S]*?(?:-->|--!>))~', $html, $comment, 0, $start) ) {
                     return $bodyOnly || preg_last_error() !== PREG_NO_ERROR ? false : $scripts;
@@ -111,6 +114,7 @@ class HtmlCleanup
             if ( ! $bodyOnly && (substr($html, $start, 2) === '<?'
                 || (substr($html, $start, 2) === '<!' && stripos(substr($html, $start, 9), '<!doctype') !== 0)) ) {
                 $end = strpos($html, '>', $start + 2);
+
                 if ($end === false) {
                     return $scripts;
                 }
@@ -119,12 +123,14 @@ class HtmlCleanup
             }
 
             $quoted = '(?:"[^"\x00]*"|\x27[^\x27\x00]*\x27)';
+
             if (preg_match('~\G<!doctype' . $space . '+html(?:' . $space . '+(?:public' . $space . '+' . $quoted . '(?:' . $space . '+' . $quoted . ')?|system' . $space . '+' . $quoted . '))?' . $space . '*>~i', $html, $doctype, 0, $start)) {
                 $offset = $start + strlen($doctype[0]);
                 continue;
             }
 
             $malformed = false;
+
             if ( ! preg_match('~\G<(/?)([a-z][a-z0-9:_-]*)' . $ending . '~i', $html, $tag, 0, $start) ) {
                 if ( ! isset($html[$start + 1]) || ! preg_match('~[a-z!?/]~i', $html[$start + 1]) ) {
                     $offset = $start + 1;
@@ -154,6 +160,7 @@ class HtmlCleanup
 
             if ($name === 'TEMPLATE') {
                 $templates += $closing ? -1 : 1;
+
                 if ( ! $bodyOnly && $templates < 0 ) {
                     $templates = 0;
                 }
@@ -177,12 +184,15 @@ class HtmlCleanup
 
             if ( ! $bodyOnly && in_array($name, array('SVG', 'MATH'), true) ) {
                 $region = self::scanForeignRegion($html, $start, $ending, $attribute, $manager, $assetType);
+
                 if ($region === false) {
                     return preg_last_error() !== PREG_NO_ERROR ? false : $scripts;
                 }
                 $offset = $region['offset'];
+
                 if ($templates === 0) {
                     $manager = $region['manager'];
+
                     foreach ($region['scripts'] as $script) {
                         $scripts[] = $script;
                     }
@@ -196,6 +206,7 @@ class HtmlCleanup
 
             if ($name === 'SVG') {
                 $offset = self::skipNeutralRegion($html, $start, $name, $ending, true);
+
                 if ($offset === false) {
                     return $bodyOnly || preg_last_error() !== PREG_NO_ERROR ? false : $scripts;
                 }
@@ -204,6 +215,7 @@ class HtmlCleanup
 
             if (($bodyOnly || $assetType !== 'script') && $name === 'SELECT') {
                 $select = '~\G(?:[^<]*+(?:</?(?:option|optgroup)' . $ending . '|<hr' . $ending . '))*+[^<]*+</select' . $space . '*>~i';
+
                 if ( ! preg_match($select, $html, $contents, 0, $offset) ) {
                     return $bodyOnly || preg_last_error() !== PREG_NO_ERROR ? false : $scripts;
                 }
@@ -213,8 +225,10 @@ class HtmlCleanup
 
             $contentStart = $offset;
             $closeAt      = $offset;
+
             if (in_array($name, array('SCRIPT', 'STYLE', 'TEXTAREA', 'TITLE', 'IFRAME', 'XMP', 'NOEMBED', 'NOFRAMES', 'NOSCRIPT'), true)) {
                 $closeAt = $name === 'SCRIPT' ? self::findScriptCloser($html, $offset) : false;
+
                 if ($name !== 'SCRIPT' && preg_match('~</' . $name . '(?=[\x09\x0a\x0c\x0d\x20/>])~i', $html, $close, PREG_OFFSET_CAPTURE, $offset) === 1) {
                     $closeAt = $close[0][1];
                 }
@@ -247,6 +261,7 @@ class HtmlCleanup
 
             $attributes = array();
             $ranges     = array();
+
             if (preg_match_all('~' . $space . '++(' . $attribute . ')~', substr($tag[0], 1 + strlen($tag[2])), $matches, PREG_OFFSET_CAPTURE) === false) {
                 return $bodyOnly || preg_last_error() !== PREG_NO_ERROR ? false : $scripts;
             }
@@ -256,6 +271,7 @@ class HtmlCleanup
                 $key   = strtr($key[0], 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz');
                 $equal = strpos($raw, '=');
                 $value = $equal === false ? '' : trim(substr($raw, $equal + 1), "\x09\x0a\x0c\x0d\x20");
+
                 if ($value !== '' && ($value[0] === '"' || $value[0] === "'")) {
                     $value = substr($value, 1, -1);
                 }
@@ -286,6 +302,7 @@ class HtmlCleanup
             $scripts[] = array('offset' => $start, 'length' => $offset - $start,
                 'opening' => $tag[0], 'content' => substr($html, $contentStart, $closeAt - $contentStart),
                 'attributes' => $attributes, 'attribute_ranges' => $ranges, 'manager' => $manager);
+
             if ($stylesOnly) {
                 $scripts[count($scripts) - 1]['tag_name'] = $name;
             }
@@ -336,6 +353,7 @@ class HtmlCleanup
 
             if (substr($html, $offset, 9) === '<![CDATA[' && $parent['namespace'] !== 'html') {
                 $end = strpos($html, ']]>', $offset + 9);
+
                 if ($end === false) {
                     return false;
                 }
@@ -353,6 +371,7 @@ class HtmlCleanup
 
             if (strncasecmp(substr($html, $offset, 9), '<!doctype', 9) === 0) {
                 $quoted = '(?:"[^"\x00]*"|\x27[^\x27\x00]*\x27)';
+
                 if ( ! preg_match('~\G<!doctype' . $space . '+html(?:' . $space . '+(?:public' . $space . '+' . $quoted . '(?:' . $space . '+' . $quoted . ')?|system' . $space . '+' . $quoted . '))?' . $space . '*>~i', $html, $doctype, 0, $offset) ) {
                     return false;
                 }
@@ -362,6 +381,7 @@ class HtmlCleanup
 
             if (substr($html, $offset, 2) === '<?' || substr($html, $offset, 2) === '<!') {
                 $end = strpos($html, '>', $offset + 2);
+
                 if ($end === false) {
                     return false;
                 }
@@ -379,6 +399,7 @@ class HtmlCleanup
 
             if ($tag[1] === '/') {
                 $unclosed = $parent;
+
                 while ($stack && $unclosed['name'] !== $name) {
                     // A foreign end tag closes matching foreign ancestors, as
                     // in <svg><path></svg>. Do not cross an HTML integration
@@ -428,6 +449,7 @@ class HtmlCleanup
                 }
 
                 $attributes = array();
+
                 if (in_array($name, array('annotation-xml', 'span'), true)) {
                     if (preg_match_all('~' . $space . '++(' . $attribute . ')~', substr($tag[0], 1 + strlen($tag[2])), $matches) === false) {
                         return false;
@@ -437,6 +459,7 @@ class HtmlCleanup
                         $key   = strtr($key[0], 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz');
                         $equal = strpos($raw, '=');
                         $value = $equal === false ? '' : trim(substr($raw, $equal + 1), "\x09\x0a\x0c\x0d\x20");
+
                         if ($value !== '' && ($value[0] === '"' || $value[0] === "'")) {
                             $value = substr($value, 1, -1);
                         }
@@ -449,6 +472,7 @@ class HtmlCleanup
                 $integration = ($namespace === 'svg' && in_array($name, array('foreignobject', 'title', 'desc'), true))
                     || ($namespace === 'math' && $name === 'annotation-xml' && isset($attributes['encoding'])
                         && in_array(strtr($attributes['encoding'], 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), array('text/html', 'application/xhtml+xml'), true));
+
                 if ($namespace === 'math' && in_array($name, array('mi', 'mo', 'mn', 'ms', 'mtext'), true)) {
                     $integration = 'math-text';
                 }
@@ -464,6 +488,7 @@ class HtmlCleanup
 
                 if ($namespace === 'html' && in_array($name, $rawText, true)) {
                     $closeAt = $name === 'script' ? self::findScriptCloser($html, $next) : false;
+
                     if ($name !== 'script' && preg_match('~</' . $name . '(?=[\x09\x0a\x0c\x0d\x20/>])~i', $html, $close, PREG_OFFSET_CAPTURE, $next) === 1) {
                         $closeAt = $close[0][1];
                     }
@@ -477,6 +502,7 @@ class HtmlCleanup
                         return false;
                     }
                     $stack[] = array('name' => $name, 'namespace' => $namespace, 'integration' => $integration);
+
                     if ($namespace === 'html' && $name === 'template') {
                         ++$templates;
                     }
@@ -487,6 +513,7 @@ class HtmlCleanup
                 } elseif ($namespace === 'html' && $templates === 0
                     && (($assetType === 'style' && in_array($name, array('link', 'style'), true)) || ($assetType === 'script' && $name === 'script'))) {
                     $found = self::scanScriptTokens(substr($html, $offset, $next - $offset), false, $assetType);
+
                     if ( ! is_array($found) || count($found) !== 1 ) {
                         return false;
                     }
@@ -532,6 +559,7 @@ class HtmlCleanup
 
         while ($offset < $length) {
             $offset += strspn($html, $space . '/', $offset);
+
             if ($offset >= $length) {
                 return false;
             }
@@ -546,6 +574,7 @@ class HtmlCleanup
             }
             $offset += strcspn($html, $space . '/>=', $offset);
             $offset += strspn($html, $space, $offset);
+
             if ($offset >= $length) {
                 return false;
             }
@@ -555,11 +584,13 @@ class HtmlCleanup
 
             ++$offset;
             $offset += strspn($html, $space, $offset);
+
             if ($offset >= $length) {
                 return false;
             }
             if ($html[$offset] === '"' || $html[$offset] === "'") {
                 $end = strpos($html, $html[$offset], $offset + 1);
+
                 if ($end === false) {
                     return false;
                 }
@@ -865,11 +896,13 @@ class HtmlCleanup
                 }
 
                 $endCdata = strpos($html, ']]>', $offset + 9);
+
                 if ($endCdata === false) {
                     return false;
                 }
 
                 $offset = strpos($html, '<', $endCdata + 3);
+
                 if ($offset === false) {
                     return false;
                 }

@@ -212,7 +212,7 @@ class CriticalCssAdmin
                 $locationKey       = 'media';
             }
 
-            $postCounts = wp_count_posts($postTypeToCheck);
+            $postCounts   = wp_count_posts($postTypeToCheck);
             $recordsCount = 0;
 
             foreach ($postStatusToCheck as $postStatus) {
@@ -288,7 +288,7 @@ class CriticalCssAdmin
 
         $data['critical_css_location_key'] = $locationKey;
 
-        if ( ! $locationKey || $locationKey === 'via_code') {
+        if ( ! $locationKey || $locationKey === 'via_code' ) {
             return $data;
         }
 
@@ -390,7 +390,7 @@ class CriticalCssAdmin
             $viewData['show_all_limit_key'] = 'media';
             $viewData['placeholder']        = __('Search Media by title or ID', 'wp-asset-clean-up');
         } elseif ($wpacuFor === 'custom_post_types') {
-            $postType = isset($data['chosen_post_type']) ? $data['chosen_post_type'] : '';
+            $postType       = isset($data['chosen_post_type']) ? $data['chosen_post_type'] : '';
             $postTypeObject = $postType !== '' ? get_post_type_object($postType) : false;
 
             $viewData['plural_label'] = ($postTypeObject && isset($postTypeObject->labels->name))
@@ -424,7 +424,7 @@ class CriticalCssAdmin
             $viewData['show_all_limit_key'] = 'taxonomies';
             $viewData['placeholder']        = __('Search Tags by name or ID', 'wp-asset-clean-up');
         } elseif ($wpacuFor === 'custom_taxonomies') {
-            $taxonomy = isset($data['chosen_taxonomy']) ? $data['chosen_taxonomy'] : '';
+            $taxonomy       = isset($data['chosen_taxonomy']) ? $data['chosen_taxonomy'] : '';
             $taxonomyObject = $taxonomy !== '' ? get_taxonomy($taxonomy) : false;
 
             $viewData['plural_label'] = ($taxonomyObject && isset($taxonomyObject->labels->name))
@@ -558,10 +558,10 @@ class CriticalCssAdmin
         <ul id="wpacu_custom_pages_nav_links">
             <?php
             foreach ($postTypesList as $postTypeKey => $postTypeValue) {
-                $liClass    = ($chosenPostType === $postTypeKey) ? 'wpacu-current' : '';
+                $liClass     = ($chosenPostType === $postTypeKey) ? 'wpacu-current' : '';
                 $locationKey = 'custom_post_type_' . $postTypeKey;
-                $navLink    = self::getCustomPostTypesManagementUrl('singular', $postTypeKey);
-                $isEnabled  = (isset($criticalCssConfig[$locationKey]['enable']) && $criticalCssConfig[$locationKey]['enable'])
+                $navLink     = self::getCustomPostTypesManagementUrl('singular', $postTypeKey);
+                $isEnabled   = (isset($criticalCssConfig[$locationKey]['enable']) && $criticalCssConfig[$locationKey]['enable'])
                     || self::hasEnabledGranularCriticalCssForLocation($locationKey);
                 $wpacuStatus = $isEnabled ? 'wpacu-on' : 'wpacu-off';
                 ?>
@@ -640,6 +640,7 @@ class CriticalCssAdmin
      *
      * @param string $wpacuFor
      * @param string $locationKey
+     * @param string $scope 'general' or 'specific'
      *
      * @return array
      */
@@ -675,7 +676,7 @@ class CriticalCssAdmin
             $context['requested'] = true;
             $post = get_post($postId);
 
-            if ( ! ($post instanceof \WP_Post) || self::getGeneralLocationKeyForPostType($post->post_type) !== $locationKey) {
+            if ( ! ($post instanceof \WP_Post) || self::getGeneralLocationKeyForPostType($post->post_type) !== $locationKey ) {
                 $context['is_valid'] = false;
                 $context['error']    = __('The requested singular page is not valid for this Critical CSS section.', 'wp-asset-clean-up');
                 return $context;
@@ -705,9 +706,9 @@ class CriticalCssAdmin
 
             $context['requested'] = true;
             $expectedTaxonomy = self::getTaxonomyFromLocationKey($locationKey);
-            $term = $expectedTaxonomy ? get_term($termId, $expectedTaxonomy) : false;
+            $term             = $expectedTaxonomy ? get_term($termId, $expectedTaxonomy) : false;
 
-            if ( ! ($term instanceof \WP_Term) || $term->taxonomy !== $expectedTaxonomy) {
+            if ( ! ($term instanceof \WP_Term) || $term->taxonomy !== $expectedTaxonomy ) {
                 $context['is_valid'] = false;
                 $context['error']    = __('The requested taxonomy term is not valid for this Critical CSS section.', 'wp-asset-clean-up');
                 return $context;
@@ -926,7 +927,7 @@ class CriticalCssAdmin
                 ), ARRAY_A);
 
                 $postTypeObject = get_post_type_object($postType);
-                $typeLabel = ($postTypeObject && isset($postTypeObject->labels->singular_name))
+                $typeLabel      = ($postTypeObject && isset($postTypeObject->labels->singular_name))
                     ? $postTypeObject->labels->singular_name
                     : $postType;
 
@@ -967,7 +968,7 @@ class CriticalCssAdmin
                 ), ARRAY_A);
 
                 $taxonomyObject = get_taxonomy($taxonomy);
-                $typeLabel = ($taxonomyObject && isset($taxonomyObject->labels->singular_name))
+                $typeLabel      = ($taxonomyObject && isset($taxonomyObject->labels->singular_name))
                     ? $taxonomyObject->labels->singular_name
                     : $taxonomy;
 
@@ -1085,7 +1086,7 @@ class CriticalCssAdmin
             $stats[$isEnabled ? 'enabled_count' : 'disabled_count']++;
         }
 
-        $metaKey = CriticalCss::getMetaKey();
+        $metaKey     = CriticalCss::getMetaKey();
         $metaSources = array(
             array(
                 'table'         => $wpdb->postmeta,
@@ -1340,7 +1341,7 @@ class CriticalCssAdmin
         }
 
         $criticalCssConfigOption = WPACU_PLUGIN_ID . '_critical_css_config';
-        $criticalCssConfig = CriticalCss::decodeStoredCriticalCssData(
+        $criticalCssConfig       = CriticalCss::decodeStoredCriticalCssData(
             get_option($criticalCssConfigOption)
         );
 
@@ -1353,8 +1354,8 @@ class CriticalCssAdmin
             return array();
         }
 
-        $clearedRules         = array();
-        $criticalCssMetaKey   = CriticalCss::getMetaKey();
+        $clearedRules                = array();
+        $criticalCssMetaKey          = CriticalCss::getMetaKey();
         $criticalCssConfigWasChanged = false;
 
         foreach ($locations as $locationData) {
@@ -1366,7 +1367,7 @@ class CriticalCssAdmin
             $locationLabel = isset($locationData['label']) ? (string)$locationData['label'] : $locationKey;
 
             foreach ($locationData['rules'] as $ruleData) {
-                if ( ! is_array($ruleData)) {
+                if ( ! is_array($ruleData) ) {
                     continue;
                 }
 
@@ -1397,7 +1398,7 @@ class CriticalCssAdmin
                     if (isset($criticalCssConfig[$locationKey])) {
                         unset($criticalCssConfig[$locationKey]);
                         $criticalCssConfigWasChanged = true;
-                        $wasCleared = true;
+                        $wasCleared                  = true;
                     }
                 } elseif ($scope === 'specific'
                     && in_array($storageType, array('post_meta', 'term_meta', 'user_meta'), true)
@@ -1405,7 +1406,7 @@ class CriticalCssAdmin
                     $wasCleared = self::deleteCriticalCssMeta($storageType, $objectId, $criticalCssMetaKey);
                 }
 
-                if ( ! $wasCleared) {
+                if ( ! $wasCleared ) {
                     continue;
                 }
 
@@ -1447,13 +1448,13 @@ class CriticalCssAdmin
     {
         $selectedRuleKeys = array();
 
-        if ( ! empty($criticalCssDataToClear['general']) && is_array($criticalCssDataToClear['general'])) {
+        if ( ! empty($criticalCssDataToClear['general']) && is_array($criticalCssDataToClear['general']) ) {
             foreach ($criticalCssDataToClear['general'] as $locationKey => $selected) {
                 if (empty($selected) || is_array($selected)) {
                     continue;
                 }
 
-                $locationKey = sanitize_key(wp_unslash($locationKey));
+                $locationKey  = sanitize_key(wp_unslash($locationKey));
                 $selectionKey = self::getCriticalCssOverviewRuleSelectionKey(
                     'general',
                     $locationKey,
@@ -1467,7 +1468,7 @@ class CriticalCssAdmin
             }
         }
 
-        if ( ! empty($criticalCssDataToClear['specific']) && is_array($criticalCssDataToClear['specific'])) {
+        if ( ! empty($criticalCssDataToClear['specific']) && is_array($criticalCssDataToClear['specific']) ) {
             foreach ($criticalCssDataToClear['specific'] as $storageType => $locationsData) {
                 $storageType = sanitize_key(wp_unslash($storageType));
 
@@ -1672,7 +1673,7 @@ class CriticalCssAdmin
         }
 
         if (strpos($locationKey, 'custom_post_type_') === 0) {
-            $postType = substr($locationKey, strlen('custom_post_type_'));
+            $postType       = substr($locationKey, strlen('custom_post_type_'));
             $postTypeObject = $postType !== '' ? get_post_type_object($postType) : false;
 
             if ($postType === '') {
@@ -1696,7 +1697,7 @@ class CriticalCssAdmin
         }
 
         if (strpos($locationKey, 'custom_taxonomy_') === 0) {
-            $taxonomy = substr($locationKey, strlen('custom_taxonomy_'));
+            $taxonomy       = substr($locationKey, strlen('custom_taxonomy_'));
             $taxonomyObject = $taxonomy !== '' ? get_taxonomy($taxonomy) : false;
 
             if ($taxonomy === '') {

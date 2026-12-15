@@ -21,7 +21,7 @@ class MinifyJs
 	 *
 	 * @return string|string[]|null
 	 */
-	public static function applyMinification($jsContent)
+    public static function applyMinification($jsContent)
 	{
         // Legacy HTML line comments and script escape states depend on line
         // breaks. The minifier can join a comment to executable code or expose
@@ -35,46 +35,46 @@ class MinifyJs
                 require_once WPACU_PLUGIN_DIR . '/vendor/autoload.php';
             }
 
-			if (class_exists('\MatthiasMullieWpacu\Minify\JS')) {
-				$sha1OriginalContent = sha1($jsContent);
-				$checkForAlreadyMinifiedShaOne = mb_strlen($jsContent) > 40000;
+            if (class_exists('\MatthiasMullieWpacu\Minify\JS')) {
+				$sha1OriginalContent           = sha1($jsContent);
+                $checkForAlreadyMinifiedShaOne = mb_strlen($jsContent) > 40000;
 
 				// Let's check if the content is already minified
 				// Save resources as the minify process can take time if the content is very large
 				// Limit the total number of entries to 100: if it's more than that, it's likely because there's dynamic JS altering on every page load
-				if ($checkForAlreadyMinifiedShaOne && OptimizeCommon::originalContentIsAlreadyMarkedAsMinified($sha1OriginalContent, 'scripts')) {
-						if (isset($_GET['wpacu_debug'])) {
-							if (\WpAssetCleanUp\DebugOptimizationDetails::enabled()) {
-								\WpAssetCleanUp\DebugOptimizationDetails::markCachedMinification();
+                if ($checkForAlreadyMinifiedShaOne && OptimizeCommon::originalContentIsAlreadyMarkedAsMinified($sha1OriginalContent, 'scripts')) {
+                        if (isset($_GET['wpacu_debug'])) {
+                            if (\WpAssetCleanUp\DebugOptimizationDetails::enabled()) {
+                                \WpAssetCleanUp\DebugOptimizationDetails::markCachedMinification();
 							}
 						}
-					return $jsContent;
+                    return $jsContent;
 				}
 
 				// Minify it
-				$alreadyMinified = false; // default
+                $alreadyMinified = false; // default
 
-				$minifier = new \MatthiasMullieWpacu\Minify\JS();
+                $minifier = new \MatthiasMullieWpacu\Minify\JS();
                 $minifier->setParamType('content');
                 $minifier->add($jsContent);
 
-				$minifiedContent = trim($minifier->minify());
+                $minifiedContent = trim($minifier->minify());
 
-				if (trim($minifiedContent) === trim(trim($jsContent, ';'))) {
-					$minifiedContent = $jsContent; // consider them the same if only the ';' at the end was stripped (it doesn't worth the resources that would be used)
-					$alreadyMinified = true;
+                if (trim($minifiedContent) === trim(trim($jsContent, ';'))) {
+                    $minifiedContent = $jsContent; // consider them the same if only the ';' at the end was stripped (it doesn't worth the resources that would be used)
+                    $alreadyMinified = true;
 				}
 
 				// If the resulting content is the same, mark it as minified to avoid the minify process next time
-				if ($checkForAlreadyMinifiedShaOne && $alreadyMinified) {
+                if ($checkForAlreadyMinifiedShaOne && $alreadyMinified) {
 					// If the resulting content is the same, mark it as minified to avoid the minify process next time
-					OptimizeCommon::originalContentMarkAsAlreadyMinified( $sha1OriginalContent, 'scripts' );
+                    OptimizeCommon::originalContentMarkAsAlreadyMinified( $sha1OriginalContent, 'scripts' );
 				}
 
-				return $minifiedContent;
+                return $minifiedContent;
 			}
 
-			return $jsContent;
+            return $jsContent;
 		}
 
 	/**
@@ -162,6 +162,7 @@ class MinifyJs
         }
 
         $scripts = HtmlCleanup::getScriptTokens($htmlSource);
+
         if ($scripts === false || empty($scripts)) {
             return $htmlSource;
         }
@@ -185,7 +186,13 @@ class MinifyJs
         // Work backwards so replacing a body cannot invalidate earlier offsets.
         foreach (array_reverse($scripts) as $script) {
             $attributes = $script['attributes'];
+
             if (isset($attributes['src']) || isset($attributes['data-wpacu-skip']) || $script['manager']) {
+                continue;
+            }
+
+            // Tracking scripts can include new event IDs on each page render.
+            if (isset($attributes['data-no-optimize']) && $attributes['data-no-optimize'] === '1') {
                 continue;
             }
 
@@ -194,6 +201,7 @@ class MinifyJs
             // selective font pass, without opting them into this minifier.
             $scriptType    = isset($attributes['type']) ? strtolower(trim($attributes['type'])) : '';
             $scriptAltType = isset($attributes['data-alt-type']) ? strtolower(trim($attributes['data-alt-type'])) : '';
+
             if (($scriptType !== '' && $scriptType !== 'text/javascript')
                 || ($scriptAltType !== '' && $scriptAltType !== 'text/javascript')
                 || ($scriptType === '' && isset($attributes['language'])
@@ -202,12 +210,14 @@ class MinifyJs
             }
 
             $originalTag = substr($htmlSource, $script['offset'], $script['length']);
+
             if (preg_match('/(' . implode('|', $skipTagsContaining) . ')/', $originalTag) !== 0) {
                 continue;
             }
 
             $originalTagContents = $script['content'];
             $newTagContents      = OptimizeJs::maybeAlterContentForInlineScriptTag($originalTagContents, $doMinifyInlineTag);
+
             if (is_string($newTagContents) && $newTagContents !== $originalTagContents) {
                 $htmlSource = substr_replace($htmlSource, $newTagContents,
                     $script['offset'] + strlen($script['opening']), strlen($originalTagContents));
@@ -220,71 +230,71 @@ class MinifyJs
 	/**
 	 * @return bool
 	 */
-	public static function isMinifyJsEnabled()
+    public static function isMinifyJsEnabled()
 	{
-        if (!empty($GLOBALS['wpacu_debug_page_options']['no_js_minify'])) {
+        if ( ! empty($GLOBALS['wpacu_debug_page_options']['no_js_minify']) ) {
             return false;
         }
-		if (defined('WPACU_IS_MINIFY_JS_ENABLED')) {
-			return WPACU_IS_MINIFY_JS_ENABLED;
+        if (defined('WPACU_IS_MINIFY_JS_ENABLED')) {
+            return WPACU_IS_MINIFY_JS_ENABLED;
 		}
 
 		// Request Minify On The Fly
 		// It will preview the page with JS minified
 		// Only if the admin is logged-in as it uses more resources (CPU / Memory)
-		if ( isset($_GET['wpacu_js_minify']) && Menu::userCanAccessPlugin()) {
-			self::isMinifyJsEnabledChecked('true');
-			return true;
+        if ( isset($_GET['wpacu_js_minify']) && Menu::userCanAccessPlugin()) {
+            self::isMinifyJsEnabledChecked('true');
+            return true;
 		}
 
-		if ( isset($_REQUEST['wpacu_no_js_minify']) || // not on query string request (debugging purposes)
+        if ( isset($_REQUEST['wpacu_no_js_minify']) || // not on query string request (debugging purposes)
 		     is_admin() || // not for Dashboard view
 		     (! Main::instance()->settings['minify_loaded_js']) || // Minify JS has to be Enabled
 		     (Main::instance()->settings['test_mode'] && ! Menu::userCanAccessPlugin()) ) { // Does not trigger if "Test Mode" is Enabled
-			self::isMinifyJsEnabledChecked('false');
-			return false;
+            self::isMinifyJsEnabledChecked('false');
+            return false;
 		}
 
-		$isSingularPage = (int)wpacuGetConstant('WPACU_CURRENT_PAGE_ID') > 0 && MainFront::isSingularPage();
+        $isSingularPage = (int)wpacuGetConstant('WPACU_CURRENT_PAGE_ID') > 0 && MainFront::isSingularPage();
 
-		if ($isSingularPage || MainFront::isHomePage()) {
+        if ($isSingularPage || MainFront::isHomePage()) {
 			// If "Do not minify JS on this page" is checked in "Asset CleanUp: Options" side meta box
-			if ($isSingularPage) {
-				$pageOptions = MetaBoxes::getPageOptions( WPACU_CURRENT_PAGE_ID ); // Singular page
+            if ($isSingularPage) {
+                $pageOptions = MetaBoxes::getPageOptions( WPACU_CURRENT_PAGE_ID ); // Singular page
 			} else {
-				$pageOptions = MetaBoxes::getPageOptions(0, 'front_page'); // Home page
+                $pageOptions = MetaBoxes::getPageOptions(0, 'front_page'); // Home page
 			}
 
-			if ( isset( $pageOptions['no_js_minify'] ) && $pageOptions['no_js_minify'] ) {
-				self::isMinifyJsEnabledChecked('false');
-				return false;
+            if ( isset( $pageOptions['no_js_minify'] ) && $pageOptions['no_js_minify'] ) {
+                self::isMinifyJsEnabledChecked('false');
+                return false;
 			}
 		}
 
-		if (OptimizeJs::isOptimizeJsEnabledByOtherParty('if_enabled')) {
-			self::isMinifyJsEnabledChecked('false');
-			return false;
+        if (OptimizeJs::isOptimizeJsEnabledByOtherParty('if_enabled')) {
+            self::isMinifyJsEnabledChecked('false');
+            return false;
 		}
 
-		self::isMinifyJsEnabledChecked('true');
-		return true;
+        self::isMinifyJsEnabledChecked('true');
+        return true;
 	}
 
 	/**
 	 * @param $value
 	 */
-	public static function isMinifyJsEnabledChecked($value)
+    public static function isMinifyJsEnabledChecked($value)
 	{
 		// Early checks (e.g. on init) do not yet know the current page's options.
-		if ( ! defined('WPACU_CURRENT_PAGE_ID') ) {
-			return;
+        if ( ! defined('WPACU_CURRENT_PAGE_ID') ) {
+            return;
 		}
 
-		if ( ! defined('WPACU_IS_MINIFY_JS_ENABLED') ) {
-			if ( $value === 'true' ) {
-				define( 'WPACU_IS_MINIFY_JS_ENABLED', true );
+        if ( ! defined('WPACU_IS_MINIFY_JS_ENABLED') ) {
+            if ( $value === 'true' ) {
+                define( 'WPACU_IS_MINIFY_JS_ENABLED', true );
 			} elseif ( $value === 'false' ) {
-				define( 'WPACU_IS_MINIFY_JS_ENABLED', false );
+                define( 'WPACU_IS_MINIFY_JS_ENABLED', false );
 			}
 		}
 	}

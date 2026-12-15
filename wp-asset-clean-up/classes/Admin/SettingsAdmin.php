@@ -84,6 +84,7 @@ class SettingsAdmin
         (new Settings())->getAllStored(true);
         $stored = get_option(WPACU_PLUGIN_ID . '_settings');
         $stored = is_string($stored) ? json_decode($stored, true) : $stored;
+
         if (! is_array($stored) || ! isset($stored['css_js_manager_rules_status'])
             || $stored['css_js_manager_rules_status'] !== $status) {
             wp_send_json_error(array('message' => __('The CSS/JS rules status was not saved. Please try again.', 'wp-asset-clean-up')), 500);
@@ -96,7 +97,13 @@ class SettingsAdmin
         ));
     }
 
-    /** Shared by the initial manager view and its AJAX status response. */
+    /**
+     * Shared by the initial manager view and its AJAX status response.
+     *
+     * @param string $status
+     *
+     * @return string
+     */
     public static function getCssJsGlobalStatusMessage($status)
     {
         if ($status !== 'off') {
@@ -104,6 +111,7 @@ class SettingsAdmin
         }
 
         $message = __('Paused. CSS/JS rules have no effect while paused. They remain saved and can still be edited.', 'wp-asset-clean-up');
+
         if (\WpAssetCleanUp\OptimiseAssets\AlternativeAssets::isEnabled()
             && \WpAssetCleanUp\OptimiseAssets\AlternativeAssets::getActiveCount() > 0) {
             $message .= ' ' . __('Alternative Assets remains active and can still replace matching assets.', 'wp-asset-clean-up');
@@ -148,7 +156,7 @@ class SettingsAdmin
             $rawSettings = array();
         }
 
-        if (! is_array($rawSettings)) {
+        if ( ! is_array($rawSettings) ) {
             return array();
         }
 
@@ -228,7 +236,7 @@ class SettingsAdmin
         // normal Settings save.
         $storedGoogleFontsSettings = self::getStoredGoogleFontsSettings();
 
-        if (! empty($data['google_fonts_remove'])) {
+        if ( ! empty($data['google_fonts_remove']) ) {
             foreach ($storedGoogleFontsSettings as $settingKey => $settingValue) {
                 $data[$settingKey] = $settingValue;
             }
@@ -247,7 +255,7 @@ class SettingsAdmin
     public function showOnFrontEndLegacy()
     {
         $settingsClass = new Settings();
-        $settings = $settingsClass->getAll();
+        $settings      = $settingsClass->getAll();
 
         return $settings['frontend_show'] == 1;
     }
@@ -322,24 +330,8 @@ class SettingsAdmin
      */
     public static function getStoredAnnouncementPreference()
     {
-        $option = get_option(WPACU_PLUGIN_ID . '_settings');
-        $stored = is_string($option) ? json_decode($option, true) : $option;
-        $global = isset($stored['announcements']['global']) && is_array($stored['announcements']['global'])
-            ? $stored['announcements']['global'] : array();
-
-        if ( ! empty($global['never_show_any']) ) {
-            return 'off';
-        }
-
-        if (isset($global['enabled'])) {
-            if (in_array($global['enabled'], array(1, '1', true), true)) {
-                return isset($global['mode']) && $global['mode'] === 'important' ? 'important' : 'on';
-            }
-
-            return 'off';
-        }
-
-        return 'undecided';
+        require_once __DIR__ . '/AnnouncementPreferences.php';
+        return AnnouncementPreferences::storedMode();
     }
 
     /**
@@ -349,25 +341,8 @@ class SettingsAdmin
      */
     public static function getAnnouncementLocations($announcements)
     {
-        return self::normalizeAnnouncementLocations(
-            isset($announcements['global']['locations']) ? $announcements['global']['locations'] : null
-        );
-    }
-
-    /**
-     * @param mixed $locations A missing preference uses all three supported screen groups.
-     *
-     * @return array
-     */
-    private static function normalizeAnnouncementLocations($locations)
-    {
-        $allowed = array('dashboard', 'plugins', 'plugin_pages');
-
-        if ($locations === null) {
-            return $allowed;
-        }
-
-        return is_array($locations) ? array_values(array_intersect($allowed, array_filter($locations, 'is_string'))) : array();
+        require_once __DIR__ . '/AnnouncementPreferences.php';
+        return AnnouncementPreferences::locations($announcements);
     }
 
     /**
@@ -381,97 +356,8 @@ class SettingsAdmin
      */
     private static function getAnnouncementsFromSettingsForm($submitted, $stored)
     {
-        $submitted  = is_array($submitted) ? $submitted : array();
-        $stored     = is_array($stored) ? $stored : array();
-        $preference = self::getStoredAnnouncementPreference();
-
-        if ( ! isset($stored['global']) || ! is_array($stored['global']) ) {
-            $stored['global'] = array();
-        }
-
-        $currentForm = isset($submitted['previous_preference'], $submitted['preference'])
-            && $submitted['previous_preference'] === $preference;
-
-        if ($currentForm
-            && $submitted['preference'] !== $preference
-            && in_array($submitted['preference'], array('on', 'important', 'off'), true)) {
-            $preference = $submitted['preference'];
-
-            if ($preference === 'off') {
-                $stored['global']['off_source'] = 'settings';
-            }
-        }
-
-        if ($preference === 'off') {
-            $stored['global']['enabled']        = 0;
-            $stored['global']['never_show_any'] = 1;
-        } elseif ($preference === 'on' || $preference === 'important') {
-            $stored['global']['enabled'] = 1;
-            unset($stored['global']['never_show_any'], $stored['global']['off_source']);
-        }
-
-        if ($preference === 'important') {
-            $stored['global']['mode'] = 'important';
-        } else {
-            unset($stored['global']['mode']);
-        }
-
-        if ($currentForm && isset($submitted['previous_locations'])
-            && in_array($submitted['preference'], array('on', 'important'), true)) {
-            $locations = self::normalizeAnnouncementLocations(isset($submitted['locations']) ? $submitted['locations'] : array());
-            if (empty($locations)) {
-                wp_die(
-                    esc_html__('Choose at least one place to show announcements, or select “Keep announcements off”.', 'wp-asset-clean-up'),
-                    '', array('response' => 400, 'back_link' => true)
-                );
-            }
-
-            $currentLocations = self::getAnnouncementLocations($stored);
-            if ($locations !== $currentLocations && implode(',', $locations) !== $submitted['previous_locations']) {
-                if (implode(',', $currentLocations) !== $submitted['previous_locations']) {
-                    wp_die(
-                        esc_html__('Announcement locations changed after you opened Settings. Reload the page to review the current choices.', 'wp-asset-clean-up'),
-                        '', array('response' => 409, 'back_link' => true)
-                    );
-                }
-
-                $stored['global']['locations'] = $locations;
-            }
-        }
-
-        if (empty($submitted['list']) || ! is_array($submitted['list'])) {
-            return $stored;
-        }
-
-        foreach ($submitted['list'] as $formId => $row) {
-            if ( ! is_array($row) || ! isset($row['was_seen']) || ! in_array($row['was_seen'], array('0', '1'), true) ) {
-                continue;
-            }
-
-            $seen = isset($row['seen']) && $row['seen'] === '1';
-
-            if ($seen === ($row['was_seen'] === '1')) {
-                continue;
-            }
-
-            // Form names encode the ID so literal brackets survive PHP's array-field parsing.
-            $id = rawurldecode((string)$formId);
-
-            if ($seen) {
-                if ( ! isset($stored['list']) || ! is_array($stored['list']) ) {
-                    $stored['list'] = array();
-                }
-                if ( ! isset($stored['list'][$id]) || ! is_array($stored['list'][$id]) ) {
-                    $stored['list'][$id] = array();
-                }
-                $stored['list'][$id]['seen'] = 1;
-                unset($stored['list'][$id]['snoozed']);
-            } elseif (isset($stored['list'][$id]) && is_array($stored['list'][$id])) {
-                unset($stored['list'][$id]['seen']);
-            }
-        }
-
-        return $stored;
+        require_once __DIR__ . '/AnnouncementPreferences.php';
+        return AnnouncementPreferences::fromSettingsForm($submitted, $stored);
     }
 
     /**
@@ -629,13 +515,14 @@ class SettingsAdmin
      */
     public static function alwaysPurifyTheseSettingsBeforeUpdate($settings)
     {
-        if (! array_key_exists('css_js_manager_rules_status', $settings)) {
+        if ( ! array_key_exists('css_js_manager_rules_status', $settings) ) {
             $storedSettings = (new Settings())->getAllStored();
             $settings['css_js_manager_rules_status'] = isset($storedSettings['css_js_manager_rules_status'])
                 ? $storedSettings['css_js_manager_rules_status'] : 'on';
         }
         $settings['css_js_manager_rules_status'] = $settings['css_js_manager_rules_status'] === 'off' ? 'off' : 'on';
-        if (! array_key_exists('alternative_assets_status', $settings)) {
+
+        if ( ! array_key_exists('alternative_assets_status', $settings) ) {
             $storedSettings = (new Settings())->getAllStored();
             $settings['alternative_assets_status'] = isset($storedSettings['alternative_assets_status'])
                 ? $storedSettings['alternative_assets_status'] : 'on';
@@ -682,58 +569,14 @@ class SettingsAdmin
             }
 
             if ($settingKey === 'allow_manage_assets_to_roles') {
-                $allowedRoleSlugs = array_keys(SettingsAdminOnlyForAdmin::getAllRolesWithPluginAccess());
+                $allowedRoleSlugs   = array_keys(SettingsAdminOnlyForAdmin::getAllRolesWithPluginAccess());
                 $submittedRoleSlugs = is_array($settingValue) ? array_map('sanitize_key', $settingValue) : array();
                 $settings[$settingKey] = array_values(array_intersect($submittedRoleSlugs, $allowedRoleSlugs));
             }
 
             if ( $settingKey === 'announcements' ) {
-                $settingValue = is_array($settingValue) ? $settingValue : array();
-                $settings[$settingKey] = isset($settings[$settingKey]) && is_array($settings[$settingKey])
-                    ? $settings[$settingKey]
-                    : array();
-                $settings[$settingKey]['global'] = isset($settings[$settingKey]['global']) && is_array($settings[$settingKey]['global'])
-                    ? $settings[$settingKey]['global']
-                    : array();
-
-                $settings[$settingKey]['global']['enabled'] = isset($settingValue['global']['enabled'])
-                    && (int)$settingValue['global']['enabled'] === 1
-                    ? 1
-                    : 0;
-
-                if ( ! empty($settingValue['global']['never_show_any']) ) {
-                    $settings[$settingKey]['global']['enabled'] = 0;
-                } elseif ($settings[$settingKey]['global']['enabled'] === 1) {
-                    unset($settings[$settingKey]['global']['never_show_any']);
-                } elseif (isset($settingValue['global']['enabled']) && self::getStoredAnnouncementPreference() === 'off') {
-                    // Even an unrelated background write filters integer zero out
-                    // of the settings. Preserve an existing refusal in the durable flag.
-                    $settings[$settingKey]['global']['never_show_any'] = 1;
-                }
-
-                if ( isset($settingValue['global']['never_show_any']) && (int)$settingValue['global']['never_show_any'] === 0 ) {
-                    unset($settings[$settingKey]['global']['never_show_any']);
-                }
-
-                if ( isset($settings[$settingKey]['global']['off_source'])
-                    && (empty($settings[$settingKey]['global']['never_show_any'])
-                        || ! in_array($settings[$settingKey]['global']['off_source'], array('notice', 'settings'), true)) ) {
-                    unset($settings[$settingKey]['global']['off_source']);
-                }
-
-                if ( $settings[$settingKey]['global']['enabled'] !== 1 || ! isset($settingValue['global']['mode'])
-                    || $settingValue['global']['mode'] !== 'important' ) {
-                    unset($settings[$settingKey]['global']['mode']);
-                }
-
-                if ( MiscArray::isValid($settingValue, 'list', true) ) {
-                    foreach ( $settingValue['list'] as $annId => $annStates ) {
-                        if ( is_array($annStates) && array_key_exists('seen', $annStates) && ! empty($annStates['snoozed']) ) {
-                            // If it's marked as "seen", there's no point in having it "snoozed"
-                            unset($settings[$settingKey]['list'][$annId]['snoozed']);
-                        }
-                    }
-                }
+                require_once __DIR__ . '/AnnouncementPreferences.php';
+                $settings[$settingKey] = AnnouncementPreferences::forStorage($settingValue);
             }
 
             if ( in_array($settingKey, $purifyTextAreaForSpecificKeys) ) {
@@ -1038,11 +881,11 @@ class SettingsAdmin
         // format. Empty lines and surrounding whitespace have no meaning here and
         // should not be persisted back to the settings form.
         foreach (array('local_fonts_preload_files', 'google_fonts_preload_files') as $fontPreloadSetting) {
-            if ( ! isset($settings[$fontPreloadSetting])) {
+            if ( ! isset($settings[$fontPreloadSetting]) ) {
                 continue;
             }
 
-            $fontPreloadLines = preg_split('/\r\n|\r|\n/', (string)$settings[$fontPreloadSetting]);
+            $fontPreloadLines      = preg_split('/\r\n|\r|\n/', (string)$settings[$fontPreloadSetting]);
             $cleanFontPreloadLines = array();
 
             foreach ($fontPreloadLines as $fontPreloadLine) {
@@ -1059,7 +902,7 @@ class SettingsAdmin
         // Each non-empty row is a literal, case-sensitive URI substring. Normalising
         // the list prevents an accidental blank row from matching every request URI.
         if (isset($settings['frontend_show_exceptions'])) {
-            $frontendShowExceptions = preg_split('/\r\n|\r|\n/', (string)$settings['frontend_show_exceptions']);
+            $frontendShowExceptions      = preg_split('/\r\n|\r|\n/', (string)$settings['frontend_show_exceptions']);
             $cleanFrontendShowExceptions = array();
 
             foreach ($frontendShowExceptions as $frontendShowException) {
@@ -1085,12 +928,13 @@ class SettingsAdmin
 
         if ($appendInlineCodeToCombinedAssets) {
             $settingsAdminClass = new SettingsAdmin();
-            $settings = $settingsAdminClass::toggleAppendInlineAssocCodeHiddenSettings($settings);
+            $settings           = $settingsAdminClass::toggleAppendInlineAssocCodeHiddenSettings($settings);
         }
 
         // Pro: v1.2.4.2 | Lite: v1.3.9.4
         if ( ! empty($settings['do_not_load_plugin_features']) ) {
             $settings['do_not_load_plugin_features'] = MiscArray::filterList($settings['do_not_load_plugin_features']);
+
             if ( ! empty($settings['do_not_load_plugin_features']) ) {
                 foreach ($settings['do_not_load_plugin_features'] as $rowKey => $setValues) {
                     if (empty($setValues['pattern']) || empty($setValues['list'])) {
@@ -1116,7 +960,7 @@ class SettingsAdmin
     public function getOption($settingsKey)
     {
         $settingsClass = new Settings();
-        $settings = $settingsClass->getAll();
+        $settings      = $settingsClass->getAll();
         return $settings[$settingsKey];
     }
 
@@ -1164,6 +1008,7 @@ class SettingsAdmin
     public function deleteOption($key)
     {
         $settingsClass = new Settings();
+
         if ( ! is_string($key) || ! in_array($key, $settingsClass->settingsKeys, true) ) {
             return;
         }
@@ -1184,7 +1029,7 @@ class SettingsAdmin
     public function notices()
     {
         $settingsClass = new Settings();
-        $settings = $settingsClass->getAll();
+        $settings      = $settingsClass->getAll();
 
         // When no retrieval method for fetching the assets is enabled
         if ($settings['dashboard_show'] != 1 && $settings['frontend_show'] != 1) {
@@ -1348,7 +1193,7 @@ class SettingsAdmin
             : '';
 
         if ( ! wp_verify_nonce($nonce, 'wpacu_do_verifications') ) {
-            echo 'Error: The security check has failed. Location: '.__METHOD__;
+            echo 'Error: The security check has failed. Location: ' . __METHOD__;
             return;
         }
 
@@ -1507,7 +1352,7 @@ class SettingsAdmin
         check_ajax_referer('wpacu_add_new_no_features_load_row_nonce', 'wpacu_nonce');
 
         $settingsClass = new Settings();
-        $settingsData = $settingsClass->getAll();
+        $settingsData  = $settingsClass->getAll();
 
         // Match the interface used to render the open page. The JavaScript caller
         // sends this explicitly so an AJAX-created row cannot drift into a mixed mode.
@@ -1527,8 +1372,9 @@ class SettingsAdmin
     public function adminFooterVerifyHttp2Protocol()
     {
         ?>
+        <?php JqueryLoader::printReadyHelper(); ?>
         <script type="text/javascript">
-            jQuery(document).ready(function($) {
+            window.wpacuJqueryReady(function($) {
                 var protocolLabels = {
                     http3: 'HTTP/3',
                     http2: 'HTTP/2',
@@ -1592,15 +1438,33 @@ class SettingsAdmin
         ob_start();
         ?>
         <select id="wpacu_assets_list_layout" style="max-width: inherit;" name="<?php echo esc_attr($name); ?>">
-            <option <?php if ($value === 'by-location') { echo 'selected="selected"'; } ?> value="by-location"><?php esc_html_e('Grouped by location (themes, plugins, core &amp; external)', 'wp-asset-clean-up'); ?></option>
-            <option <?php if ($value === 'by-position') { echo 'selected="selected"'; } ?> value="by-position"><?php esc_html_e('Grouped by tag position: &lt;head&gt; &amp; &lt;body&gt;', 'wp-asset-clean-up'); ?></option>
-            <option <?php if ($value === 'by-preload') { echo 'selected="selected"'; } ?> value="by-preload"><?php esc_html_e('Grouped by preloaded or not-preloaded status', 'wp-asset-clean-up'); ?></option>
-            <option <?php if ($value === 'by-parents') { echo 'selected="selected"'; } ?> value="by-parents"><?php esc_html_e('Grouped by dependencies: Parents, Children, Independent', 'wp-asset-clean-up'); ?></option>
-            <option <?php if ($value === 'by-loaded-unloaded') { echo 'selected="selected"'; } ?> value="by-loaded-unloaded"><?php esc_html_e('Grouped by loaded or unloaded status', 'wp-asset-clean-up'); ?></option>
-            <option <?php if ($value === 'by-size') { echo 'selected="selected"'; } ?> value="by-size"><?php esc_html_e('Grouped by their size (sorted in descending order)', 'wp-asset-clean-up'); ?></option>
-            <option <?php if ($value === 'by-rules') { echo 'selected="selected"'; } ?> value="by-rules"><?php esc_html_e('Grouped by having at least one rule &amp; no rules', 'wp-asset-clean-up'); ?></option>
-            <option <?php if (in_array($value, array('two-lists', 'default'))) { echo 'selected="selected"'; } ?> value="two-lists"><?php esc_html_e('All enqueued CSS, followed by all enqueued JavaScript', 'wp-asset-clean-up'); ?></option>
-            <option <?php if ($value === 'all') { echo 'selected="selected"'; } ?> value="all"> <?php esc_html_e('All enqueues in one list', 'wp-asset-clean-up'); ?></option>
+            <option <?php if ($value === 'by-location') {
+                echo 'selected="selected"';
+            } ?> value="by-location"><?php esc_html_e('Grouped by location (themes, plugins, core &amp; external)', 'wp-asset-clean-up'); ?></option>
+            <option <?php if ($value === 'by-position') {
+                echo 'selected="selected"';
+            } ?> value="by-position"><?php esc_html_e('Grouped by tag position: &lt;head&gt; &amp; &lt;body&gt;', 'wp-asset-clean-up'); ?></option>
+            <option <?php if ($value === 'by-preload') {
+                echo 'selected="selected"';
+            } ?> value="by-preload"><?php esc_html_e('Grouped by preloaded or not-preloaded status', 'wp-asset-clean-up'); ?></option>
+            <option <?php if ($value === 'by-parents') {
+                echo 'selected="selected"';
+            } ?> value="by-parents"><?php esc_html_e('Grouped by dependencies: Parents, Children, Independent', 'wp-asset-clean-up'); ?></option>
+            <option <?php if ($value === 'by-loaded-unloaded') {
+                echo 'selected="selected"';
+            } ?> value="by-loaded-unloaded"><?php esc_html_e('Grouped by loaded or unloaded status', 'wp-asset-clean-up'); ?></option>
+            <option <?php if ($value === 'by-size') {
+                echo 'selected="selected"';
+            } ?> value="by-size"><?php esc_html_e('Grouped by their size (sorted in descending order)', 'wp-asset-clean-up'); ?></option>
+            <option <?php if ($value === 'by-rules') {
+                echo 'selected="selected"';
+            } ?> value="by-rules"><?php esc_html_e('Grouped by having at least one rule &amp; no rules', 'wp-asset-clean-up'); ?></option>
+            <option <?php if (in_array($value, array('two-lists', 'default'))) {
+                echo 'selected="selected"';
+            } ?> value="two-lists"><?php esc_html_e('All enqueued CSS, followed by all enqueued JavaScript', 'wp-asset-clean-up'); ?></option>
+            <option <?php if ($value === 'all') {
+                echo 'selected="selected"';
+            } ?> value="all"> <?php esc_html_e('All enqueues in one list', 'wp-asset-clean-up'); ?></option>
         </select>
         <?php
         return ob_get_clean();
@@ -1660,8 +1524,8 @@ class SettingsAdmin
     {
         ob_start();
 
-        $uniqueId = str_replace('.', '', uniqid('wpacu_rule_', true));
-        $useEnhancedInputs = Settings::useEnhancedInputs($data);
+        $uniqueId            = str_replace('.', '', uniqid('wpacu_rule_', true));
+        $useEnhancedInputs   = Settings::useEnhancedInputs($data);
         $enhancedSelectClass = $initializeEnhancedSelect
             ? 'wpacu_chosen_select'
             : 'wpacu_chosen_can_be_later_enabled';
@@ -1672,25 +1536,25 @@ class SettingsAdmin
             : array();
 
         $allFeaturesSelectOptionsGroups = self::getNoLoadFeaturesOptionsGroups();
-        $isComplete = $patternValue !== '' && ! empty($selectedList);
+        $isComplete                     = $patternValue !== '' && ! empty($selectedList);
 
         if ($isComplete) {
-            $statusText = __('Ready', 'wp-asset-clean-up');
+            $statusText  = __('Ready', 'wp-asset-clean-up');
             $statusClass = 'is-ready';
             $summaryText = sprintf(
                 _n('%s feature will be skipped on matching pages.', '%s features will be skipped on matching pages.', count($selectedList), 'wp-asset-clean-up'),
                 number_format_i18n(count($selectedList))
             );
         } elseif ($patternValue !== '') {
-            $statusText = __('Choose features', 'wp-asset-clean-up');
+            $statusText  = __('Choose features', 'wp-asset-clean-up');
             $statusClass = 'is-incomplete';
             $summaryText = __('The URL pattern is set; choose at least one feature to skip.', 'wp-asset-clean-up');
         } elseif (! empty($selectedList)) {
-            $statusText = __('Add a pattern', 'wp-asset-clean-up');
+            $statusText  = __('Add a pattern', 'wp-asset-clean-up');
             $statusClass = 'is-incomplete';
             $summaryText = __('Features are selected; add the page URL pattern where they should be skipped.', 'wp-asset-clean-up');
         } else {
-            $statusText = __('Not configured', 'wp-asset-clean-up');
+            $statusText  = __('Not configured', 'wp-asset-clean-up');
             $statusClass = 'is-empty';
             $summaryText = __('Add a URL pattern and select one or more features.', 'wp-asset-clean-up');
         }
@@ -1754,7 +1618,9 @@ class SettingsAdmin
                     <select id="<?php echo esc_attr($uniqueId); ?>_features"
                             multiple="multiple"
                             name="<?php echo esc_attr(WPACU_PLUGIN_ID . '_settings'); ?>[do_not_load_plugin_features][<?php echo esc_attr($uniqueId); ?>][list][]"
-                            class="wpacu-input-element wpacu-page-exclusion-feature-select<?php if ($useEnhancedInputs) { echo ' ' . esc_attr($enhancedSelectClass); } ?>"
+                            class="wpacu-input-element wpacu-page-exclusion-feature-select<?php if ($useEnhancedInputs) {
+                                echo ' ' . esc_attr($enhancedSelectClass);
+                            } ?>"
                             data-wpacu-page-exclusion-features
                             <?php if ($useEnhancedInputs) { ?>
                                 data-placeholder="<?php esc_attr_e('Choose one or more features to skip', 'wp-asset-clean-up'); ?>"
@@ -1854,7 +1720,7 @@ class SettingsAdmin
 
             // Delegated plugin managers can use the settings they were granted,
             // but only administrators may inspect or change access assignments.
-            if ( ! current_user_can(Menu::$defaultAccessRole)) {
+            if ( ! current_user_can(Menu::$defaultAccessRole) ) {
                 unset($data['sub_tabs'][$tabKey]['wpacu-plugin-usage-settings-access']);
             }
         }
@@ -1911,7 +1777,7 @@ class SettingsAdmin
     /**
      * @param $localTemplateDir
      * @param $data - this one is used inside the included file (sub-tab area)
-     * @param $for
+     * @param $localTemplateFile
      *
      * @return void
      */
@@ -1941,7 +1807,7 @@ class SettingsAdmin
             return;
         }
 
-        $subTabsConfig = self::getSubTabsConfig($tabKey);
+        $subTabsConfig     = self::getSubTabsConfig($tabKey);
         $subTabsConfigList = $subTabsConfig['sub_tabs'];
 
         foreach ($subTabsConfigList[$tabKey] as $subTabKey => $subTabValues) {
@@ -1979,7 +1845,7 @@ class SettingsAdmin
             || ! empty($data['hide_from_side_bar']);
         $accessControlChanged = ! empty($data['access_via_non_admin_user_roles'])
             || ! empty($data['access_via_specific_non_admin_users']);
-        $googleFontsRemoveAllChanged = ! empty($data['google_fonts_remove']);
+        $googleFontsRemoveAllChanged      = ! empty($data['google_fonts_remove']);
         $googleFontsRemoveSpecificChanged = FontsGoogleRemove::hasSpecificRules();
 
         ?>
@@ -2027,7 +1893,9 @@ class SettingsAdmin
             foreach ($subTabs as $subTabArea => $subTabData) {
                 //echo "($selectedSubTabArea === $subTabArea)";
             ?>
-                <section class="wpacu-sub-tabs-item <?php if ($selectedSubTabArea === $subTabArea) { echo 'wpacu-visible'; } ?>"
+                <section class="wpacu-sub-tabs-item <?php if ($selectedSubTabArea === $subTabArea) {
+                    echo 'wpacu-visible';
+                } ?>"
                          id="<?php echo esc_attr($subTabArea); ?>-tab-item-area">
                     <?php include_once $subTabData['include_path']; ?>
                 </section>
@@ -2041,7 +1909,7 @@ class SettingsAdmin
      */
     public function updateSettingsInDbWithDefaultValues()
     {
-        $settingsClass = new Settings();
+        $settingsClass         = new Settings();
         $settingsDefaultValues = $settingsClass->defaultSettings;
 
         $this->update($settingsDefaultValues, false);
@@ -2052,8 +1920,8 @@ class SettingsAdmin
      */
     public function redirectAfterUpdate()
     {
-        $tabArea    = Misc::getVar('post', 'wpacu_selected_tab_area', 'wpacu-setting-plugin-usage-settings');
-        $subTabArea = Misc::getVar('post', 'wpacu_selected_sub_tab_area', '');
+        $tabArea      = Misc::getVar('post', 'wpacu_selected_tab_area', 'wpacu-setting-plugin-usage-settings');
+        $subTabArea   = Misc::getVar('post', 'wpacu_selected_sub_tab_area', '');
         $thirdTabArea = Misc::getVar('post', 'wpacu_selected_sub_sub_tab_area', '');
 
         set_transient(WPACU_PLUGIN_ID . '_settings_updated', 1, 30);
@@ -2072,6 +1940,7 @@ class SettingsAdmin
             'wpacu-plugin-usage-settings-assets-management' => array('manage-css-js', 'critical-css', 'alternative-assets'),
             'wpacu-plugin-usage-settings-plugins-manager' => array('front-end-rules', 'dashboard-rules')
         );
+
         if ($tabArea === 'wpacu-setting-plugin-usage-settings'
             && is_string($subTabArea)
             && isset($thirdTabsByParent[$subTabArea])
@@ -2133,14 +2002,14 @@ class SettingsAdmin
          */
 
         // For Stylesheets (.CSS)
-        if (! $disableGutenbergCssBlockLibrary || ! $disableDashiconsForGuests) {
+        if ( ! $disableGutenbergCssBlockLibrary || ! $disableDashiconsForGuests ) {
             $removeFromUnloadList = array();
 
-            if (! $disableGutenbergCssBlockLibrary) {
+            if ( ! $disableGutenbergCssBlockLibrary ) {
                 $removeFromUnloadList['wp-block-library'] = 'remove';
             }
 
-            if (! $disableDashiconsForGuests) {
+            if ( ! $disableDashiconsForGuests ) {
                 $removeFromUnloadList['dashicons'] = 'remove';
             }
 
@@ -2148,16 +2017,16 @@ class SettingsAdmin
         }
 
         // For JavaScript (.JS)
-        if (! $disableJQueryMigrate || ! $disableCommentReply) {
+        if ( ! $disableJQueryMigrate || ! $disableCommentReply ) {
             $removeFromUnloadList = array();
 
             // Remove jQuery Migrate from global unload rules
-            if (! $disableJQueryMigrate) {
+            if ( ! $disableJQueryMigrate ) {
                 $removeFromUnloadList['jquery-migrate'] = 'remove';
             }
 
             // Remove Comment Reply from global unload rules
-            if (! $disableCommentReply) {
+            if ( ! $disableCommentReply ) {
                 $removeFromUnloadList['comment-reply'] = 'remove';
             }
 
@@ -2182,12 +2051,12 @@ class SettingsAdmin
         );
 
         foreach ( $mbLimitForFiles as $assetType => $mbLimit ) { // Go through both .css and .js
-            $combineSettingsKey = 'combine_loaded_'.$assetType;
+            $combineSettingsKey     = 'combine_loaded_' . $assetType;
             $isCombineAssetsEnabled = isset($settings[$combineSettingsKey]) && $settings[$combineSettingsKey];
 
             if ( ! $isCombineAssetsEnabled ) {
                 if ($isDebug) {
-                    echo 'Combine '.strtoupper($assetType).' is not enabled.<br />';
+                    echo 'Combine ' . strtoupper($assetType) . ' is not enabled.<br />';
                 }
                 continue; // Only do the checking if combine CSS/JS is enabled
             }
@@ -2203,24 +2072,24 @@ class SettingsAdmin
             $preventAddingInlineCodeToCombinedAssets = isset( $wpacuPathToCombineDirSize['total_size_mb'] ) && $wpacuPathToCombineDirSize['total_size_mb'] > $mbLimit;
 
             if ( $preventAddingInlineCodeToCombinedAssets ) {
-                $settings['_combine_loaded_'.$assetType.'_append_handle_extra'] = '';
+                $settings['_combine_loaded_' . $assetType . '_append_handle_extra'] = '';
             } else {
-                $settings['_combine_loaded_'.$assetType.'_append_handle_extra'] = 1;
+                $settings['_combine_loaded_' . $assetType . '_append_handle_extra'] = 1;
             }
 
             if ($isDebug) {
                 if ($preventAddingInlineCodeToCombinedAssets) {
-                    echo 'Adding inline code to combined '.strtoupper($assetType).' has been deactivated as the total size of combined assets is '.$wpacuPathToCombineDirSize['total_size_mb'].' MB.<br />';
+                    echo 'Adding inline code to combined ' . strtoupper($assetType) . ' has been deactivated as the total size of combined assets is ' . $wpacuPathToCombineDirSize['total_size_mb'] . ' MB.<br />';
                 } else {
-                    echo 'Adding inline code to combined '.strtoupper($assetType).' has been (re)activated as the total size of combined assets is '.$wpacuPathToCombineDirSize['total_size_mb'].' MB.<br />';
+                    echo 'Adding inline code to combined ' . strtoupper($assetType) . ' has been (re)activated as the total size of combined assets is ' . $wpacuPathToCombineDirSize['total_size_mb'] . ' MB.<br />';
                 }
             }
 
             if ($doSettingUpdate) {
                 $settingsAdminClass = new self();
                 $settingsAdminClass->updateOption(
-                    '_combine_loaded_'.$assetType.'_append_handle_extra',
-                    $settings['_combine_loaded_'.$assetType.'_append_handle_extra']
+                    '_combine_loaded_' . $assetType . '_append_handle_extra',
+                    $settings['_combine_loaded_' . $assetType . '_append_handle_extra']
                 );
             }
         }

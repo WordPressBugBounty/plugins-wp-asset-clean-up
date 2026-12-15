@@ -93,7 +93,7 @@ class MiscAdmin
             if (strpos($activePlugin, '/') !== false) {
                 list ($pluginSlug) = explode('/', $activePlugin);
 
-                if (! array_key_exists($pluginSlug, $allActivePluginsIcons) && array_key_exists($pluginSlug, $popularPluginsIcons)) {
+                if ( ! array_key_exists($pluginSlug, $allActivePluginsIcons) && array_key_exists($pluginSlug, $popularPluginsIcons) ) {
                     $allActivePluginsIcons[$pluginSlug] = $popularPluginsIcons[$pluginSlug];
                 }
             }
@@ -117,7 +117,7 @@ class MiscAdmin
      */
     public static function shouldFetchActiveFreePluginsIcons()
     {
-        $cacheData = self::getActiveFreePluginsIconsCacheData();
+        $cacheData        = self::getActiveFreePluginsIconsCacheData();
         $retryFailedAfter = 21600; // six hours
 
         foreach (self::getActiveFreePluginSlugs() as $pluginSlug) {
@@ -155,12 +155,12 @@ class MiscAdmin
 
         set_transient($lockTransient, time(), 300);
 
-        $cacheData = self::getActiveFreePluginsIconsCacheData();
+        $cacheData          = self::getActiveFreePluginsIconsCacheData();
         $activePluginsIcons = $cacheData['icons'];
-        $failedAt = $cacheData['failed_at'];
-        $retryFailedAfter = 21600; // six hours
+        $failedAt           = $cacheData['failed_at'];
+        $retryFailedAfter   = 21600; // six hours
         $maxPluginsPerRequest = 5;
-        $pluginsChecked = 0;
+        $pluginsChecked       = 0;
 
         foreach ($pluginSlugs as $pluginSlug) {
             if (isset($activePluginsIcons[$pluginSlug]) && $activePluginsIcons[$pluginSlug] !== '') {
@@ -223,14 +223,14 @@ class MiscAdmin
 
             $responseBody = wp_remote_retrieve_body($body);
 
-            if (! $responseBody) {
+            if ( ! $responseBody ) {
                 $failedAt[$pluginSlug] = time();
                 continue;
             }
 
             $pluginInfo = @json_decode($responseBody);
 
-            if (! (is_object($pluginInfo) && isset($pluginInfo->name, $pluginInfo->icons))) {
+            if ( ! (is_object($pluginInfo) && isset($pluginInfo->name, $pluginInfo->icons)) ) {
                 $failedAt[$pluginSlug] = time();
                 continue;
             }
@@ -271,7 +271,7 @@ class MiscAdmin
 
         // Do not retain entries for plugins that are no longer active.
         $activePluginsIcons = array_intersect_key($activePluginsIcons, array_flip($pluginSlugs));
-        $failedAt = array_intersect_key($failedAt, array_flip($pluginSlugs));
+        $failedAt           = array_intersect_key($failedAt, array_flip($pluginSlugs));
 
         $cachePayload = array(
             'version'   => 2,
@@ -298,7 +298,7 @@ class MiscAdmin
         $pluginSlugs = array();
 
         foreach (Misc::getActivePlugins() as $activePlugin) {
-            if (! is_string($activePlugin) || strpos($activePlugin, '/') === false) {
+            if ( ! is_string($activePlugin) || strpos($activePlugin, '/') === false ) {
                 continue;
             }
 
@@ -328,13 +328,13 @@ class MiscAdmin
         );
         $cachedJson = get_transient(WPACU_PLUGIN_ID . '_active_plugins_icons');
 
-        if (! is_string($cachedJson) || $cachedJson === '') {
+        if ( ! is_string($cachedJson) || $cachedJson === '' ) {
             return $cacheData;
         }
 
         $cached = json_decode($cachedJson, true);
 
-        if (! is_array($cached)) {
+        if ( ! is_array($cached) ) {
             return $cacheData;
         }
 
@@ -379,7 +379,7 @@ class MiscAdmin
 
         // Loaded from WordPress directories (Core)
         return in_array( $parentDir, array( 'wp-includes', 'wp-admin' ) ) || strpos( $handleData->src,
-                '/'.Misc::getPluginsDir('dir_name').'/jquery-updater/js/jquery-' ) !== false;
+                '/' . Misc::getPluginsDir('dir_name') . '/jquery-updater/js/jquery-' ) !== false;
     }
 
     /**
@@ -391,8 +391,10 @@ class MiscAdmin
      */
     public static function getTotalUnloadedAssets($type = 'all')
     {
-        if ($unloadedTotalAssets = get_transient(WPACU_PLUGIN_ID. '_total_unloaded_assets_'.$type)) {
-            return $unloadedTotalAssets;
+        $unloadedTotalAssets = get_transient(WPACU_PLUGIN_ID . '_total_unloaded_assets_' . $type);
+
+        if (is_numeric($unloadedTotalAssets)) {
+            return (int)$unloadedTotalAssets;
         }
 
         global $wpdb;
@@ -412,7 +414,7 @@ class MiscAdmin
         }
 
         // Posts, Pages, Custom Post Types: Individual Page Unloads
-        $sqlPart = '_' . WPACU_PLUGIN_ID . '_no_load';
+        $sqlPart  = '_' . WPACU_PLUGIN_ID . '_no_load';
         $sqlQuery = <<<SQL
 SELECT pm.meta_value FROM `{$wpdb->prefix}postmeta` pm
 LEFT JOIN `{$wpdb->prefix}posts` p ON (p.ID = pm.post_id)
@@ -421,7 +423,7 @@ SQL;
 
         $sqlResults = $wpdb->get_results($sqlQuery, ARRAY_A);
 
-        if (! empty($sqlResults)) {
+        if ( ! empty($sqlResults) ) {
             foreach ($sqlResults as $row) {
                 $metaValue    = $row['meta_value'];
                 $unloadedList = @json_decode($metaValue, ARRAY_A);
@@ -431,7 +433,7 @@ SQL;
                 }
 
                 foreach ($unloadedList as $assets) {
-                    if (! empty($assets)) {
+                    if ( ! empty($assets) ) {
                         $unloadedTotalAssets += count($assets);
                     }
                 }
@@ -443,7 +445,7 @@ SQL;
         }
 
         // To avoid the complex SQL query next time
-        set_transient(WPACU_PLUGIN_ID. '_total_unloaded_assets_'.$type, $unloadedTotalAssets, 28800);
+        set_transient(WPACU_PLUGIN_ID . '_total_unloaded_assets_' . $type, $unloadedTotalAssets, 28800);
 
         return $unloadedTotalAssets;
     }
@@ -472,9 +474,10 @@ SQL;
         if (in_array($for, array('bulk', 'all'))) {
             // Any bulk unloads? e.g. unload specific CSS/JS on all pages of a specific post type
             $bulkUnloadListJson = get_option(WPACU_PLUGIN_ID . '_bulk_unload');
-            $bulkUnloadArray  = wpacuJsonDecodeToArray($bulkUnloadListJson);
+            $bulkUnloadArray    = wpacuJsonDecodeToArray($bulkUnloadListJson);
 
             $bulkUnloadedAllTypes = array('search', 'date', '404', 'taxonomy', 'post_type', 'author');
+
             foreach (array('styles', 'scripts') as $assetType) {
                 if ( isset( $bulkUnloadArray[ $assetType ] ) ) {
                     foreach ( array_keys( $bulkUnloadArray[ $assetType ] ) as $dataType ) {
@@ -623,10 +626,10 @@ SQL;
             return '';
         }
 
-        $themesIconsPathToDir = WPACU_PLUGIN_DIR.'/assets/icons/themes/';
-        $themesIconsUrlDir    = WPACU_PLUGIN_URL.'/assets/icons/themes/';
+        $themesIconsPathToDir = WPACU_PLUGIN_DIR . '/assets/icons/themes/';
+        $themesIconsUrlDir    = WPACU_PLUGIN_URL . '/assets/icons/themes/';
 
-        if (! is_dir($themesIconsPathToDir)) {
+        if ( ! is_dir($themesIconsPathToDir) ) {
             return array();
         }
 
@@ -635,7 +638,7 @@ SQL;
         $themesIcons = array_diff(scandir($themesIconsPathToDir), array('.', '..'));
 
         foreach ($themesIcons as $themesIcon) {
-            if (strpos($themesIcon, $themeName.'.') !== false) {
+            if (strpos($themesIcon, $themeName . '.') !== false) {
                 return $themesIconsUrlDir . $themesIcon;
             }
         }
@@ -666,6 +669,7 @@ SQL;
                 $activeThemes[] = $currentThemeSlug;
 
                 $childEndsWith = '-child';
+
                 if ( Misc::endsWith( $currentThemeSlug, $childEndsWith ) ) {
                     $activeThemes[] = substr( $currentThemeSlug, 0, - strlen( $childEndsWith ) );
                 } else {
@@ -729,14 +733,14 @@ SQL;
         $resultForPrint = $result;
 
         if ($includeHtmlTags && $suffixes[$floorBase] === 'KB' && $floorBase !== 1) {
-            $resultForPrint = str_replace('.', '<span style="font-size: 80%; font-weight: 200;">.', $result).'</span>';
+            $resultForPrint = str_replace('.', '<span style="font-size: 80%; font-weight: 200;">.', $result) . '</span>';
         }
 
-        $output = $resultForPrint.' '. $suffixes[$floorBase];
+        $output = $resultForPrint . ' ' . $suffixes[$floorBase];
 
         // If KB, also show the MB equivalent
         if ($floorBase === 1) {
-            $output .= ' ('.number_format($result / 1024, 4).' MB)';
+            $output .= ' (' . number_format($result / 1024, 4) . ' MB)';
         }
 
         return wp_kses($output, array('span' => array('style' => array(), 'class' => array())));
@@ -845,7 +849,7 @@ SQL;
     }
 
     /**
-     * @param $postTypes
+     * @param array $taxonomyList
      *
      * @return mixed
      */

@@ -2,8 +2,8 @@
 Contributors: gabelivan
 Tags: unused css, critical css, page speed, minify css, minify javascript
 Requires at least: 4.7
-Tested up to: 7.1
-Stable tag: 1.4.1.0
+Tested up to: 7.2
+Stable tag: 1.4.1.1
 Requires PHP: 5.6
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -194,6 +194,39 @@ Yes. Each site can be configured independently.
 CSP integration note: The isolated front-end manager uses `wp_script_attributes` for external script nonces and `wp_inline_script_attributes` for inline script nonces. If an external script still has no nonce, it can call `script_loader_tag` as a fallback with the actual handle and URL. Only the nonce is retained; defer, async, delay, preload and other tag transformations are discarded to preserve the manager's dependency order. Inline scripts still need nonces supplied through `wp_inline_script_attributes`.
 
 == Changelog ==
+
+= 1.4.1.1 =
+* **New:** In "Tools → Storage", click the file count beside a cache directory to list its files, 50 at a time. Click a filename to open it in a new tab.
+* **Improvement:** Clearing a large CSS/JS cache now runs in batches. The progress indicator shows how many files have been scanned, then displays the percentage processed during deletion.
+* **Improvement:** "Tools → Storage" uses less PHP memory to calculate disk usage for directories containing many generated files.
+* **Improvement:** Individually optimized local CSS and JavaScript files use short source prefixes in cache URLs, such as `p/woocommerce/` for a plugin, `t/savoy/` for a theme and `i/` for `wp-includes/`. Plugin and theme names remain visible. Existing cache URLs remain available until cleanup removes the files according to your retention setting.
+* **Improvement:** Inline JavaScript no longer creates cache files when neither minification nor Google Fonts processing is needed. Inline scripts marked `data-no-optimize="1"` are skipped during minification.
+* **Improvement:** WordPress Dashboard screens load cache controls and archive preview data only when needed.
+* **Improvement:** Switch between the front-end "CSS/JS Manager" and the "Plugins Manager" preview without reloading the page or losing your scroll position.
+* **Improvement:** The "CSS/JS Manager" tab shows the number of active CSS and JavaScript unloads, with more room for double- and triple-digit counts.
+* **Improvement:** Clicking "Optimize page" now shows a loading spinner in the Asset CleanUp toolbar menu while the front-end manager opens or scrolls into view.
+* **Improvement:** The dialog that explains Pro-only controls in Lite is wider, making longer descriptions easier to read.
+* **Improvement:** Usage tracking and review notices reuse cached announcement data instead of requesting the feed when those notices are checked.
+* **Security:** Validate paths before reading, writing or clearing CSS/JS cache metadata, and skip symbolic links inside the site's metadata storage.
+* **Security:** Fixed a stored cross-site scripting (XSS) issue on the "Overview" page affecting sites where a non-administrator could edit posts and had been granted access to Asset CleanUp. When saving bulk unload rules or load exceptions, the plugin now uses the edited post's own type. "Overview" safely displays post type and taxonomy names, including those in previously saved rules.
+* **Compatibility:** On multilingual sites using WPML, Asset CleanUp restores the previous language after preparing a font preload scan. The rest of the request continues in its original language.
+* **Compatibility:** Asset CleanUp Lite's controls in the Dashboard and front-end managers now work when jQuery loads late. WordPress keeps its usual script order in the block editor, and the plugin uses the WordPress copy of jQuery as a fallback when needed.
+* **Compatibility:** On WordPress 7.2 and later, delaying jQuery in the Dashboard no longer triggers a deprecation notice from Asset CleanUp.
+* **Compatibility:** Standard and batched cache clearing now skip missing directories and check that a directory is empty before removing it. This avoids repeated PHP warnings that could cause an HTTP 502 response on some hosts when Query Monitor was active.
+* **Fix:** Scheduled cleanup now removes expired cache files even when the site has no record of a previous cleanup.
+* **Fix:** Deactivating the plugin preserves cached CSS and JavaScript at any directory depth so pages still served from a host or CDN cache can load their optimized files.
+* **Fix:** If the cache lock stays busy or a batch request fails after retries, the error stays visible on the current page. From the admin bar you can open Quick Actions, where you can choose the standard cache clear.
+* **Fix:** The cache cleanup error dialog now stays hidden until a cleanup error opens it. This prevents a closed dialog from appearing on the page.
+* **Fix:** The admin bar cache action and the usage-tracking notice no longer add form fields that can interfere with other plugins' form submissions.
+* **Fix:** The CSS/JS Manager now distinguishes handles such as `1` and `01` when grouping loaded and unloaded assets, applying load exceptions and removing bulk rules. Category and tag archives also recognize handles saved as integers by older versions.
+* **Fix:** When processing CSS @import rules, overlapping relative paths could cause images or fonts to load from incorrect URLs.
+* **Fix:** Combine CSS now resolves local `@import` rules after a UTF-8 byte order mark (BOM), a UTF-8 `@charset` declaration or a comment such as a child theme header. It also removes a leading BOM from each stylesheet so the browser applies its first rule in the combined file.
+* **Fix:** Combining and minifying CSS preserves comments that mention `@import`, including license notices. An example import inside a comment can no longer become an active import or prevent the stylesheet from being combined.
+* **Fix:** When two WordPress handles load the same stylesheet, Combine CSS now prints eligible groups in the correct order and removes their individual stylesheet links. This fixes missing combined CSS and duplicate theme styles when a child theme and its parent both enqueue the parent's stylesheet.
+* **Fix:** Images referenced by quoted relative paths in `image-set()` now load correctly from imported stylesheets, including when Minify CSS is enabled and Combine CSS is disabled.
+* **Fix:** If an optimized stylesheet cannot be written to disk, the page keeps its original stylesheet URL.
+* **Fix:** Rewriting stylesheet links now updates the matching `href` and its `<noscript>` fallback. This prevents invalid URLs such as `http:https://…` that could stop a stylesheet from loading.
+* **Fix:** Locally hosted Google Fonts now use the current cache URL and file paths after a site move. On HTTPS sites, fonts processed by cron or WP-CLI also use HTTPS when served from the site's own cache.
 
 = 1.4.1.0 =
 * **New:** Choose "Optimize page" from the Asset CleanUp admin bar menu to open the CSS/JS manager on the current page, even when "Open the manager automatically on the front-end" is turned off. If a form on that page was being edited, the manager opens in a new tab.

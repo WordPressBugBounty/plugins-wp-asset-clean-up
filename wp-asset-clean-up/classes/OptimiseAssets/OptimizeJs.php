@@ -23,16 +23,16 @@ class OptimizeJs
 	/**
 	 *
 	 */
-	public function init()
+    public function init()
 	{
-		add_action( 'wp_print_footer_scripts', static function() {
+        add_action( 'wp_print_footer_scripts', static function() {
 			/* [wpacu_timing] */ Misc::scriptExecTimer( 'prepare_optimize_files_js' ); /* [/wpacu_timing] */
             // Are both Minify and Cache Dynamic JS disabled? No point in continuing and using extra resources as there is nothing to change
             if ( ! OptimizeCommon::isWorthCheckingForJsOptimization() || OptimizeCommon::preventAnyFrontendOptimization() ) {
                 return;
             }
 
-			self::prepareOptimizeList();
+            self::prepareOptimizeList();
 			/* [wpacu_timing] */ Misc::scriptExecTimer( 'prepare_optimize_files_js', 'end' ); /* [/wpacu_timing] */
 		}, PHP_INT_MAX );
 	}
@@ -40,29 +40,29 @@ class OptimizeJs
 	/**
 	 *
 	 */
-	public static function prepareOptimizeList()
+    public static function prepareOptimizeList()
 	{
-		global $wp_scripts;
+        global $wp_scripts;
 
-		$jsOptimizeList = array();
+        $jsOptimizeList = array();
 
-		$wpScriptsDone  = isset( $wp_scripts->done )  && is_array( $wp_scripts->done )  ? $wp_scripts->done  : array();
-		$wpScriptsQueue = isset( $wp_scripts->queue ) && is_array( $wp_scripts->queue ) ? $wp_scripts->queue : array();
+        $wpScriptsDone  = isset( $wp_scripts->done )  && is_array( $wp_scripts->done )  ? $wp_scripts->done  : array();
+        $wpScriptsQueue = isset( $wp_scripts->queue ) && is_array( $wp_scripts->queue ) ? $wp_scripts->queue : array();
 
-		$wpScriptsList = array_unique( array_merge( $wpScriptsDone, $wpScriptsQueue ) );
+        $wpScriptsList = array_unique( array_merge( $wpScriptsDone, $wpScriptsQueue ) );
 
 		// Collect all enqueued clean (no query strings) HREFs to later compare them against any hardcoded JS
-		$allEnqueuedCleanScriptSrcs = array();
+        $allEnqueuedCleanScriptSrcs = array();
 
 		// [Start] Collect for caching
-		if ( ! empty( $wpScriptsList ) ) {
+        if ( ! empty( $wpScriptsList ) ) {
             $instance = Main::instance();
 
-			$isMinifyJsFilesEnabled = in_array( $instance->settings['minify_loaded_js_for'], array( 'src', 'all', '' ) )
+            $isMinifyJsFilesEnabled = in_array( $instance->settings['minify_loaded_js_for'], array( 'src', 'all', '' ) )
 			                          && MinifyJs::isMinifyJsEnabled();
 
-			foreach ( $wpScriptsList as $index => $scriptHandle ) {
-				if ( isset( $instance->wpAllScripts['registered'][ $scriptHandle ]->src )
+            foreach ( $wpScriptsList as $index => $scriptHandle ) {
+                if ( isset( $instance->wpAllScripts['registered'][ $scriptHandle ]->src )
                      && ( $src = $instance->wpAllScripts['registered'][ $scriptHandle ]->src ) ) {
 					$localAssetPath = OptimizeCommon::getLocalAssetPath( $src, 'js' );
 
@@ -71,13 +71,13 @@ class OptimizeJs
                             \WpAssetCleanUp\DebugOptimizationDetails::record('js', (object)array('handle' => $scriptHandle, 'src' => $src), 'File optimization', 'Skipped', __('This source could not be resolved to a local file.', 'wp-asset-clean-up'));
                         }
 
-						continue; // not a local file
+                        continue; // not a local file
 					}
 
-					if ( ! $scriptSourceTag = ObjectCache::wpacu_cache_get( 'wpacu_script_loader_tag_' . $scriptHandle ) ) {
-						ob_start();
-						$wp_scripts->do_item( $scriptHandle );
-						$scriptSourceTag = trim( ob_get_clean() );
+                    if ( ! $scriptSourceTag = ObjectCache::wpacu_cache_get( 'wpacu_script_loader_tag_' . $scriptHandle ) ) {
+                        ob_start();
+                        $wp_scripts->do_item( $scriptHandle );
+                        $scriptSourceTag = trim( ob_get_clean() );
 					}
 
 					// Check if the JS has any 'data-wpacu-skip' attribute; if it does, do not alter it
@@ -113,13 +113,13 @@ class OptimizeJs
                         continue;
                     }
 
-					$cleanScriptSrcFromTagArray = OptimizeCommon::getLocalCleanSourceFromTag( $scriptSourceTag );
+                    $cleanScriptSrcFromTagArray = OptimizeCommon::getLocalCleanSourceFromTag( $scriptSourceTag );
 
 					if ( isset( $cleanScriptSrcFromTagArray['source'] ) && $cleanScriptSrcFromTagArray['source'] ) {
-						$allEnqueuedCleanScriptSrcs[] = $cleanScriptSrcFromTagArray['source'];
+                        $allEnqueuedCleanScriptSrcs[] = $cleanScriptSrcFromTagArray['source'];
 					}
 
-					$optimizeValues = self::maybeOptimizeIt(
+                    $optimizeValues = self::maybeOptimizeIt(
                         $instance->wpAllScripts['registered'][ $scriptHandle ],
 						array(
 							'local_asset_path'     => $localAssetPath,
@@ -127,16 +127,16 @@ class OptimizeJs
 						)
 					);
 
-					ObjectCache::wpacu_cache_set( 'wpacu_maybe_optimize_it_js_' . $scriptHandle, $optimizeValues );
+                    ObjectCache::wpacu_cache_set( 'wpacu_maybe_optimize_it_js_' . $scriptHandle, $optimizeValues );
 
 					if ( ! empty( $optimizeValues ) ) {
-						$jsOptimizeList[] = $optimizeValues;
+                        $jsOptimizeList[] = $optimizeValues;
 					}
 				}
 			}
 
 			ObjectCache::wpacu_cache_add( 'wpacu_js_enqueued_srcs', $allEnqueuedCleanScriptSrcs );
-			ObjectCache::wpacu_cache_add( 'wpacu_js_optimize_list', $jsOptimizeList );
+            ObjectCache::wpacu_cache_add( 'wpacu_js_optimize_list', $jsOptimizeList );
 		}
 		// [End] Collect for caching
 	}
@@ -179,7 +179,7 @@ class OptimizeJs
      */
     public static function skipDynamicLoadedJsCache($src)
     {
-        $settings = Main::instance()->settings;
+        $settings   = Main::instance()->settings;
         $exceptions = isset($settings['cache_dynamic_loaded_js_exceptions'])
             ? trim((string)$settings['cache_dynamic_loaded_js_exceptions'])
             : '';
@@ -218,7 +218,7 @@ class OptimizeJs
         }
 
         $subjects = array_values(array_unique(array_merge($subjects, $decodedSubjects)));
-        $rules = Regex::splitRules($exceptions);
+        $rules    = Regex::splitRules($exceptions);
 
         foreach ($subjects as $subject) {
             if (Regex::matchesAnyRule($rules, $subject) !== false) {
@@ -235,13 +235,13 @@ class OptimizeJs
 	 *
 	 * @return array
 	 */
-	public static function maybeOptimizeIt($value, $fileAlreadyChecked = array())
+    public static function maybeOptimizeIt($value, $fileAlreadyChecked = array())
 	{
         $instance = Main::instance();
 
-		global $wp_version;
+        global $wp_version;
 
-		$src = $value->src; // it's always set at this point
+        $src = $value->src; // it's always set at this point
         $srcForDynamicCacheCheck = $src;
 
         // Check if it starts without "/" or a protocol; e.g. "wp-content/theme/script.js"
@@ -253,8 +253,8 @@ class OptimizeJs
             $srcForDynamicCacheCheck = '/' . $srcForDynamicCacheCheck;
         }
 
-        $srcForDynamicCacheCheck = Misc::getHrefFromSource($srcForDynamicCacheCheck);
-        $isDynamicLoadedJsSource = self::isDynamicLoadedJsSource($srcForDynamicCacheCheck);
+        $srcForDynamicCacheCheck     = Misc::getHrefFromSource($srcForDynamicCacheCheck);
+        $isDynamicLoadedJsSource     = self::isDynamicLoadedJsSource($srcForDynamicCacheCheck);
         $cacheDynamicLoadedJsEnabled = ! empty($instance->settings['cache_dynamic_loaded_js']);
 
         // Dynamic endpoints should never reuse an old request/persistent cache result after
@@ -265,24 +265,24 @@ class OptimizeJs
             return array();
         }
 
-		if ($optimizeValues = ObjectCache::wpacu_cache_get('wpacu_maybe_optimize_it_js_'.$value->handle)) {
-			return $optimizeValues;
+        if ($optimizeValues = ObjectCache::wpacu_cache_get('wpacu_maybe_optimize_it_js_' . $value->handle)) {
+            return $optimizeValues;
 		}
 
-		$doFileMinify = true;
+        $doFileMinify = true;
 
-		$isMinifyJsFilesEnabled = (isset($fileAlreadyChecked['is_minify_js_enabled']) && $fileAlreadyChecked['is_minify_js_enabled'])
+        $isMinifyJsFilesEnabled = (isset($fileAlreadyChecked['is_minify_js_enabled']) && $fileAlreadyChecked['is_minify_js_enabled'])
 			? $fileAlreadyChecked['is_minify_js_enabled']
 			: in_array($instance->settings['minify_loaded_js_for'], array('src', 'all', '')) && MinifyJs::isMinifyJsEnabled();
 
-		if ( ! $isMinifyJsFilesEnabled || MinifyJs::skipMinify($src, $value->handle) ) {
-			$doFileMinify = false;
+        if ( ! $isMinifyJsFilesEnabled || MinifyJs::skipMinify($src, $value->handle) ) {
+            $doFileMinify = false;
 
             if ( isset($_GET['wpacu_debug']) ) {
-				if ( ! $isMinifyJsFilesEnabled ) {
-					$reason = __('File minification is disabled by the effective settings or preview options.', 'wp-asset-clean-up');
+                if ( ! $isMinifyJsFilesEnabled ) {
+                    $reason = __('File minification is disabled by the effective settings or preview options.', 'wp-asset-clean-up');
 				} else {
-					$reason = __('The file matches a minification exclusion rule.', 'wp-asset-clean-up');
+                    $reason = __('The file matches a minification exclusion rule.', 'wp-asset-clean-up');
 				}
 
                 \WpAssetCleanUp\DebugOptimizationDetails::record(
@@ -296,51 +296,56 @@ class OptimizeJs
 		}
 
 		// Default (it will be later replaced with the last time the file was modified, which is more accurate)
-		$dbVer = (isset($value->ver) && $value->ver) ? $value->ver : $wp_version;
+        $dbVer = (isset($value->ver) && $value->ver) ? $value->ver : $wp_version;
 
-		$isJsFile = false;
+        $isJsFile = false;
 
 		// Already checked? Do not reuse OptimizeCommon::getLocalAssetPath() and is_file()
-		if (isset($fileAlreadyChecked['local_asset_path']) && $fileAlreadyChecked['local_asset_path']) {
-			$localAssetPath = $fileAlreadyChecked['local_asset_path'];
+        if (isset($fileAlreadyChecked['local_asset_path']) && $fileAlreadyChecked['local_asset_path']) {
+            $localAssetPath = $fileAlreadyChecked['local_asset_path'];
 		} else {
-			$localAssetPath = OptimizeCommon::getLocalAssetPath( $src, 'js' );
+            $localAssetPath = OptimizeCommon::getLocalAssetPath( $src, 'js' );
 		}
 
-		$checkCond = $localAssetPath;
+        $checkCond = $localAssetPath;
 
-		if ($checkCond) {
-			if ($fileMTime = @filemtime($localAssetPath)) {
-				$dbVer = $fileMTime;
+        if ($checkCond) {
+            if ($fileMTime = @filemtime($localAssetPath)) {
+                $dbVer = $fileMTime;
 			}
-			$isJsFile = true;
+            $isJsFile = true;
 		}
 
-		if ($isJsFile) {
+        if ($isJsFile) {
 			// This is the safest one as handle names for specific static can change on every page load
 			// as some developers have a habit of adding the UNIX time or other random string to a handle (e.g. for debugging)
-			$uniqueAssetStr = md5 ( str_replace(Misc::getWpRootDirPathBasedOnPath($localAssetPath), '', $localAssetPath) );
+            $uniqueAssetStr = md5 ( str_replace(Misc::getWpRootDirPathBasedOnPath($localAssetPath), '', $localAssetPath) );
 		} else {
-			$uniqueAssetStr = md5( $value->handle );
+            $uniqueAssetStr = md5( $value->handle );
 		}
 
-		$transientName = 'wpacu_js_optimize_'.$uniqueAssetStr;
+        $transientName = 'wpacu_js_optimize_' . $uniqueAssetStr;
+
+        if ($isJsFile) {
+            $transientName .= '_tree1';
+        }
 		// Page options and exclusions can change minification for the same source file.
-		$transientName .= $doFileMinify ? '_minify_1' : '_minify_0';
+        $transientName .= $doFileMinify ? '_minify_1' : '_minify_0';
         $transientName .= self::getFontOptimizationCacheSuffix();
 
-		$skipCache = false;
+        $skipCache = false;
 
-		if (isset($_GET['wpacu_no_cache']) || wpacuIsDefinedConstant('WPACU_NO_CACHE')) {
-			$skipCache = true;
+        if (isset($_GET['wpacu_no_cache']) || wpacuIsDefinedConstant('WPACU_NO_CACHE')) {
+            $skipCache = true;
 		}
 
         $savedValuesArray = OptimizeCommon::getTransient($transientName, $skipCache);
+
         if ( ! $skipCache ) {
 
-			if (isset($savedValuesArray[0]) && $savedValuesArray[0] === 'no_alter') {
+            if (isset($savedValuesArray[0]) && $savedValuesArray[0] === 'no_alter') {
                 if (isset($_GET['wpacu_debug'])) {
-                	\WpAssetCleanUp\DebugOptimizationDetails::record(
+                    \WpAssetCleanUp\DebugOptimizationDetails::record(
                         'js',
                         $value,
                         'File optimization',
@@ -349,18 +354,18 @@ class OptimizeJs
                     );
                 }
 
-				return array();
+                return array();
 			}
 
 			if ( ! empty($savedValuesArray) ) {
-				if ( $savedValuesArray['ver'] === $dbVer ) {
-					$localPathToJsOptimized = str_replace( '//', '/', Misc::getWpRootDirPathBasedOnPath($savedValuesArray['optimize_uri']) . $savedValuesArray['optimize_uri'] );
+                if ( $savedValuesArray['ver'] === $dbVer ) {
+                    $localPathToJsOptimized = str_replace( '//', '/', Misc::getWpRootDirPathBasedOnPath($savedValuesArray['optimize_uri']) . $savedValuesArray['optimize_uri'] );
 
 					// Do not load any minified JS file (from the database transient cache) if it doesn't exist
 					// It will fallback to the original JS file
-					if ( isset( $savedValuesArray['source_uri'] ) && is_file( $localPathToJsOptimized ) ) {
-						if ( $instance->settings['fetch_cached_files_details_from'] === 'db_disk' ) {
-							$GLOBALS['wpacu_from_location_inc']++;
+                    if ( isset( $savedValuesArray['source_uri'] ) && is_file( $localPathToJsOptimized ) ) {
+                        if ( $instance->settings['fetch_cached_files_details_from'] === 'db_disk' ) {
+                            $GLOBALS['wpacu_from_location_inc']++;
 						}
 
 						return array(
@@ -373,7 +378,7 @@ class OptimizeJs
 				}
 
 				// If nothing valid gets returned above, make sure the transient gets deleted as it's re-added later on
-				OptimizeCommon::deleteTransient($transientName);
+                OptimizeCommon::deleteTransient($transientName);
 			}
 		}
 
@@ -382,146 +387,147 @@ class OptimizeJs
 		/*
 		 * [START] JS Content Optimization
 		*/
-		if ($cacheDynamicLoadedJsEnabled && $isDynamicLoadedJsSource) {
-			$pathToAssetDir = '';
-			$sourceBeforeOptimization = $value->src;
+        if ($cacheDynamicLoadedJsEnabled && $isDynamicLoadedJsSource) {
+            $pathToAssetDir           = '';
+            $sourceBeforeOptimization = $value->src;
 
-			if (! ($jsContent = DynamicLoadedAssets::getAssetContentFrom('dynamic', $value))) {
+            if ( ! ($jsContent = DynamicLoadedAssets::getAssetContentFrom('dynamic', $value)) ) {
                 if (isset($_GET['wpacu_debug'])) {
-                	\WpAssetCleanUp\DebugOptimizationDetails::record('js', $value, 'File optimization', 'Failed', __('The dynamic asset returned no readable content.', 'wp-asset-clean-up'));
+                    \WpAssetCleanUp\DebugOptimizationDetails::record('js', $value, 'File optimization', 'Failed', __('The dynamic asset returned no readable content.', 'wp-asset-clean-up'));
                 }
 
-				return array();
+                return array();
 			}
 		} else {
-			if ( ! $isJsFile ) {
+            if ( ! $isJsFile ) {
                 if (isset($_GET['wpacu_debug'])) {
-                	\WpAssetCleanUp\DebugOptimizationDetails::record('js', $value, 'File optimization', 'Skipped', __('No supported local file was available for this source.', 'wp-asset-clean-up'));
+                    \WpAssetCleanUp\DebugOptimizationDetails::record('js', $value, 'File optimization', 'Skipped', __('No supported local file was available for this source.', 'wp-asset-clean-up'));
                 }
 
-				return array();
+                return array();
 			}
 
 			/*
 			 * This is a local .JS file
 			 */
-			$pathToAssetDir = OptimizeCommon::getPathToAssetDir($value->src);
-			$sourceBeforeOptimization = str_replace(Misc::getWpRootDirPathBasedOnPath($localAssetPath), '/', $localAssetPath);
+            $pathToAssetDir           = OptimizeCommon::getPathToAssetDir($value->src);
+            $sourceBeforeOptimization = str_replace(Misc::getWpRootDirPathBasedOnPath($localAssetPath), '/', $localAssetPath);
 
-			$jsContent = FileSystem::fileGetContents($localAssetPath);
+            $jsContent = FileSystem::fileGetContents($localAssetPath);
 		}
 
-		$hadToBeMinified = false;
+        $hadToBeMinified = false;
 
-		$jsContent = trim($jsContent);
+        $jsContent = trim($jsContent);
 
 		// If it stays like this, it means there is content there, even if only comments
-		$jsContentBecomesEmptyAfterMin = false;
+        $jsContentBecomesEmptyAfterMin = false;
 
-		if ( $doFileMinify && $jsContent ) { // only bother to minify it if it has any content, save resources
+        if ( $doFileMinify && $jsContent ) { // only bother to minify it if it has any content, save resources
 			// Minify this file?
-			$jsContentBeforeMin = $jsContent;
+            $jsContentBeforeMin = $jsContent;
 
-			if (isset($_GET['wpacu_debug'])) {
-				$jsContentAfterMin = \WpAssetCleanUp\DebugOptimizationDetails::minify('js', $value, $jsContentBeforeMin);
+            if (isset($_GET['wpacu_debug'])) {
+                $jsContentAfterMin = \WpAssetCleanUp\DebugOptimizationDetails::minify('js', $value, $jsContentBeforeMin);
 			} else {
-				$jsContentAfterMin = MinifyJs::applyMinification($jsContentBeforeMin);
+                $jsContentAfterMin = MinifyJs::applyMinification($jsContentBeforeMin);
 			}
 
-			$jsContent = $jsContentAfterMin;
+            $jsContent = $jsContentAfterMin;
 
 			if ( $jsContentAfterMin === '' ) {
 				// It had content, but became empty after minification, most likely it had only comments (e.g. a default child theme's style)
-				$jsContentBecomesEmptyAfterMin = true;
+                $jsContentBecomesEmptyAfterMin = true;
 			} else {
-				$jsContentCompare     = md5(trim( $jsContentBeforeMin, '; ' ));
-				$jsContentCompareWith = md5(trim( $jsContentAfterMin, '; ' ));
+                $jsContentCompare     = md5(trim( $jsContentBeforeMin, '; ' ));
+                $jsContentCompareWith = md5(trim( $jsContentAfterMin, '; ' ));
 
-				if ( $jsContentCompare !== $jsContentCompareWith ) {
-					$hadToBeMinified = true;
+                if ( $jsContentCompare !== $jsContentCompareWith ) {
+                    $hadToBeMinified = true;
 				}
 			}
 		}
 
-		if ( $jsContentBecomesEmptyAfterMin || $jsContent === '' ) {
-			$jsContent = '/**/';
+        if ( $jsContentBecomesEmptyAfterMin || $jsContent === '' ) {
+            $jsContent = '/**/';
 		} else {
-			$jsContentArray = self::maybeAlterContentForJsFile( $jsContent, false, $value );
-			$jsContent = $jsContentArray['content']; // resulting content after alteration
-			$jsContentAfterAlterToCompare = $jsContentArray['content_after_alter_to_compare'];
+            $jsContentArray = self::maybeAlterContentForJsFile( $jsContent, false, $value );
+            $jsContent      = $jsContentArray['content']; // resulting content after alteration
+            $jsContentAfterAlterToCompare = $jsContentArray['content_after_alter_to_compare'];
 
 			if ( $isJsFile && ( ! $hadToBeMinified ) ) {
-				$jsContentCompare     = md5(trim( $jsContent, '; ' ));
-				$jsContentCompareWith = md5(trim( $jsContentAfterAlterToCompare, '; ' ));
+                $jsContentCompare     = md5(trim( $jsContent, '; ' ));
+                $jsContentCompareWith = md5(trim( $jsContentAfterAlterToCompare, '; ' ));
 
-				if ( $jsContentCompare === $jsContentCompareWith ) {
+                if ( $jsContentCompare === $jsContentCompareWith ) {
                     if (isset($_GET['wpacu_debug'])) {
-                    	\WpAssetCleanUp\DebugOptimizationDetails::record('js', $value, 'File optimization', 'No change needed', __('The file comparison kept the original JavaScript; no optimized file is written by this branch.', 'wp-asset-clean-up'));
+                        \WpAssetCleanUp\DebugOptimizationDetails::record('js', $value, 'File optimization', 'No change needed', __('The file comparison kept the original JavaScript; no optimized file is written by this branch.', 'wp-asset-clean-up'));
                     }
 
 					// 1: The file was not minified
 					// 2: It doesn't need any alteration (e.g. no Google Fonts to strip from its content)
-					OptimizeCommon::setTransient($transientName, 'no_alter');
-					return array();
+                    OptimizeCommon::setTransient($transientName, 'no_alter');
+                    return array();
 				}
 			}
 
 			// Change the necessary relative paths before the file is copied to the caching directory (e.g. /wp-content/cache/asset-cleanup/)
-			$jsContent = self::maybeDoJsFixes( $jsContent, $pathToAssetDir . '/' );
+            $jsContent = self::maybeDoJsFixes( $jsContent, $pathToAssetDir . '/' );
 		}
 		/*
 		 * [END] JS Content Optimization
 		*/
 
-		if (isset($jsContentBeforeMin) && $jsContent === '/**/' && strpos($jsContentBeforeMin, '/*@cc_on') !== false && strpos($jsContentBeforeMin, '@*/') !== false) {
-			OptimizeCommon::setTransient($transientName, 'no_alter');
-			return array(); // Internet Explorer things, leave the file as it is
+        if (isset($jsContentBeforeMin) && $jsContent === '/**/' && strpos($jsContentBeforeMin, '/*@cc_on') !== false && strpos($jsContentBeforeMin, '@*/') !== false) {
+            OptimizeCommon::setTransient($transientName, 'no_alter');
+            return array(); // Internet Explorer things, leave the file as it is
 		}
 
 		// Relative path to the new file
 		// Save it to /wp-content/cache/js/{OptimizeCommon::$optimizedSingleFilesDir}/
 		$fileVer = sha1($jsContent);
 
-		$uniqueCachedAssetName = OptimizeCommon::generateUniqueNameForCachedAsset($isJsFile, $localAssetPath, $value->handle, $fileVer);
+        $uniqueCachedAssetName = OptimizeCommon::generateUniqueNameForCachedAsset($isJsFile, $localAssetPath, $value->handle, $fileVer);
 
-		$newFilePathUri  = self::getRelPathJsCacheDir() . OptimizeCommon::$optimizedSingleFilesDir . '/' . $uniqueCachedAssetName;
-		$newFilePathUri .= '.js';
 
-		if ($jsContent === '') {
-			$jsContent = '/**/';
+        if ($jsContent === '') {
+            $jsContent = '/**/';
 		}
 
-		if ($jsContent === '/**/') {
+        if ($jsContent === '/**/') {
 			// Leave a signature that the file is empty, thus it would be faster to take further actions upon it later on, saving resources)
-			$newFilePathUri = str_replace('.js', '-wpacu-empty-file.js', $newFilePathUri);
+            $uniqueCachedAssetName .= '-wpacu-empty-file';
 		}
 
-		$newLocalPath    = WP_CONTENT_DIR . $newFilePathUri; // Ful Local path
+        $itemDirectory  = self::getRelPathJsCacheDir() . OptimizeCommon::$optimizedSingleFilesDir;
+        $assetFilename  = $uniqueCachedAssetName . '.js';
+        $newFilePathUri = $itemDirectory . '/' . $assetFilename;
+
         $newLocalPathUrl = content_url($newFilePathUri);     // Full URL path
 
-		if ($jsContent && $jsContent !== '/**/' && apply_filters('wpacu_print_info_comments_in_cached_assets', true)) {
-			$jsContent = '/*!' . $sourceBeforeOptimization . '*/' . "\n" . $jsContent;
+        if ($jsContent && $jsContent !== '/**/' && apply_filters('wpacu_print_info_comments_in_cached_assets', true)) {
+            $jsContent = '/*!' . $sourceBeforeOptimization . '*/' . "\n" . $jsContent;
 		}
 
-		$saveFile = FileSystem::filePutContents($newLocalPath, $jsContent);
+        $saveFile = FileSystem::writeOptimizedAsset(WP_CONTENT_DIR . $itemDirectory, $assetFilename, $jsContent);
 
         if (isset($_GET['wpacu_debug'])) {
-			if ($saveFile) {
-				$status = 'Cached';
-				$reason = __('The processed JavaScript was written to an optimized cache file.', 'wp-asset-clean-up');
+            if ($saveFile) {
+                $status = 'Cached';
+                $reason = __('The processed JavaScript was written to an optimized cache file.', 'wp-asset-clean-up');
 			} else {
-				$status = 'Failed';
-				$reason = __('The processed JavaScript could not be written to the cache file.', 'wp-asset-clean-up');
+                $status = 'Failed';
+                $reason = __('The processed JavaScript could not be written to the cache file.', 'wp-asset-clean-up');
 			}
-			\WpAssetCleanUp\DebugOptimizationDetails::record('js', $value, 'File optimization', $status, $reason);
+            \WpAssetCleanUp\DebugOptimizationDetails::record('js', $value, 'File optimization', $status, $reason);
         }
 
-		if ( ! $saveFile || ! $jsContent ) {
+        if ( ! $saveFile || ! $jsContent ) {
             if (isset($_GET['wpacu_debug'])) {
-            	\WpAssetCleanUp\DebugOptimizationDetails::record('js', $value, 'File optimization', 'Failed', __('The optimized file could not be saved or its content was empty.', 'wp-asset-clean-up'));
+                \WpAssetCleanUp\DebugOptimizationDetails::record('js', $value, 'File optimization', 'Failed', __('The optimized file could not be saved or its content was empty.', 'wp-asset-clean-up'));
             }
 			// Fallback to the original JS if the optimized version can't be created or updated
-			return array();
+            return array();
 		}
 
 		$saveOutput = OptimizeCommon::getSourceRelPath($src) . "\n" .
@@ -529,9 +535,9 @@ class OptimizeJs
 		              $dbVer;
 
 		// Add / Re-add (with new version) transient
-		OptimizeCommon::setTransient($transientName, $saveOutput);
+        OptimizeCommon::setTransient($transientName, $saveOutput);
 
-		return array(
+        return array(
 			OptimizeCommon::getSourceRelPath($value->src), // Original SRC (Relative path)
 			OptimizeCommon::getSourceRelPath($newLocalPathUrl), // New SRC (Relative path)
 			$value->src, // SRC (as it is)
@@ -548,57 +554,61 @@ class OptimizeJs
 	 *
 	 * @return array
 	 */
-	public static function maybeAlterContentForJsFile($jsContent, $doJsMinify = false, $debugAsset = null)
+    public static function maybeAlterContentForJsFile($jsContent, $doJsMinify = false, $debugAsset = null)
 	{
-		if (! trim($jsContent)) { // No Content! Return it as it, no point in doing extra checks
-			return array('content' => $jsContent, 'content_after_alter_to_compare' => $jsContent);
+        if ( ! trim($jsContent) ) { // No Content! Return it as it, no point in doing extra checks
+            return array('content' => $jsContent, 'content_after_alter_to_compare' => $jsContent);
 		}
 
-		$jsContentBefore = $jsContent;
+        $jsContentBefore = $jsContent;
 
 		/* [START] Change JS Content */
-		if ($doJsMinify) {
-			$jsContent = MinifyJs::applyMinification($jsContent);
+        if ($doJsMinify) {
+            $jsContent = MinifyJs::applyMinification($jsContent);
 		}
 
         $instance = Main::instance();
 
-		if ($instance->settings['google_fonts_remove']) {
-			$jsContentBeforeAlteration = $jsContent;
-			$jsContent = FontsGoogleRemove::stripReferencesFromJsCode($jsContent);
-			if (isset($_GET['wpacu_debug'])) {
-				$jsContent = \WpAssetCleanUp\DebugOptimizationDetails::observe('js', $debugAsset, 'Google Fonts removal', __('Google Fonts references were removed from the JavaScript.', 'wp-asset-clean-up'), $jsContentBeforeAlteration, $jsContent);
+        if ($instance->settings['google_fonts_remove']) {
+            $jsContentBeforeAlteration = $jsContent;
+            $jsContent                 = FontsGoogleRemove::stripReferencesFromJsCode($jsContent);
+
+            if (isset($_GET['wpacu_debug'])) {
+                $jsContent = \WpAssetCleanUp\DebugOptimizationDetails::observe('js', $debugAsset, 'Google Fonts removal', __('Google Fonts references were removed from the JavaScript.', 'wp-asset-clean-up'), $jsContentBeforeAlteration, $jsContent);
 			}
 		} elseif ($instance->settings['google_fonts_display']) {
 			// Perhaps "display" parameter has to be applied to Google Font Links if they are active
-			$jsContentBeforeAlteration = $jsContent;
-			$jsContent = FontsGoogle::alterGoogleFontUrlFromJsContent($jsContent);
-			if (isset($_GET['wpacu_debug'])) {
-				$jsContent = \WpAssetCleanUp\DebugOptimizationDetails::observe('js', $debugAsset, 'Google Fonts display', __('The display parameter in Google Fonts references was changed.', 'wp-asset-clean-up'), $jsContentBeforeAlteration, $jsContent);
+            $jsContentBeforeAlteration = $jsContent;
+            $jsContent                 = FontsGoogle::alterGoogleFontUrlFromJsContent($jsContent);
+
+            if (isset($_GET['wpacu_debug'])) {
+                $jsContent = \WpAssetCleanUp\DebugOptimizationDetails::observe('js', $debugAsset, 'Google Fonts display', __('The display parameter in Google Fonts references was changed.', 'wp-asset-clean-up'), $jsContentBeforeAlteration, $jsContent);
 			}
 		}
 
-		if (empty($instance->settings['google_fonts_remove']) && FontsGoogleRemove::hasSpecificRules()) {
-			$jsContentBeforeAlteration = $jsContent;
-			$jsContent = FontsGoogleRemove::rewriteSpecificJavaScriptReferences($jsContent);
-			if (isset($_GET['wpacu_debug'])) {
-				$jsContent = \WpAssetCleanUp\DebugOptimizationDetails::observe('js', $debugAsset, 'Google Fonts removal', __('Specific Google Fonts removal rules changed the JavaScript.', 'wp-asset-clean-up'), $jsContentBeforeAlteration, $jsContent);
+        if (empty($instance->settings['google_fonts_remove']) && FontsGoogleRemove::hasSpecificRules()) {
+            $jsContentBeforeAlteration = $jsContent;
+            $jsContent                 = FontsGoogleRemove::rewriteSpecificJavaScriptReferences($jsContent);
+
+            if (isset($_GET['wpacu_debug'])) {
+                $jsContent = \WpAssetCleanUp\DebugOptimizationDetails::observe('js', $debugAsset, 'Google Fonts removal', __('Specific Google Fonts removal rules changed the JavaScript.', 'wp-asset-clean-up'), $jsContentBeforeAlteration, $jsContent);
 			}
 		}
 
-		if (empty($instance->settings['google_fonts_remove']) && ! empty($instance->settings['google_fonts_local'])) {
-			$jsContentBeforeAlteration = $jsContent;
-			$jsContent = FontsGoogleLocal::alterContent($jsContent, 'js');
-			if (isset($_GET['wpacu_debug'])) {
-				$jsContent = \WpAssetCleanUp\DebugOptimizationDetails::observe('js', $debugAsset, 'Local Google Fonts', __('Google Fonts localization changed the JavaScript.', 'wp-asset-clean-up'), $jsContentBeforeAlteration, $jsContent);
+        if (empty($instance->settings['google_fonts_remove']) && ! empty($instance->settings['google_fonts_local'])) {
+            $jsContentBeforeAlteration = $jsContent;
+            $jsContent                 = FontsGoogleLocal::alterContent($jsContent, 'js');
+
+            if (isset($_GET['wpacu_debug'])) {
+                $jsContent = \WpAssetCleanUp\DebugOptimizationDetails::observe('js', $debugAsset, 'Local Google Fonts', __('Google Fonts localization changed the JavaScript.', 'wp-asset-clean-up'), $jsContentBeforeAlteration, $jsContent);
 			}
 		}
 		/* [END] Change JS Content */
 
 		// Does it have a source map? Strip it only if any optimization was already applied
 		// As, otherwise, there's no point in creating a caching file, since there are no changes worth made to the file
-		if (($jsContentBefore !== $jsContent) && (strpos($jsContent, '// #sourceMappingURL') !== false) && Misc::endsWith(trim($jsContent), '.map')) {
-			$jsContent = OptimizeCommon::stripSourceMap($jsContent, 'js');
+        if (($jsContentBefore !== $jsContent) && (strpos($jsContent, '// #sourceMappingURL') !== false) && Misc::endsWith(trim($jsContent), '.map')) {
+            $jsContent = OptimizeCommon::stripSourceMap($jsContent, 'js');
 		}
 
         // Compare against the input, otherwise font rewrites can be discarded
@@ -612,88 +622,96 @@ class OptimizeJs
 	 *
 	 * @return false|mixed|string|string[]|null
 	 */
-	public static function maybeAlterContentForInlineScriptTag($jsContent, $doJsMinify)
+    public static function maybeAlterContentForInlineScriptTag($jsContent, $doJsMinify)
 	{
-		if (! trim($jsContent)) { // No Content! Return it as it, no point in doing extra checks
-			return $jsContent;
+        if ( ! trim($jsContent) ) { // No Content! Return it as it, no point in doing extra checks
+            return $jsContent;
 		}
 
-		if (mb_strlen($jsContent) > 500000) { // Bigger then ~500KB? Skip alteration for this inline SCRIPT
-			return $jsContent;
+        if (mb_strlen($jsContent) > 500000) { // Bigger then ~500KB? Skip alteration for this inline SCRIPT
+            return $jsContent;
 		}
 
-		$useCacheForInlineScript = true;
+        $instance = Main::instance();
 
-		if (mb_strlen($jsContent) < 40000) { // Smaller than ~40KB? Do not cache it
-			$useCacheForInlineScript = false;
+        if ( ! $doJsMinify
+            && empty($instance->settings['google_fonts_remove'])
+            && empty($instance->settings['google_fonts_display'])
+            && empty($instance->settings['google_fonts_local'])
+            && ! FontsGoogleRemove::hasSpecificRules() ) {
+            return $jsContent;
+        }
+
+        $useCacheForInlineScript = true;
+
+        if (mb_strlen($jsContent) < 40000) { // Smaller than ~40KB? Do not cache it
+            $useCacheForInlineScript = false;
 		}
 
 		// For debugging purposes
-		if (isset($_GET['wpacu_no_cache']) || wpacuIsDefinedConstant('WPACU_NO_CACHE')) {
+        if (isset($_GET['wpacu_no_cache']) || wpacuIsDefinedConstant('WPACU_NO_CACHE')) {
             $useCacheForInlineScript = false;
         }
 
         $pathToInlineJsOptimizedItem = '';
 
-		if ($useCacheForInlineScript) {
+        if ($useCacheForInlineScript) {
 			// Anything in the cache? Take it from there and don't spend resources with the minification
 			// (which in some environments uses the CPU, depending on the complexity of the JavaScript code) and any other alteration
-			$jsContentBeforeHash = sha1( $jsContent );
+            $jsContentBeforeHash = sha1( $jsContent );
 			// Keep minified and unminified inline output separate across page rules.
-			$jsContentBeforeHash .= $doJsMinify ? '_minify_1' : '_minify_0';
+            $jsContentBeforeHash .= $doJsMinify ? '_minify_1' : '_minify_0';
             // A content hash alone can reuse output produced by older font
             // rewriting or by different effective font settings and page rules.
             $jsContentBeforeHash .= self::getFontOptimizationCacheSuffix();
 
-			$pathToInlineJsOptimizedItem = WP_CONTENT_DIR . self::getRelPathJsCacheDir() . '/item/inline/' . $jsContentBeforeHash . '.js';
+            $pathToInlineJsOptimizedItem = WP_CONTENT_DIR . self::getRelPathJsCacheDir() . '/item/inline/' . $jsContentBeforeHash . '.js';
 
 			// Check if the file exists before moving forward
-			if ( is_file( $pathToInlineJsOptimizedItem ) ) {
-				$cachedJsFileExpiresIn = OptimizeCommon::$cachedAssetFileExpiresIn;
+            if ( is_file( $pathToInlineJsOptimizedItem ) ) {
+                $cachedJsFileExpiresIn = OptimizeCommon::$cachedAssetFileExpiresIn;
 
-				if ( filemtime( $pathToInlineJsOptimizedItem ) < ( time() - $cachedJsFileExpiresIn ) ) {
+                if ( filemtime( $pathToInlineJsOptimizedItem ) < ( time() - $cachedJsFileExpiresIn ) ) {
 					// Has the caching period expired? Remove the file as a new one has to be generated
-					@unlink( $pathToInlineJsOptimizedItem );
+                    @unlink( $pathToInlineJsOptimizedItem );
 				} else {
 					// Not expired / Return its content from the cache in a faster way
-					$inlineJsStorageItemJsonContent = FileSystem::fileGetContents( $pathToInlineJsOptimizedItem );
+                    $inlineJsStorageItemJsonContent = FileSystem::fileGetContents( $pathToInlineJsOptimizedItem );
 
-					if ( $inlineJsStorageItemJsonContent !== '' ) {
-						return $inlineJsStorageItemJsonContent;
+                    if ( $inlineJsStorageItemJsonContent !== '' ) {
+                        return $inlineJsStorageItemJsonContent;
 					}
 				}
 			}
 		}
 
 		/* [START] Change JS Content */
-		if ($doJsMinify) {
-			$jsContent = MinifyJs::applyMinification($jsContent);
+        if ($doJsMinify) {
+            $jsContent = MinifyJs::applyMinification($jsContent);
 		}
 
-        $instance = Main::instance();
-
-		if ($instance->settings['google_fonts_remove']) {
-			$jsContent = FontsGoogleRemove::stripReferencesFromJsCode($jsContent);
+        if ($instance->settings['google_fonts_remove']) {
+            $jsContent = FontsGoogleRemove::stripReferencesFromJsCode($jsContent);
 		} elseif ($instance->settings['google_fonts_display']) {
 			// Perhaps "display" parameter has to be applied to Google Font Links if they are active
-			$jsContent = FontsGoogle::alterGoogleFontUrlFromJsContent($jsContent);
+            $jsContent = FontsGoogle::alterGoogleFontUrlFromJsContent($jsContent);
 		}
 
-		if (empty($instance->settings['google_fonts_remove']) && FontsGoogleRemove::hasSpecificRules()) {
-			$jsContent = FontsGoogleRemove::rewriteSpecificJavaScriptReferences($jsContent);
+        if (empty($instance->settings['google_fonts_remove']) && FontsGoogleRemove::hasSpecificRules()) {
+            $jsContent = FontsGoogleRemove::rewriteSpecificJavaScriptReferences($jsContent);
 		}
 
-		if (empty($instance->settings['google_fonts_remove']) && ! empty($instance->settings['google_fonts_local'])) {
-			$jsContent = FontsGoogleLocal::alterContent($jsContent, 'js');
+        if (empty($instance->settings['google_fonts_remove']) && ! empty($instance->settings['google_fonts_local'])) {
+            $jsContent = FontsGoogleLocal::alterContent($jsContent, 'js');
 		}
 		/* [END] Change JS Content */
 
-		if ( $useCacheForInlineScript && $pathToInlineJsOptimizedItem ) {
+        if ( $useCacheForInlineScript && $pathToInlineJsOptimizedItem ) {
 			// Store the optimized content to the cached JS file which would be read quicker
-			FileSystem::filePutContents( $pathToInlineJsOptimizedItem, $jsContent );
+            FileSystem::filePutContents( $pathToInlineJsOptimizedItem, $jsContent );
 		}
 
-		return $jsContent;
+        return $jsContent;
 	}
 
 
@@ -727,53 +745,53 @@ class OptimizeJs
 	 * @return string
      * @noinspection NestedAssignmentsUsageInspection
      */
-	public static function updateHtmlSourceOriginalToOptimizedJs($htmlSource)
+    public static function updateHtmlSourceOriginalToOptimizedJs($htmlSource)
 	{
-		$parseSiteUrlPath = (string)parse_url(site_url(), PHP_URL_PATH);
+        $parseSiteUrlPath = (string)parse_url(site_url(), PHP_URL_PATH);
 
-		$siteUrlNoProtocol = str_replace(array('http://', 'https://'), '//', site_url());
+        $siteUrlNoProtocol = str_replace(array('http://', 'https://'), '//', site_url());
 
-		$jsOptimizeList = ObjectCache::wpacu_cache_get('wpacu_js_optimize_list') ?: array();
-		$allEnqueuedCleanSources = ObjectCache::wpacu_cache_get('wpacu_js_enqueued_srcs') ?: array();
+        $jsOptimizeList          = ObjectCache::wpacu_cache_get('wpacu_js_optimize_list') ?: array();
+        $allEnqueuedCleanSources = ObjectCache::wpacu_cache_get('wpacu_js_enqueued_srcs') ?: array();
 
-		$allEnqueuedCleanSourcesIncludingTheirRelPaths = array();
+        $allEnqueuedCleanSourcesIncludingTheirRelPaths = array();
 
-		foreach ($allEnqueuedCleanSources as $allEnqueuedCleanSource) {
-			$allEnqueuedCleanSourcesIncludingTheirRelPaths[] = $allEnqueuedCleanSource;
+        foreach ($allEnqueuedCleanSources as $allEnqueuedCleanSource) {
+            $allEnqueuedCleanSourcesIncludingTheirRelPaths[] = $allEnqueuedCleanSource;
 
-			if (strncmp($allEnqueuedCleanSource, 'http://', 7) === 0 || strncmp($allEnqueuedCleanSource, 'https://',
+            if (strncmp($allEnqueuedCleanSource, 'http://', 7) === 0 || strncmp($allEnqueuedCleanSource, 'https://',
                     8) === 0) {
-				$allEnqueuedCleanSourcesIncludingTheirRelPaths[] = str_replace(array('http://', 'https://'), '//', $allEnqueuedCleanSource);
+                $allEnqueuedCleanSourcesIncludingTheirRelPaths[] = str_replace(array('http://', 'https://'), '//', $allEnqueuedCleanSource);
 
 				// e.g. www.mysite.com/blog/
-				if ($parseSiteUrlPath !== '/' && strlen($parseSiteUrlPath) > 1) {
-					$allEnqueuedCleanSourcesIncludingTheirRelPaths[] = $parseSiteUrlPath . str_replace(site_url(), '', $allEnqueuedCleanSource);
+                if ($parseSiteUrlPath !== '/' && strlen($parseSiteUrlPath) > 1) {
+                    $allEnqueuedCleanSourcesIncludingTheirRelPaths[] = $parseSiteUrlPath . str_replace(site_url(), '', $allEnqueuedCleanSource);
 				}
 
 				// e.g. www.mysite.com/
-				if ($parseSiteUrlPath === '/' || ! $parseSiteUrlPath) {
-					$allEnqueuedCleanSourcesIncludingTheirRelPaths[] = str_replace(site_url(), '', $allEnqueuedCleanSource);
+                if ($parseSiteUrlPath === '/' || ! $parseSiteUrlPath) {
+                    $allEnqueuedCleanSourcesIncludingTheirRelPaths[] = str_replace(site_url(), '', $allEnqueuedCleanSource);
 				}
 			}
 		}
 
-		$cdnUrls = OptimizeCommon::getAnyCdnUrls();
-		$cdnUrlForJs = isset($cdnUrls['js']) ? $cdnUrls['js'] : false;
+        $cdnUrls     = OptimizeCommon::getAnyCdnUrls();
+        $cdnUrlForJs = isset($cdnUrls['js']) ? $cdnUrls['js'] : false;
 
 		preg_match_all('#(<script[^>]*src(|\s+)=(|\s+)[^>]*>)|(<link[^>]*(as(\s+|)=(\s+|)(|"|\')script(|"|\'))[^>]*>)#Umi', $htmlSource, $matchesSourcesFromTags, PREG_SET_ORDER);
 
-		if (empty($matchesSourcesFromTags)) {
-			return $htmlSource;
+        if (empty($matchesSourcesFromTags)) {
+            return $htmlSource;
 		}
 
-		$jsOptimizeListHardcoded = $scriptTagsToUpdate = array();
+        $jsOptimizeListHardcoded = $scriptTagsToUpdate = array();
 
 		foreach ($matchesSourcesFromTags as $matches) {
-			$scriptSourceTag = $matches[0];
+            $scriptSourceTag = $matches[0];
 
-			if ($scriptSourceTag === '' || strip_tags($scriptSourceTag) !== '') {
+            if ($scriptSourceTag === '' || strip_tags($scriptSourceTag) !== '') {
 				// Hmm? Not a valid tag... Skip it...
-				continue;
+                continue;
 			}
 
 			// Check if the JS has any 'data-wpacu-skip' attribute; if it does, do not alter it
@@ -795,33 +813,33 @@ class OptimizeJs
                 }
             }
 
-			$cleanScriptSrcFromTagArray = OptimizeCommon::getLocalCleanSourceFromTag($scriptSourceTag);
+            $cleanScriptSrcFromTagArray = OptimizeCommon::getLocalCleanSourceFromTag($scriptSourceTag);
 
 			// Skip external links, no point in carrying on
-			if (! $cleanScriptSrcFromTagArray || ! is_array($cleanScriptSrcFromTagArray)) {
-				continue;
+            if ( ! $cleanScriptSrcFromTagArray || ! is_array($cleanScriptSrcFromTagArray) ) {
+                continue;
 			}
 
-			$forAttr = 'src';
+            $forAttr = 'src';
 
 			// Any preloads for the optimized script?
 			// e.g. <link rel='preload' as='script' href='...' />
-			if (strpos($scriptSourceTag, '<link') !== false) {
-				$forAttr = 'href';
+            if (strpos($scriptSourceTag, '<link') !== false) {
+                $forAttr = 'href';
 			}
 
 			// Is it a local JS? Check if it's hardcoded (not enqueued the WordPress way)
-			$cleanScriptSrcFromTag      = $cleanScriptSrcFromTagArray['source'];
-			$afterQuestionMark          = $cleanScriptSrcFromTagArray['after_question_mark'];
+            $cleanScriptSrcFromTag      = $cleanScriptSrcFromTagArray['source'];
+            $afterQuestionMark          = $cleanScriptSrcFromTagArray['after_question_mark'];
 
 			$isHardcodedDetected = false;
 
-			if (! in_array($cleanScriptSrcFromTag, $allEnqueuedCleanSourcesIncludingTheirRelPaths)) {
+            if ( ! in_array($cleanScriptSrcFromTag, $allEnqueuedCleanSourcesIncludingTheirRelPaths) ) {
 				// Not in the final enqueued list? Most likely hardcoded (not added via wp_enqueue_scripts())
 				// Emulate the object value (as the enqueued scripts)
-				$generatedHandle = md5($cleanScriptSrcFromTag);
+                $generatedHandle = md5($cleanScriptSrcFromTag);
 
-				$value = (object)array(
+                $value = (object)array(
 					'handle' => $generatedHandle,
 					'wpacu_generated_handle' => true,
 					'src'    => $cleanScriptSrcFromTag,
@@ -829,22 +847,22 @@ class OptimizeJs
 				);
 
 				$optimizeValues = self::maybeOptimizeIt($value);
-				ObjectCache::wpacu_cache_set('wpacu_maybe_optimize_it_js_'.$generatedHandle, $optimizeValues);
+                ObjectCache::wpacu_cache_set('wpacu_maybe_optimize_it_js_' . $generatedHandle, $optimizeValues);
 
-				if (! empty($optimizeValues)) {
-					$isHardcodedDetected = true;
-					$jsOptimizeListHardcoded[] = $optimizeValues;
+                if ( ! empty($optimizeValues) ) {
+                    $isHardcodedDetected = true;
+                    $jsOptimizeListHardcoded[] = $optimizeValues;
 				}
 			}
 
 			if ( ! $isHardcodedDetected ) {
-				$listToParse = $jsOptimizeList;
+                $listToParse = $jsOptimizeList;
 			} else {
-				$listToParse = $jsOptimizeListHardcoded;
+                $listToParse = $jsOptimizeListHardcoded;
 			}
 
-			if (empty($listToParse)) {
-				continue;
+            if (empty($listToParse)) {
+                continue;
 			}
 
 			foreach ($listToParse as $listValues) {
@@ -854,81 +872,81 @@ class OptimizeJs
 
 				// if the relative path from the WP root does not match the value of the source from the tag, do not continue
 				// e.g. '/wp-content/plugins/my-plugin/script.js' has to be inside '<script src="/wp-content/plugins/my-plugin/script.js?ver=1.1"></script>'
-				if (strpos($cleanScriptSrcFromTag, $listValues[0]) === false) {
-					continue;
+                if (strpos($cleanScriptSrcFromTag, $listValues[0]) === false) {
+                    continue;
 				}
 
 				// The contents of the CSS file has been changed and thus, we will replace the source path from original tag with the cached (e.g. minified) one
 
 				// If the minified files are deleted (e.g. /wp-content/cache/ is cleared)
 				// do not replace the JS file path to avoid breaking the website
-				$localPathOptimizedFile = rtrim(Misc::getWpRootDirPathBasedOnPath($listValues[1]), '/') . $listValues[1];
+                $localPathOptimizedFile = rtrim(Misc::getWpRootDirPathBasedOnPath($listValues[1]), '/') . $listValues[1];
 
-				if (! is_file($localPathOptimizedFile)) {
-					continue;
+                if ( ! is_file($localPathOptimizedFile) ) {
+                    continue;
 				}
 
 				// Make sure the source URL gets updated even if it starts with // (some plugins/theme strip the protocol when enqueuing assets)
 				// If the first value fails to be replaced, the next one will be attempted for replacement
 				// the order of the elements in the array is very important
-				$sourceUrlList = array(
+                $sourceUrlList = array(
 					site_url() . $listValues[0], // with protocol
 					$siteUrlNoProtocol . $listValues[0], // without protocol
 				);
 
-				if ($parseSiteUrlPath && (strpos($listValues[0], $parseSiteUrlPath) === 0 || strpos($cleanScriptSrcFromTag, $parseSiteUrlPath) === 0)) {
-					$sourceUrlList[] = $cleanScriptSrcFromTag;
+                if ($parseSiteUrlPath && (strpos($listValues[0], $parseSiteUrlPath) === 0 || strpos($cleanScriptSrcFromTag, $parseSiteUrlPath) === 0)) {
+                    $sourceUrlList[] = $cleanScriptSrcFromTag;
 				}
 
-				if ($parseSiteUrlPath && strpos($cleanScriptSrcFromTag, $parseSiteUrlPath) === 0 && strpos($cleanScriptSrcFromTag, $listValues[0]) !== false) {
-					$sourceUrlList[] = str_replace('//', '/', $parseSiteUrlPath.'/'.$listValues[0]);
+                if ($parseSiteUrlPath && strpos($cleanScriptSrcFromTag, $parseSiteUrlPath) === 0 && strpos($cleanScriptSrcFromTag, $listValues[0]) !== false) {
+                    $sourceUrlList[] = str_replace('//', '/', $parseSiteUrlPath . '/' . $listValues[0]);
 				}
-				elseif ( $cleanScriptSrcFromTag === $listValues[0] ) {
-					$sourceUrlList[] = $listValues[0];
+                elseif ( $cleanScriptSrcFromTag === $listValues[0] ) {
+                    $sourceUrlList[] = $listValues[0];
 				}
 
-				if ($cdnUrlForJs) {
+                if ($cdnUrlForJs) {
 					// Does it have a CDN?
-					$sourceUrlList[] = OptimizeCommon::cdnToUrlFormat($cdnUrlForJs, 'rel') . $listValues[0];
+                    $sourceUrlList[] = OptimizeCommon::cdnToUrlFormat($cdnUrlForJs, 'rel') . $listValues[0];
 				}
 
 				// Any rel tag? You never know
 				// e.g. <script src="/wp-content/themes/my-theme/script.js"></script>
-				if ( (strncmp($listValues[2], '/', 1) === 0 && strncmp($listValues[2], '//', 2) !== 0)
+                if ( (strncmp($listValues[2], '/', 1) === 0 && strncmp($listValues[2], '//', 2) !== 0)
 				     || (strncmp($listValues[2], '/', 1) !== 0 &&
                          strncmp($listValues[2], '//', 2) !== 0 &&
                          strncasecmp($listValues[2], 'http://', 7) !== 0 &&
                          strncasecmp($listValues[2], 'https://', 8) !== 0) ) {
-					$sourceUrlList[] = $listValues[2];
+                    $sourceUrlList[] = $listValues[2];
 				}
 
-				if ( $cleanScriptSrcFromTag === $listValues[0] ) {
-					$sourceUrlList[] = $cleanScriptSrcFromTag;
+                if ( $cleanScriptSrcFromTag === $listValues[0] ) {
+                    $sourceUrlList[] = $cleanScriptSrcFromTag;
 				}
 
 				// If no CDN is set, it will return site_url() as a prefix
-				$optimizeUrl = OptimizeCommon::cdnToUrlFormat($cdnUrlForJs, 'raw') . $listValues[1]; // string
+                $optimizeUrl = OptimizeCommon::cdnToUrlFormat($cdnUrlForJs, 'raw') . $listValues[1]; // string
 
 				if ($scriptSourceTag !== str_replace($sourceUrlList, $optimizeUrl, $scriptSourceTag)) {
 					// Extra measure: Check the file size which should be 4 bytes, but add some margin error in case some environments will report less
-					$isEmptyOptimizedFile = (strpos($localPathOptimizedFile, '-wpacu-empty-file.js') !== false && filesize($localPathOptimizedFile) < 10);
+                    $isEmptyOptimizedFile = (strpos($localPathOptimizedFile, '-wpacu-empty-file.js') !== false && filesize($localPathOptimizedFile) < 10);
 
-					if ($isEmptyOptimizedFile) {
+                    if ($isEmptyOptimizedFile) {
 						// Strip it as its content (after optimization, for instance) is empty; no point in having extra HTTP requests
-						if ($forAttr === 'src') {
-							$scriptTagsToUpdate[ $scriptSourceTag . '</script>' ] = '';
+                        if ($forAttr === 'src') {
+                            $scriptTagsToUpdate[ $scriptSourceTag . '</script>' ] = '';
 						} else {
-							$scriptTagsToUpdate[ $scriptSourceTag ] = ''; // LINK (e.g. preload of a JS file)
+                            $scriptTagsToUpdate[ $scriptSourceTag ] = ''; // LINK (e.g. preload of a JS file)
 						}
 						// Note: As for September 3, 2020, the inline JS associated with the handle is no longer removed if the main JS file is empty
 						// There could be cases when the main JS file is empty, but the inline JS tag associated with it has code that is needed
 
 						} else {
 						$newScriptSourceTag = self::updateOriginalToOptimizedTag( $scriptSourceTag, $sourceUrlList, $optimizeUrl, $forAttr );
-						$scriptTagsToUpdate[$scriptSourceTag] = $newScriptSourceTag;
+                        $scriptTagsToUpdate[$scriptSourceTag] = $newScriptSourceTag;
 					}
 
-					break;
+                    break;
 				}
 			}
 		}
@@ -944,20 +962,20 @@ class OptimizeJs
 	 *
 	 * @return string
 	 */
-	public static function updateOriginalToOptimizedTag($scriptSourceTag, $sourceUrlList, $optimizeUrl, $forAttr = 'src')
+    public static function updateOriginalToOptimizedTag($scriptSourceTag, $sourceUrlList, $optimizeUrl, $forAttr = 'src')
 	{
         $newScriptSourceTag = '';
 
-		if (is_array($sourceUrlList) && ! empty($sourceUrlList)) {
-			foreach ($sourceUrlList as $sourceUrl) {
-				$newScriptSourceTag = str_replace($sourceUrl, $optimizeUrl, $scriptSourceTag);
+        if (is_array($sourceUrlList) && ! empty($sourceUrlList)) {
+            foreach ($sourceUrlList as $sourceUrl) {
+                $newScriptSourceTag = str_replace($sourceUrl, $optimizeUrl, $scriptSourceTag);
 
-				if ($newScriptSourceTag !== $scriptSourceTag) {
-					break;
+                if ($newScriptSourceTag !== $scriptSourceTag) {
+                    break;
 				}
 			}
 		} else {
-			$newScriptSourceTag = str_replace( $sourceUrlList, $optimizeUrl, $scriptSourceTag );
+            $newScriptSourceTag = str_replace( $sourceUrlList, $optimizeUrl, $scriptSourceTag );
 		}
 
         if ($newScriptSourceTag === '') {
@@ -966,31 +984,31 @@ class OptimizeJs
 
 		$tagToCheck = ($forAttr === 'src') ? 'script' : 'link';
 
-		$sourceUrlRel = is_array($sourceUrlList) ? OptimizeCommon::getSourceRelPath($sourceUrlList[0]) : OptimizeCommon::getSourceRelPath($sourceUrlList);
-		$newScriptSourceTag = str_ireplace('<'.$tagToCheck.' ', '<'.$tagToCheck.' data-wpacu-script-rel-src-before="'.$sourceUrlRel.'" ', $newScriptSourceTag);
+        $sourceUrlRel       = is_array($sourceUrlList) ? OptimizeCommon::getSourceRelPath($sourceUrlList[0]) : OptimizeCommon::getSourceRelPath($sourceUrlList);
+        $newScriptSourceTag = str_ireplace('<' . $tagToCheck . ' ', '<' . $tagToCheck . ' data-wpacu-script-rel-src-before="' . $sourceUrlRel . '" ', $newScriptSourceTag);
 
-		$sourceValue = Misc::getValueFromTag($scriptSourceTag);
+        $sourceValue = Misc::getValueFromTag($scriptSourceTag);
 
 		// No space from the matching and ? should be there
-		if ($sourceValue && ( strpos( $sourceValue, ' ' ) === false )) {
-			if ( strpos( $sourceValue, '?' ) !== false ) {
+        if ($sourceValue && ( strpos( $sourceValue, ' ' ) === false )) {
+            if ( strpos( $sourceValue, '?' ) !== false ) {
 				// Strip things like ?ver=
-				list( , $toStrip ) = explode( '?', $sourceValue );
-				$toStrip            = '?' . trim( $toStrip );
-				$newScriptSourceTag = str_replace( $toStrip, '', $newScriptSourceTag );
+                list( , $toStrip ) = explode( '?', $sourceValue );
+                $toStrip            = '?' . trim( $toStrip );
+                $newScriptSourceTag = str_replace( $toStrip, '', $newScriptSourceTag );
 			}
 
-			if ( strpos( $sourceValue, '&#038;ver' ) !== false ) {
+            if ( strpos( $sourceValue, '&#038;ver' ) !== false ) {
 				// Replace any .js&#038;ver with .js
-				$toStrip = strrchr($sourceValue, '&#038;ver');
-				$newScriptSourceTag = str_replace( $toStrip, '', $newScriptSourceTag );
+                $toStrip            = strrchr($sourceValue, '&#038;ver');
+                $newScriptSourceTag = str_replace( $toStrip, '', $newScriptSourceTag );
 			}
 		}
 
-		global $wp_version;
+        global $wp_version;
 
-		$newScriptSourceTag = str_replace('.js&#038;ver='.$wp_version, '.js', $newScriptSourceTag);
-		$newScriptSourceTag = str_replace('.js&#038;ver=', '.js', $newScriptSourceTag);
+        $newScriptSourceTag = str_replace('.js&#038;ver=' . $wp_version, '.js', $newScriptSourceTag);
+        $newScriptSourceTag = str_replace('.js&#038;ver=', '.js', $newScriptSourceTag);
 
 		return preg_replace('!\s+!', ' ', $newScriptSourceTag); // replace multiple spaces with only one space
 	}
@@ -1001,33 +1019,33 @@ class OptimizeJs
 	 *
 	 * @return mixed|void
 	 */
-	public static function alterHtmlSource($htmlSource, $cleanUpTemporaryAttributes = true)
+    public static function alterHtmlSource($htmlSource, $cleanUpTemporaryAttributes = true)
 	{
 		// There has to be at least one "<script", otherwise, it could be a feed request or something similar (not page, post, homepage etc.)
-		if (isset($_GET['wpacu_no_optimize_js']) || stripos($htmlSource, '<script') === false ) {
-			return $htmlSource;
+        if (isset($_GET['wpacu_no_optimize_js']) || stripos($htmlSource, '<script') === false ) {
+            return $htmlSource;
 		}
 
 		/* [wpacu_timing] */ Misc::scriptExecTimer( 'alter_html_source_for_optimize_js' ); /* [/wpacu_timing] */
 
 		/* [wpacu_timing] */ $wpacuTimingName = 'alter_html_source_maybe_move_jquery_after_body_tag'; Misc::scriptExecTimer($wpacuTimingName); /* [/wpacu_timing] */
-		$htmlSource = apply_filters('wpacu_internal_maybe_move_jquery_after_body_tag', $htmlSource);
-		$htmlSource = apply_filters('wpacu_pro_maybe_move_jquery_after_body_tag',      $htmlSource); // Backwards compatibility for any custom callbacks still using the old Pro hook
+        $htmlSource = apply_filters('wpacu_internal_maybe_move_jquery_after_body_tag', $htmlSource);
+        $htmlSource = apply_filters('wpacu_pro_maybe_move_jquery_after_body_tag',      $htmlSource); // Backwards compatibility for any custom callbacks still using the old Pro hook
 		/* [wpacu_timing] */ Misc::scriptExecTimer($wpacuTimingName, 'end'); /* [/wpacu_timing] */
 
-		if ( ! Main::instance()->preventAssetsSettings() ) {
+        if ( ! Main::instance()->preventAssetsSettings() ) {
 			/* [wpacu_timing] */ $wpacuTimingName = 'alter_html_source_unload_ignore_deps_js'; Misc::scriptExecTimer($wpacuTimingName); /* [/wpacu_timing] */
 			// Are there any assets unloaded where their "children" are ignored?
 			// Since they weren't dequeued the WP way (to avoid unloading the "children"), they will be stripped here
             if (Main::instance()->areAssetRulesEnabled()) {
-			    $htmlSource = self::ignoreDependencyRuleAndKeepChildrenLoaded($htmlSource);
+                $htmlSource = self::ignoreDependencyRuleAndKeepChildrenLoaded($htmlSource);
             }
 			/* [wpacu_timing] */ Misc::scriptExecTimer($wpacuTimingName, 'end'); /* [/wpacu_timing] */
 
 			// Move any jQuery inline SCRIPT that is triggered before jQuery library is called through "jquery-core" handle
-			if (Main::instance()->settings['move_inline_jquery_after_src_tag']) {
+            if (Main::instance()->settings['move_inline_jquery_after_src_tag']) {
 				/* [wpacu_timing] */ $wpacuTimingName = 'alter_html_source_move_inline_jquery_after_src_tag'; Misc::scriptExecTimer($wpacuTimingName); /* [/wpacu_timing] */
-				$htmlSource = self::moveInlinejQueryAfterjQuerySrc($htmlSource);
+                $htmlSource = self::moveInlinejQueryAfterjQuerySrc($htmlSource);
 				/* [wpacu_timing] */ Misc::scriptExecTimer($wpacuTimingName, 'end'); /* [/wpacu_timing] */
 			}
 		}
@@ -1040,18 +1058,18 @@ class OptimizeJs
 
 		/* [wpacu_timing] */ $wpacuTimingName = 'alter_html_source_original_to_optimized_js'; Misc::scriptExecTimer($wpacuTimingName); /* [/wpacu_timing] */
 		// At least minify or cache dynamically loaded JS has to be enabled to proceed
-		if (OptimizeCommon::isWorthCheckingForJsOptimization()) {
+        if (OptimizeCommon::isWorthCheckingForJsOptimization()) {
 			// 'wpacu_js_optimize_list' caching list is also checked; if it's empty, no optimization is made
-			$htmlSource = self::updateHtmlSourceOriginalToOptimizedJs($htmlSource);
+            $htmlSource = self::updateHtmlSourceOriginalToOptimizedJs($htmlSource);
 		}
 		/* [wpacu_timing] */ Misc::scriptExecTimer($wpacuTimingName, 'end'); /* [/wpacu_timing] */
 
 		/* [wpacu_timing] */ $wpacuTimingName = 'alter_html_source_for_preload_js'; Misc::scriptExecTimer($wpacuTimingName); /* [/wpacu_timing] */
-		if ( ! wpacuIsDefinedConstant('WPACU_NO_ASSETS_PRELOADED') && ! Main::instance()->preventAssetRules() ) {
-			$preloads = Preloads::instance()->getPreloads();
+        if ( ! wpacuIsDefinedConstant('WPACU_NO_ASSETS_PRELOADED') && ! Main::instance()->preventAssetRules() ) {
+            $preloads = Preloads::instance()->getPreloads();
 
-			if ( ! empty($preloads['scripts']) ) {
-				$htmlSource = Preloads::appendPreloadsForScriptsToHead($htmlSource);
+            if ( ! empty($preloads['scripts']) ) {
+                $htmlSource = Preloads::appendPreloadsForScriptsToHead($htmlSource);
 			}
 		}
 		/* [wpacu_timing] */ Misc::scriptExecTimer($wpacuTimingName, 'end'); /* [/wpacu_timing] */
@@ -1065,13 +1083,13 @@ class OptimizeJs
 		/* [wpacu_timing] */ $wpacuTimingName = 'alter_html_source_for_inline_js'; Misc::scriptExecTimer($wpacuTimingName); /* [/wpacu_timing] */
 
         if ( ! empty(Main::instance()->settings['inline_js_files']) ) {
-			$htmlSource = apply_filters('wpacu_internal_inline_js', $htmlSource);
+            $htmlSource = apply_filters('wpacu_internal_inline_js', $htmlSource);
 		}
 		/* [wpacu_timing] */ Misc::scriptExecTimer($wpacuTimingName, 'end'); /* [/wpacu_timing] */
 
 		/* [wpacu_timing] */ $wpacuTimingName = 'alter_html_source_move_scripts_to_body'; Misc::scriptExecTimer($wpacuTimingName); /* [/wpacu_timing] */
-		if ( ! empty(Main::instance()->settings['move_scripts_to_body']) ) {
-			$htmlSource = apply_filters('wpacu_internal_move_scripts_to_body', $htmlSource);
+        if ( ! empty(Main::instance()->settings['move_scripts_to_body']) ) {
+            $htmlSource = apply_filters('wpacu_internal_move_scripts_to_body', $htmlSource);
 		}
 		/* [wpacu_timing] */ Misc::scriptExecTimer($wpacuTimingName, 'end'); /* [/wpacu_timing] */
 
@@ -1100,6 +1118,7 @@ class OptimizeJs
             if ($proceedWithCombineOnThisPage) {
                 /* [wpacu_timing] */ // Note: Load timing is checked within the method /* [/wpacu_timing] */
                 $htmlSource = CombineJs::doCombine($htmlSource);
+
                 if (wpacuIsDefinedConstant('WPACU_REAPPLY_PRELOADING_FOR_COMBINED_JS')) {
                     $htmlSource = Preloads::appendPreloadsForScriptsToHead($htmlSource);
                 }
@@ -1110,13 +1129,13 @@ class OptimizeJs
 		/* [wpacu_timing] */ $wpacuTimingName = 'alter_html_source_for_minify_inline_script_tags'; Misc::scriptExecTimer($wpacuTimingName); /* [/wpacu_timing] */
         if ( OptimizeCommon::isWorthCheckingForJsOptimization() &&
 		     ! Main::instance()->preventAssetsSettings() ) {
-			$htmlSource = MinifyJs::minifyOrAlterInlineScriptTags($htmlSource);
+            $htmlSource = MinifyJs::minifyOrAlterInlineScriptTags($htmlSource);
 		}
 		/* [wpacu_timing] */ Misc::scriptExecTimer($wpacuTimingName, 'end'); /* [/wpacu_timing] */
 
 		// Final cleanups
 		/* [wpacu_timing] */ $wpacuTimingName = 'alter_html_source_for_optimize_js_final_cleanups'; Misc::scriptExecTimer($wpacuTimingName); /* [/wpacu_timing] */
-		if ( ! wpacuIsDefinedConstant('WPACU_NO_ASSETS_PRELOADED') ) {
+        if ( ! wpacuIsDefinedConstant('WPACU_NO_ASSETS_PRELOADED') ) {
             $htmlSource = str_replace(Preloads::DEL_SCRIPTS_PRELOADS, '', $htmlSource);
         }
 
@@ -1127,7 +1146,7 @@ class OptimizeJs
 		/* [wpacu_timing] */ Misc::scriptExecTimer($wpacuTimingName, 'end'); /* [/wpacu_timing] */
 
 		/* [wpacu_timing] */ Misc::scriptExecTimer('alter_html_source_for_optimize_js', 'end'); /* [/wpacu_timing] */
-		return $htmlSource;
+        return $htmlSource;
 	}
 
     /**
@@ -1161,9 +1180,9 @@ class OptimizeJs
 	/**
 	 * @return string
 	 */
-	public static function getRelPathJsCacheDir()
+    public static function getRelPathJsCacheDir()
 	{
-		return OptimizeCommon::getRelPathPluginCacheDir().'js/'; // keep trailing slash at the end
+        return OptimizeCommon::getRelPathPluginCacheDir() . 'js/'; // keep trailing slash at the end
 	}
 
 	/**
@@ -1172,27 +1191,27 @@ class OptimizeJs
 	 *
 	 * @return array
 	 */
-	public static function getScriptTagsFromSrcs($scriptSrcs, $htmlSource)
+    public static function getScriptTagsFromSrcs($scriptSrcs, $htmlSource)
 	{
-		$scriptTags = array();
+        $scriptTags = array();
 
-		foreach ($scriptSrcs as $scriptSrc) {
-			$scriptSrc = str_replace('{site_url}', '', $scriptSrc);
+        foreach ($scriptSrcs as $scriptSrc) {
+            $scriptSrc = str_replace('{site_url}', '', $scriptSrc);
 
 			// Clean it up for the preg_quote() call
-			if (strpos($scriptSrc, '.js?') !== false) {
-				list($scriptSrc,) = explode('.js?', $scriptSrc);
-				$scriptSrc .= '.js';
+            if (strpos($scriptSrc, '.js?') !== false) {
+                list($scriptSrc,) = explode('.js?', $scriptSrc);
+                $scriptSrc .= '.js';
 			}
 
-			preg_match_all('#<script[^>]*src(|\s+)=(|\s+)[^>]*'. preg_quote($scriptSrc, '/'). '.*(>)(.*|)</script>#Usmi', $htmlSource, $matchesFromSrc, PREG_SET_ORDER);
+            preg_match_all('#<script[^>]*src(|\s+)=(|\s+)[^>]*' . preg_quote($scriptSrc, '/') . '.*(>)(.*|)</script>#Usmi', $htmlSource, $matchesFromSrc, PREG_SET_ORDER);
 
-			if (isset($matchesFromSrc[0][0]) && strip_tags($matchesFromSrc[0][0]) === '') {
-				$scriptTags[] = trim($matchesFromSrc[0][0]);
+            if (isset($matchesFromSrc[0][0]) && strip_tags($matchesFromSrc[0][0]) === '') {
+                $scriptTags[] = trim($matchesFromSrc[0][0]);
 			}
 		}
 
-		return $scriptTags;
+        return $scriptTags;
 	}
 
 	/**
@@ -1201,31 +1220,31 @@ class OptimizeJs
 	 *
 	 * @return string
 	 */
-	public static function maybeDoJsFixes($jsContent, $appendBefore)
+    public static function maybeDoJsFixes($jsContent, $appendBefore)
 	{
 		// Relative URIs for CSS Paths
 		// For code such as:
 		// $(this).css("background", "url('../images/image-1.jpg')");
 
-		$jsContentPathReps = array(
-			'url("../' => 'url("'.$appendBefore.'../',
-			"url('../" => "url('".$appendBefore.'../',
-			'url(../'  => 'url('.$appendBefore.'../',
+        $jsContentPathReps = array(
+			'url("../' => 'url("' . $appendBefore . '../',
+			"url('../" => "url('" . $appendBefore . '../',
+			'url(../'  => 'url(' . $appendBefore . '../',
 
-			'url("./'  => 'url("'.$appendBefore.'./',
-			"url('./"  => "url('".$appendBefore.'./',
-			'url(./'   => 'url('.$appendBefore.'./'
+			'url("./'  => 'url("' . $appendBefore . './',
+			"url('./"  => "url('" . $appendBefore . './',
+			'url(./'   => 'url(' . $appendBefore . './'
 		);
 
-		$jsContent = str_replace(array_keys($jsContentPathReps), array_values($jsContentPathReps), $jsContent);
+        $jsContent = str_replace(array_keys($jsContentPathReps), array_values($jsContentPathReps), $jsContent);
 
-		$jsContent = trim($jsContent);
+        $jsContent = trim($jsContent);
 
-		if (substr($jsContent, -1) !== ';') {
-			$jsContent .= "\n" . ';'; // add semicolon as the last character
+        if (substr($jsContent, -1) !== ';') {
+            $jsContent .= "\n" . ';'; // add semicolon as the last character
 		}
 
-		return $jsContent;
+        return $jsContent;
 	}
 
 	/**
@@ -1233,29 +1252,29 @@ class OptimizeJs
 	 *
 	 * @return false|mixed|string|void
 	 */
-	public static function moveInlinejQueryAfterjQuerySrc($htmlSource)
+    public static function moveInlinejQueryAfterjQuerySrc($htmlSource)
 	{
-		if (stripos($htmlSource, '<script') === false || ! Misc::isDOMDocumentOn()) {
-			return $htmlSource;
+        if (stripos($htmlSource, '<script') === false || ! Misc::isDOMDocumentOn()) {
+            return $htmlSource;
 		}
 
 		// Does it have the "src" attribute? Skip it as it's not an inline SCRIPT tag
-		$jQueryPatternsToMatch = array(
+        $jQueryPatternsToMatch = array(
 			'jQuery',
 			'\$(\s+|)\((\s+|)document(\s+|)\)(\s+|).(\s+|)ready(\s+|)\('
 		);
 
-		$jQueryRegExp = '#' . implode('|', $jQueryPatternsToMatch) . '#si';
+        $jQueryRegExp = '#' . implode('|', $jQueryPatternsToMatch) . '#si';
 
-		$jQueryCoreDel    = 'data-wpacu-jquery-core-handle=';
-		$jQueryMigrateDel = 'data-wpacu-jquery-migrate-handle=';
+        $jQueryCoreDel    = 'data-wpacu-jquery-core-handle=';
+        $jQueryMigrateDel = 'data-wpacu-jquery-migrate-handle=';
 
-		if (strpos($htmlSource, $jQueryMigrateDel) !== false) {
-			$collectUntil = $jQueryMigrateDel;
+        if (strpos($htmlSource, $jQueryMigrateDel) !== false) {
+            $collectUntil = $jQueryMigrateDel;
 		} elseif (strpos($htmlSource, $jQueryCoreDel) !== false) {
-			$collectUntil = $jQueryCoreDel;
+            $collectUntil = $jQueryCoreDel;
 		} else {
-			return $htmlSource; // No jQuery or jQuery Migrate? Just return the HTML source
+            return $htmlSource; // No jQuery or jQuery Migrate? Just return the HTML source
 		}
 
         $inlineBeforejQuerySrc = array();
@@ -1281,7 +1300,7 @@ class OptimizeJs
                         // Replace the first match only in rare cases there are multiple SCRIPT tags with the same code
                         $inlineBeforejQuerySrc[] = $exactMatchTag;
 
-                        $pos = strpos($htmlSource, $exactMatchTag);
+                        $pos        = strpos($htmlSource, $exactMatchTag);
                         $htmlSource = substr_replace($htmlSource, '', $pos, strlen($exactMatchTag));
 
                     }
@@ -1324,13 +1343,13 @@ class OptimizeJs
             }
         }
 
-		preg_match('#<script* '.$collectUntil.'*[^>]*>(.*?)</script>#si', $htmlSource, $matches);
+        preg_match('#<script* ' . $collectUntil . '*[^>]*>(.*?)</script>#si', $htmlSource, $matches);
 
-		if (! empty($inlineBeforejQuerySrc) && $collectUntil && isset($matches[0])) {
-			$htmlSource = preg_replace('#<script* '.$collectUntil.'*[^>]*>(.*?)</script>#si', $matches[0]."\n".implode("\n", $inlineBeforejQuerySrc), $htmlSource);
+		if ( ! empty($inlineBeforejQuerySrc) && $collectUntil && isset($matches[0]) ) {
+            $htmlSource = preg_replace('#<script* ' . $collectUntil . '*[^>]*>(.*?)</script>#si', $matches[0] . "\n" . implode("\n", $inlineBeforejQuerySrc), $htmlSource);
 		}
 
-		return $htmlSource;
+        return $htmlSource;
 	}
 
 	/**
@@ -1341,9 +1360,9 @@ class OptimizeJs
 	 * @return array|bool
      * @noinspection NestedPositiveIfStatementsInspection
      */
-	public static function isOptimizeJsEnabledByOtherParty($returnType = 'list')
+    public static function isOptimizeJsEnabledByOtherParty($returnType = 'list')
 	{
-		$pluginsToCheck = array(
+        $pluginsToCheck = array(
 			'autoptimize/autoptimize.php'            => 'Autoptimize',
 			'wp-rocket/wp-rocket.php'                => 'WP Rocket',
 			'wp-fastest-cache/wpFastestCache.php'    => 'WP Fastest Cache',
@@ -1355,116 +1374,136 @@ class OptimizeJs
 			'breeze/breeze.php'                      => 'Breeze – WordPress Cache Plugin'
 		);
 
-		$jsOptimizeEnabledIn = array();
+        $jsOptimizeEnabledIn = array();
 
-		foreach ($pluginsToCheck as $plugin => $pluginTitle) {
+        foreach ($pluginsToCheck as $plugin => $pluginTitle) {
 			// "Autoptimize" check
-			if ($plugin === 'autoptimize/autoptimize.php' && wpacuIsPluginActive($plugin) && get_option('autoptimize_js')) {
-				$jsOptimizeEnabledIn[] = $pluginTitle;
+            if ($plugin === 'autoptimize/autoptimize.php' && wpacuIsPluginActive($plugin) && get_option('autoptimize_js')) {
+                $jsOptimizeEnabledIn[] = $pluginTitle;
 
-				if ($returnType === 'if_enabled') { return true; }
+                if ($returnType === 'if_enabled') {
+                    return true;
+                }
 			}
 
 			// "WP Rocket" check
-			if ($plugin === 'wp-rocket/wp-rocket.php' && wpacuIsPluginActive($plugin)) {
-				if (function_exists('get_rocket_option')) {
-					$wpRocketMinifyJs = get_rocket_option('minify_js');
-					$wpRocketMinifyConcatenateJs = get_rocket_option('minify_concatenate_js');
+            if ($plugin === 'wp-rocket/wp-rocket.php' && wpacuIsPluginActive($plugin)) {
+                if (function_exists('get_rocket_option')) {
+                    $wpRocketMinifyJs            = get_rocket_option('minify_js');
+                    $wpRocketMinifyConcatenateJs = get_rocket_option('minify_concatenate_js');
 				} else {
-					$wpRocketSettings  = get_option('wp_rocket_settings');
-					$wpRocketMinifyJs = isset($wpRocketSettings['minify_js']) && $wpRocketSettings['minify_js'];
-					$wpRocketMinifyConcatenateJs = isset($wpRocketSettings['minify_concatenate_js']) && $wpRocketSettings['minify_concatenate_js'];
+                    $wpRocketSettings            = get_option('wp_rocket_settings');
+                    $wpRocketMinifyJs            = isset($wpRocketSettings['minify_js']) && $wpRocketSettings['minify_js'];
+                    $wpRocketMinifyConcatenateJs = isset($wpRocketSettings['minify_concatenate_js']) && $wpRocketSettings['minify_concatenate_js'];
 				}
 
-				if ($wpRocketMinifyJs || $wpRocketMinifyConcatenateJs) {
-					$jsOptimizeEnabledIn[] = $pluginTitle;
+                if ($wpRocketMinifyJs || $wpRocketMinifyConcatenateJs) {
+                    $jsOptimizeEnabledIn[] = $pluginTitle;
 
-					if ($returnType === 'if_enabled') { return true; }
+                    if ($returnType === 'if_enabled') {
+                        return true;
+                    }
 				}
 			}
 
 			// "WP Fastest Cache" check
-			if ($plugin === 'wp-fastest-cache/wpFastestCache.php' && wpacuIsPluginActive($plugin)) {
-				$wpfcOptionsJson = get_option('WpFastestCache');
-				$wpfcOptions = @json_decode($wpfcOptionsJson, ARRAY_A);
+            if ($plugin === 'wp-fastest-cache/wpFastestCache.php' && wpacuIsPluginActive($plugin)) {
+                $wpfcOptionsJson = get_option('WpFastestCache');
+                $wpfcOptions     = @json_decode($wpfcOptionsJson, ARRAY_A);
 
-				if (isset($wpfcOptions['wpFastestCacheMinifyJs']) || isset($wpfcOptions['wpFastestCacheCombineJs'])) {
-					$jsOptimizeEnabledIn[] = $pluginTitle;
+                if (isset($wpfcOptions['wpFastestCacheMinifyJs']) || isset($wpfcOptions['wpFastestCacheCombineJs'])) {
+                    $jsOptimizeEnabledIn[] = $pluginTitle;
 
-					if ($returnType === 'if_enabled') { return true; }
+                    if ($returnType === 'if_enabled') {
+                        return true;
+                    }
 				}
 			}
 
 			// "W3 Total Cache" check
-			if ($plugin === 'w3-total-cache/w3-total-cache.php' && wpacuIsPluginActive($plugin)) {
-				$w3tcConfigMaster = Misc::getW3tcMasterConfig();
-				$w3tcEnableJs = (int)trim(Misc::extractBetween($w3tcConfigMaster, '"minify.js.enable":', ','), '" ');
+            if ($plugin === 'w3-total-cache/w3-total-cache.php' && wpacuIsPluginActive($plugin)) {
+                $w3tcConfigMaster = Misc::getW3tcMasterConfig();
+                $w3tcEnableJs     = (int)trim(Misc::extractBetween($w3tcConfigMaster, '"minify.js.enable":', ','), '" ');
 
-				if ($w3tcEnableJs === 1) {
-					$jsOptimizeEnabledIn[] = $pluginTitle;
+                if ($w3tcEnableJs === 1) {
+                    $jsOptimizeEnabledIn[] = $pluginTitle;
 
-					if ($returnType === 'if_enabled') { return true; }
+                    if ($returnType === 'if_enabled') {
+                        return true;
+                    }
 				}
 			}
 
 			// "SG Optimizer" check
-			if ($plugin === 'sg-cachepress/sg-cachepress.php' && wpacuIsPluginActive($plugin)) {
-				if (class_exists('\SiteGround_Optimizer\Options\Options') && method_exists('\SiteGround_Optimizer\Options\Options', 'is_enabled')) {
-					if (@\SiteGround_Optimizer\Options\Options::is_enabled( 'siteground_optimizer_optimize_javascript')) {
-						$jsOptimizeEnabledIn[] = $pluginTitle;
+            if ($plugin === 'sg-cachepress/sg-cachepress.php' && wpacuIsPluginActive($plugin)) {
+                if (class_exists('\SiteGround_Optimizer\Options\Options') && method_exists('\SiteGround_Optimizer\Options\Options', 'is_enabled')) {
+                    if (@\SiteGround_Optimizer\Options\Options::is_enabled( 'siteground_optimizer_optimize_javascript')) {
+                        $jsOptimizeEnabledIn[] = $pluginTitle;
 
-						if ($returnType === 'if_enabled') { return true; }
+                        if ($returnType === 'if_enabled') {
+                            return true;
+                        }
 					}
 				}
 			}
 
 			// "Fast Velocity Minify" check
-			if ($plugin === 'fast-velocity-minify/fvm.php' && wpacuIsPluginActive($plugin)) {
+            if ($plugin === 'fast-velocity-minify/fvm.php' && wpacuIsPluginActive($plugin)) {
 				// It's enough if it's active due to its configuration
-				$jsOptimizeEnabledIn[] = $pluginTitle;
+                $jsOptimizeEnabledIn[] = $pluginTitle;
 
-				if ($returnType === 'if_enabled') { return true; }
+                if ($returnType === 'if_enabled') {
+                    return true;
+                }
 			}
 
 			// "LiteSpeed Cache" check
-			if ($plugin === 'litespeed-cache/litespeed-cache.php' && wpacuIsPluginActive($plugin) && ($liteSpeedCacheConf = apply_filters('litespeed_cache_get_options', get_option('litespeed-cache-conf')))) {
-				if ( (isset($liteSpeedCacheConf['js_minify']) && $liteSpeedCacheConf['js_minify'])
+            if ($plugin === 'litespeed-cache/litespeed-cache.php' && wpacuIsPluginActive($plugin) && ($liteSpeedCacheConf = apply_filters('litespeed_cache_get_options', get_option('litespeed-cache-conf')))) {
+                if ( (isset($liteSpeedCacheConf['js_minify']) && $liteSpeedCacheConf['js_minify'])
 				     || (isset($liteSpeedCacheConf['js_combine']) && $liteSpeedCacheConf['js_combine']) ) {
-					$jsOptimizeEnabledIn[] = $pluginTitle;
+                    $jsOptimizeEnabledIn[] = $pluginTitle;
 
-					if ($returnType === 'if_enabled') { return true; }
+                    if ($returnType === 'if_enabled') {
+                        return true;
+                    }
 				}
 			}
 
 			// "Swift Performance Lite" check
-			if ($plugin === 'swift-performance-lite/performance.php' &&
+            if ($plugin === 'swift-performance-lite/performance.php' &&
                 class_exists('Swift_Performance_Lite') &&
                 method_exists('Swift_Performance_Lite', 'check_option') &&
                 wpacuIsPluginActive($plugin)) {
-				if ( @\Swift_Performance_Lite::check_option('merge-scripts', 1) ) {
-					$jsOptimizeEnabledIn[] = $pluginTitle;
+                if ( @\Swift_Performance_Lite::check_option('merge-scripts', 1) ) {
+                    $jsOptimizeEnabledIn[] = $pluginTitle;
 				}
 
-				if ($returnType === 'if_enabled') { return true; }
+                if ($returnType === 'if_enabled') {
+                    return true;
+                }
 			}
 
 			// "Breeze – WordPress Cache Plugin"
-			if ($plugin === 'breeze/breeze.php' && wpacuIsPluginActive($plugin)) {
-				$breezeBasicSettings    = get_option('breeze_basic_settings');
-				$breezeAdvancedSettings = get_option('breeze_advanced_settings');
+            if ($plugin === 'breeze/breeze.php' && wpacuIsPluginActive($plugin)) {
+                $breezeBasicSettings    = get_option('breeze_basic_settings');
+                $breezeAdvancedSettings = get_option('breeze_advanced_settings');
 
-				if (isset($breezeBasicSettings['breeze-minify-js'], $breezeAdvancedSettings['breeze-group-js'])
+                if (isset($breezeBasicSettings['breeze-minify-js'], $breezeAdvancedSettings['breeze-group-js'])
 				    && $breezeBasicSettings['breeze-minify-js'] && $breezeAdvancedSettings['breeze-group-js']) {
-					$jsOptimizeEnabledIn[] = $pluginTitle;
+                    $jsOptimizeEnabledIn[] = $pluginTitle;
 
-					if ($returnType === 'if_enabled') { return true; }
+                    if ($returnType === 'if_enabled') {
+                        return true;
+                    }
 				}
 			}
 		}
 
-		if ($returnType === 'if_enabled') { return false; }
+        if ($returnType === 'if_enabled') {
+            return false;
+        }
 
-		return $jsOptimizeEnabledIn;
+        return $jsOptimizeEnabledIn;
 	}
 
     /**
@@ -1481,6 +1520,7 @@ class OptimizeJs
        $handlesReps['wp-i18n'] = <<<HTML
 <script id="wp-i18n-polyfill">window.wp=window.wp||{};wp.i18n=wp.i18n||{setLocaleData:function(){},__:function(t){return t},_x:function(t){return t},_n:function(s,p,n){return n===1?s:p},_nx:function(s,p,n){return n===1?s:p},_sprintf:function(f){return f},isRTL:function(){return!1}}</script>
 HTML;
+
         if ( (defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG) || isset($_GET['wpacu_debug']) ) {
             $handlesReps['wp-i18n'] = <<<HTML
 <script id="wp-i18n-polyfill">
@@ -1525,16 +1565,16 @@ HTML;
 	 *
 	 * @return mixed
 	 */
-	public static function ignoreDependencyRuleAndKeepChildrenLoaded($htmlSource)
+    public static function ignoreDependencyRuleAndKeepChildrenLoaded($htmlSource)
 	{
         $instance = Main::instance();
 
-		$ignoreChild = $instance->getIgnoreChildren();
+        $ignoreChild = $instance->getIgnoreChildren();
 
 		if ( ! empty($ignoreChild['scripts']) ) {
             $handlesTagsToReplaceNoClear = self::handlesTagsToReplaceNoClear();
 
-			foreach (array_keys($ignoreChild['scripts']) as $scriptHandle) {
+            foreach (array_keys($ignoreChild['scripts']) as $scriptHandle) {
                 $scriptObj     = isset( $instance->wpAllScripts['registered'][$scriptHandle] ) ? $instance->wpAllScripts['registered'][$scriptHandle] : null;
                 $hasUnloadRule = ! empty($instance->ignoreChildren['scripts'][$scriptHandle . '_has_unload_rule']);
 
@@ -1542,22 +1582,22 @@ HTML;
                     $toReplaceTagList = array();
 
 					// If the handle has any inline JavaScript associated with it (before or after the tag), make sure it's stripped as well
-					if ($translationsContent = self::generateInlineAssocHtmlForHandle($scriptHandle, 'translations')) {
-                        $translationsContentAlt = str_replace('<script id=', '<script data-wpacu-script-handle=\''.$scriptHandle.'\' id=', $translationsContent);
+                    if ($translationsContent = self::generateInlineAssocHtmlForHandle($scriptHandle, 'translations')) {
+                        $translationsContentAlt = str_replace('<script id=', '<script data-wpacu-script-handle=\'' . $scriptHandle . '\' id=', $translationsContent);
 
-						$toReplaceTagList[] = $translationsContent;
+                        $toReplaceTagList[] = $translationsContent;
                         $toReplaceTagList[] = $translationsContentAlt;
 					}
 
-					if ($cDataContent = self::generateInlineAssocHtmlForHandle($scriptHandle, 'data')) {
-                        $cDataContentAlt = str_replace('<script id=', '<script data-wpacu-script-handle=\''.$scriptHandle.'\' id=', $cDataContent);
+                    if ($cDataContent = self::generateInlineAssocHtmlForHandle($scriptHandle, 'data')) {
+                        $cDataContentAlt = str_replace('<script id=', '<script data-wpacu-script-handle=\'' . $scriptHandle . '\' id=', $cDataContent);
 
-						$toReplaceTagList[] = $cDataContent;
+                        $toReplaceTagList[] = $cDataContent;
                         $toReplaceTagList[] = $cDataContentAlt;
 					}
 
-					if ($beforeContent = self::generateInlineAssocHtmlForHandle($scriptHandle, 'before')) {
-                        $beforeContentAlt = str_replace('<script id=', '<script data-wpacu-script-handle=\''.$scriptHandle.'\' id=', $beforeContent);
+                    if ($beforeContent = self::generateInlineAssocHtmlForHandle($scriptHandle, 'before')) {
+                        $beforeContentAlt = str_replace('<script id=', '<script data-wpacu-script-handle=\'' . $scriptHandle . '\' id=', $beforeContent);
 
                         $toReplaceTagList[] = $beforeContent;
                         $toReplaceTagList[] = $beforeContentAlt;
@@ -1573,8 +1613,8 @@ HTML;
                         }
                     }
 
-					if ($afterContent = self::generateInlineAssocHtmlForHandle($scriptHandle, 'after')) {
-                        $afterContentAlt = str_replace('<script id=', '<script data-wpacu-script-handle=\''.$scriptHandle.'\' id=', $afterContent);
+                    if ($afterContent = self::generateInlineAssocHtmlForHandle($scriptHandle, 'after')) {
+                        $afterContentAlt = str_replace('<script id=', '<script data-wpacu-script-handle=\'' . $scriptHandle . '\' id=', $afterContent);
 
                         $toReplaceTagList[] = $afterContent;
                         $toReplaceTagList[] = $afterContentAlt;
@@ -1583,17 +1623,17 @@ HTML;
 					$htmlSource = str_replace($toReplaceTagList, '', $htmlSource);
 
 					// Extra, in case the previous replacement didn't go through
-					$listWithMatches   = array();
+                    $listWithMatches   = array();
 
-					$listWithMatches[] = 'data-wpacu-script-handle=[\'"]'.$scriptHandle.'[\'"]';
-					$listWithMatches[] = OptimizeCommon::getSourceRelPath($scriptSrc);
+                    $listWithMatches[] = 'data-wpacu-script-handle=[\'"]' . $scriptHandle . '[\'"]';
+                    $listWithMatches[] = OptimizeCommon::getSourceRelPath($scriptSrc);
 
-					$htmlSource = CleanUp::cleanScriptTagFromHtmlSource($listWithMatches, $htmlSource);
+                    $htmlSource = CleanUp::cleanScriptTagFromHtmlSource($listWithMatches, $htmlSource);
 				}
 			}
 		}
 
-		return $htmlSource;
+        return $htmlSource;
 	}
 
 
@@ -1604,49 +1644,50 @@ HTML;
 	 * @param $wpacuRegisteredScripts
 	 * @param string $from
 	 * @param string $return ("value": JS Inline Content / "html": JS Inline Content surrounded by tags)
+	 * @param array|null &$resolvedTranslations
 	 *
 	 * @return array
      * @noinspection NestedAssignmentsUsageInspection
      */
-	public static function getInlineAssociatedWithScriptHandle($scriptTagOrHandle, $wpacuRegisteredScripts, $from = 'tag', $return = 'value', &$resolvedTranslations = null)
+    public static function getInlineAssociatedWithScriptHandle($scriptTagOrHandle, $wpacuRegisteredScripts, $from = 'tag', $return = 'value', &$resolvedTranslations = null)
 	{
-		if ($from === 'tag') {
-			preg_match_all('#data-wpacu-script-handle=([\'])' . '(.*)' . '(\1)#Usmi', $scriptTagOrHandle, $outputMatches);
-			$scriptHandle = (isset($outputMatches[2][0]) && $outputMatches[2][0]) ? trim($outputMatches[2][0], '"\'') : '';
+        if ($from === 'tag') {
+            preg_match_all('#data-wpacu-script-handle=([\'])' . '(.*)' . '(\1)#Usmi', $scriptTagOrHandle, $outputMatches);
+            $scriptHandle = (isset($outputMatches[2][0]) && $outputMatches[2][0]) ? trim($outputMatches[2][0], '"\'') : '';
 		} else { // 'handle'
-			$scriptHandle = $scriptTagOrHandle;
+            $scriptHandle = $scriptTagOrHandle;
 		}
 
-		if ( $return === 'value' && $scriptHandle ) {
-			$scriptExtraCdata = $scriptExtraBefore = $scriptExtraAfter = '';
+        if ( $return === 'value' && $scriptHandle ) {
+            $scriptExtraCdata = $scriptExtraBefore = $scriptExtraAfter = '';
 
-			if (isset($wpacuRegisteredScripts[$scriptHandle]->extra)) {
-				$scriptExtraArray = $wpacuRegisteredScripts[ $scriptHandle ]->extra;
+            if (isset($wpacuRegisteredScripts[$scriptHandle]->extra)) {
+                $scriptExtraArray = $wpacuRegisteredScripts[ $scriptHandle ]->extra;
 
-				if ( isset( $scriptExtraArray['data'] ) && $scriptExtraArray['data'] ) {
-					$scriptExtraCdata .= $scriptExtraArray['data'] . "\n";
+                if ( isset( $scriptExtraArray['data'] ) && $scriptExtraArray['data'] ) {
+                    $scriptExtraCdata .= $scriptExtraArray['data'] . "\n";
 				}
 
-				if ( ! empty( $scriptExtraArray['before'] ) ) {
-					foreach ( $scriptExtraArray['before'] as $beforeData ) {
-						if ( ! is_bool( $beforeData ) ) {
-							$scriptExtraBefore .= $beforeData . "\n";
+                if ( ! empty( $scriptExtraArray['before'] ) ) {
+                    foreach ( $scriptExtraArray['before'] as $beforeData ) {
+                        if ( ! is_bool( $beforeData ) ) {
+                            $scriptExtraBefore .= $beforeData . "\n";
 						}
 					}
 				}
 
-				if ( ! empty( $scriptExtraArray['after'] ) ) {
-					foreach ( $scriptExtraArray['after'] as $afterData ) {
-						if ( ! is_bool( $afterData ) ) {
-							$scriptExtraAfter .= $afterData . "\n";
+                if ( ! empty( $scriptExtraArray['after'] ) ) {
+                    foreach ( $scriptExtraArray['after'] as $afterData ) {
+                        if ( ! is_bool( $afterData ) ) {
+                            $scriptExtraAfter .= $afterData . "\n";
 						}
 					}
 				}
 			}
 
-			$scriptTranslations = self::getScriptTranslations($scriptHandle, $resolvedTranslations);
+            $scriptTranslations = self::getScriptTranslations($scriptHandle, $resolvedTranslations);
 
-			return array(
+            return array(
 				'translations' => trim($scriptTranslations),
 				'data'   => trim($scriptExtraCdata),
 				'before' => trim($scriptExtraBefore),
@@ -1654,8 +1695,8 @@ HTML;
 			);
 		}
 
-		if ( $return === 'html' && $scriptHandle ) {
-			return array(
+        if ( $return === 'html' && $scriptHandle ) {
+            return array(
 				'translations' => self::generateInlineAssocHtmlForHandle($scriptHandle, 'translations', '', $resolvedTranslations),
 				'data'         => self::generateInlineAssocHtmlForHandle($scriptHandle, 'data'),
 				'before'       => self::generateInlineAssocHtmlForHandle($scriptHandle, 'before'),
@@ -1663,100 +1704,108 @@ HTML;
 			);
 		}
 
-		return array('translations' => '', 'data' => '', 'before' => '', 'after' => '');
+        return array('translations' => '', 'data' => '', 'before' => '', 'after' => '');
 	}
 
 	/**
 	 * Only callers supplying an operation-local map reuse translation payloads.
 	 * Without one, preserve the normal fresh lookup for other OptimizeJs callers.
+	 *
+	 * @param string     $handle
+	 * @param array|null &$resolvedTranslations
+	 *
 	 * @return string|false
 	 */
-	public static function getScriptTranslations($handle, &$resolvedTranslations = null)
+    public static function getScriptTranslations($handle, &$resolvedTranslations = null)
 	{
-		if (is_array($resolvedTranslations) && array_key_exists($handle, $resolvedTranslations)) {
-			return $resolvedTranslations[$handle];
+        if (is_array($resolvedTranslations) && array_key_exists($handle, $resolvedTranslations)) {
+            return $resolvedTranslations[$handle];
 		}
-		$wpScripts = wp_scripts();
-		$translations = method_exists($wpScripts, 'print_translations') ? $wpScripts->print_translations($handle, false) : false;
-		if (is_array($resolvedTranslations)) { $resolvedTranslations[$handle] = $translations; }
-		return $translations;
+        $wpScripts    = wp_scripts();
+        $translations = method_exists($wpScripts, 'print_translations') ? $wpScripts->print_translations($handle, false) : false;
+
+        if (is_array($resolvedTranslations)) {
+            $resolvedTranslations[$handle] = $translations;
+        }
+        return $translations;
 	}
 
 	/**
 	 * @param string $handle
 	 * @param string $position
 	 * @param string $inlineScriptContent
+	 * @param array|null &$resolvedTranslations
 	 *
 	 * @return string
      * @noinspection CallableParameterUseCaseInTypeContextInspection
      */
-	public static function generateInlineAssocHtmlForHandle($handle, $position, $inlineScriptContent = '', &$resolvedTranslations = null)
+    public static function generateInlineAssocHtmlForHandle($handle, $position, $inlineScriptContent = '', &$resolvedTranslations = null)
 	{
-		global $wp_scripts;
+        global $wp_scripts;
 
-		$output = '';
+        $output = '';
 
-		if ($position === 'translations') {
-			$translations = self::getScriptTranslations($handle, $resolvedTranslations);
+        if ($position === 'translations') {
+            $translations = self::getScriptTranslations($handle, $resolvedTranslations);
 
-			if ( $translations ) {
-				$output = sprintf( "<script%s id='%s-js-translations'>\n%s\n</script>\n", Misc::getScriptTypeAttribute(), esc_attr( $handle ), $translations );
+            if ( $translations ) {
+                $output = sprintf( "<script%s id='%s-js-translations'>\n%s\n</script>\n", Misc::getScriptTypeAttribute(), esc_attr( $handle ), $translations );
 			}
 		}
 
-		if ( $position === 'data' ) {
-			if ( ! $inlineScriptContent ) {
-				$inlineScriptContent = $wp_scripts->get_data( $handle, 'data' );
+        if ( $position === 'data' ) {
+            if ( ! $inlineScriptContent ) {
+                $inlineScriptContent = $wp_scripts->get_data( $handle, 'data' );
 
-				if ( ! $inlineScriptContent ) {
-					return '';
+                if ( ! $inlineScriptContent ) {
+                    return '';
 				}
 			}
 
-			$output .= sprintf("<script%s id='%s-js-extra'>\n", Misc::getScriptTypeAttribute(), esc_attr($handle));
+            $output .= sprintf("<script%s id='%s-js-extra'>\n", Misc::getScriptTypeAttribute(), esc_attr($handle));
 
 			// CDATA is not needed for HTML 5.
-			if ( Misc::getScriptTypeAttribute() ) {
-				$output .= "/* <![CDATA[ */\n";
+            if ( Misc::getScriptTypeAttribute() ) {
+                $output .= "/* <![CDATA[ */\n";
 			}
 
-			$output .= $inlineScriptContent."\n";
+            $output .= $inlineScriptContent . "\n";
 
-			if ( Misc::getScriptTypeAttribute() ) {
-				$output .= "/* ]]> */\n";
+            if ( Misc::getScriptTypeAttribute() ) {
+                $output .= "/* ]]> */\n";
 			}
 
-			$output .= '</script>';
+            $output .= '</script>';
 		}
 
-		if ( $position === 'before' || $position === 'after' ) {
-			if ( ! $inlineScriptContent ) {
-				if (method_exists($wp_scripts, 'get_inline_script_data')) {
+        if ( $position === 'before' || $position === 'after' ) {
+            if ( ! $inlineScriptContent ) {
+                if (method_exists($wp_scripts, 'get_inline_script_data')) {
 					// WordPress >= 6.3
-					$inlineScriptContent = $wp_scripts->get_inline_script_data( $handle, $position );
+                    $inlineScriptContent = $wp_scripts->get_inline_script_data( $handle, $position );
 				} else {
 					// WordPress < 6.3
-					$inlineScriptContent = $wp_scripts->print_inline_script( $handle, $position, false );
+                    $inlineScriptContent = $wp_scripts->print_inline_script( $handle, $position, false );
 				}
 
-				if ( ! $inlineScriptContent ) {
-					$output = '';
+                if ( ! $inlineScriptContent ) {
+                    $output = '';
 				}
 			}
 
-			if ( $inlineScriptContent ) {
-				if (function_exists('wp_get_inline_script_tag')) {
+            if ( $inlineScriptContent ) {
+                if (function_exists('wp_get_inline_script_tag')) {
 					// WordPress >= 5.7.0
-					$id = "{$handle}-js-{$position}";
-					$output = wp_get_inline_script_tag( $inlineScriptContent, compact( 'id' ) );
+                    $id     = "{$handle}-js-{$position}";
+                    $output = wp_get_inline_script_tag( $inlineScriptContent, compact( 'id' ) );
 				} else {
 					// WordPress < 5.7.0
-					$output = sprintf( "<script%s id='%s-js-%s'>\n%s\n</script>\n", Misc::getScriptTypeAttribute(), $handle, $position, $inlineScriptContent );
+                    $output = sprintf( "<script%s id='%s-js-%s'>\n%s\n</script>\n", Misc::getScriptTypeAttribute(), $handle, $position, $inlineScriptContent );
 				}
 			}
 		}
 
-		return $output;
+        return $output;
 	}
 
 	/**
@@ -1765,35 +1814,35 @@ HTML;
 	 *
 	 * @return string
 	 */
-	public static function getScriptTagWithSrcFromHandle($listWithPatterns, $htmlSource)
+    public static function getScriptTagWithSrcFromHandle($listWithPatterns, $htmlSource)
 	{
-		if (empty($listWithPatterns)) {
-			return '';
+        if (empty($listWithPatterns)) {
+            return '';
 		}
 
-		if (! is_array($listWithPatterns)) {
-			$listWithPatterns = array($listWithPatterns);
+        if ( ! is_array($listWithPatterns) ) {
+            $listWithPatterns = array($listWithPatterns);
 		}
 
-		preg_match_all(
-			'#<script[^>]*('.implode('|', $listWithPatterns).')[^>].*(>)#Usmi',
+        preg_match_all(
+			'#<script[^>]*(' . implode('|', $listWithPatterns) . ')[^>].*(>)#Usmi',
 			$htmlSource,
 			$matchesSourcesFromTags
 		);
 
-		if (empty($matchesSourcesFromTags)) {
-			return '';
+        if (empty($matchesSourcesFromTags)) {
+            return '';
 		}
 
-		if ( ! empty($matchesSourcesFromTags[0]) ) {
-			foreach ($matchesSourcesFromTags[0] as $matchesFromTag) {
-				if (stripos($matchesFromTag, ' src=') !== false && strip_tags($matchesFromTag) === '') {
-					return $matchesFromTag.'</script>';
+        if ( ! empty($matchesSourcesFromTags[0]) ) {
+            foreach ($matchesSourcesFromTags[0] as $matchesFromTag) {
+                if (stripos($matchesFromTag, ' src=') !== false && strip_tags($matchesFromTag) === '') {
+                    return $matchesFromTag . '</script>';
 				}
 			}
 		}
 
-		return '';
+        return '';
 	}
 
     /**
@@ -1811,19 +1860,19 @@ HTML;
         // Always in the front-end view
         // Do not combine if there's a POST request as there could be assets loading conditionally
         // that might not be needed when the page is accessed without POST, making the final JS file larger
-        if (! empty($_POST) || is_admin()) {
+        if ( ! empty($_POST) || is_admin() ) {
             return false; // Do not combine
         }
 
         // Only clean request URIs allowed (with few exceptions)
         if (strpos($_SERVER['REQUEST_URI'], '?') !== false) {
             // Exceptions
-            if (! OptimizeCommon::loadOptimizedAssetsIfQueryStrings()) {
+            if ( ! OptimizeCommon::loadOptimizedAssetsIfQueryStrings() ) {
                 return false;
             }
         }
 
-        if (! OptimizeCommon::doCombineIsRegularPage()) {
+        if ( ! OptimizeCommon::doCombineIsRegularPage() ) {
             return false;
         }
 

@@ -18,11 +18,11 @@ class DynamicLoadedAssets
 	 * @return bool|mixed|string
      * @noinspection NestedPositiveIfStatementsInspection
      */
-	public static function getAssetContentFrom($from, $value)
+    public static function getAssetContentFrom($from, $value)
 	{
-		$assetContent = '';
+        $assetContent = '';
 
-		if ($from === 'simple-custom-css') {
+        if ($from === 'simple-custom-css') {
 			/*
 			 * Special Case: "Simple Custom CSS" Plugin
 			 *
@@ -31,16 +31,16 @@ class DynamicLoadedAssets
 			 * As it is (no minification or optimization), it adds extra load time to the page
 			 * as the CSS is read via PHP and all the WP environment is loading
 			 */
-			if (! $assetContent = self::getSimpleCustomCss()) {
-				return false;
+            if ( ! $assetContent = self::getSimpleCustomCss() ) {
+                return false;
 			}
 		}
 
-		if ($from === 'dynamic') { // /? .php? etc.
-			$assetUrl = isset($value->src) ? self::getAllowedDynamicAssetUrl($value->src) : false;
+        if ($from === 'dynamic') { // /? .php? etc.
+            $assetUrl = isset($value->src) ? self::getAllowedDynamicAssetUrl($value->src) : false;
 
-			if (! $assetUrl) {
-				return array();
+            if ( ! $assetUrl ) {
+                return array();
 			}
 
             // Do not follow redirects: a same-host endpoint could redirect the server
@@ -67,16 +67,16 @@ class DynamicLoadedAssets
 
             $response = wp_remote_get($assetUrl, $requestArgs);
 
-			if (wp_remote_retrieve_response_code($response) !== 200) {
-				return false;
+            if (wp_remote_retrieve_response_code($response) !== 200) {
+                return false;
 			}
 
-			if (! $assetContent = wp_remote_retrieve_body($response)) {
-				return false;
+            if ( ! $assetContent = wp_remote_retrieve_body($response) ) {
+                return false;
 			}
 		}
 
-		return $assetContent;
+        return $assetContent;
 	}
 
 	/**
@@ -88,73 +88,73 @@ class DynamicLoadedAssets
 	 *
 	 * @return string|false Normalized, allowed URL or false.
 	 */
-	private static function getAllowedDynamicAssetUrl($url)
+    private static function getAllowedDynamicAssetUrl($url)
 	{
-		if (! is_string($url) || trim($url) === '') {
-			return false;
+        if ( ! is_string($url) || trim($url) === '' ) {
+            return false;
 		}
 
-		$url = trim($url);
+        $url = trim($url);
 
-		if (strncmp($url, '//', 2) === 0) {
-			$url = (Misc::isHttpsSecure() ? 'https:' : 'http:') . $url;
+        if (strncmp($url, '//', 2) === 0) {
+            $url = (Misc::isHttpsSecure() ? 'https:' : 'http:') . $url;
 		}
 
-		$urlParts = wp_parse_url($url);
+        $urlParts = wp_parse_url($url);
 
-		if (! is_array($urlParts) || empty($urlParts['scheme']) || empty($urlParts['host'])) {
-			return false;
+        if ( ! is_array($urlParts) || empty($urlParts['scheme']) || empty($urlParts['host']) ) {
+            return false;
 		}
 
-		$scheme = strtolower($urlParts['scheme']);
+        $scheme = strtolower($urlParts['scheme']);
 
-		if (! in_array($scheme, array('http', 'https'), true) || isset($urlParts['user']) || isset($urlParts['pass'])) {
-			return false;
+        if ( ! in_array($scheme, array('http', 'https'), true) || isset($urlParts['user']) || isset($urlParts['pass']) ) {
+            return false;
 		}
 
-		if (! OptimizeCommon::isSourceFromSameHost($url)) {
-			return false;
+        if ( ! OptimizeCommon::isSourceFromSameHost($url) ) {
+            return false;
 		}
 
-		$assetHost   = strtolower(rtrim($urlParts['host'], '.'));
-		$assetPort   = isset($urlParts['port']) ? (int) $urlParts['port'] : ($scheme === 'https' ? 443 : 80);
-		$allowedPorts = array(80, 443);
-		$trustedUrls  = array(site_url('/'), home_url('/'));
+        $assetHost    = strtolower(rtrim($urlParts['host'], '.'));
+        $assetPort    = isset($urlParts['port']) ? (int) $urlParts['port'] : ($scheme === 'https' ? 443 : 80);
+        $allowedPorts = array(80, 443);
+        $trustedUrls  = array(site_url('/'), home_url('/'));
 
-		foreach (OptimizeCommon::getAnyCdnUrls() as $cdnUrl) {
-			$cdnUrl = trim($cdnUrl);
+        foreach (OptimizeCommon::getAnyCdnUrls() as $cdnUrl) {
+            $cdnUrl = trim($cdnUrl);
 
-			if ($cdnUrl === '') {
-				continue;
+            if ($cdnUrl === '') {
+                continue;
 			}
 
-			if (strncmp($cdnUrl, '//', 2) === 0) {
-				$cdnUrl = $scheme . ':' . $cdnUrl;
+            if (strncmp($cdnUrl, '//', 2) === 0) {
+                $cdnUrl = $scheme . ':' . $cdnUrl;
 			} elseif (strpos($cdnUrl, '://') === false) {
-				$cdnUrl = $scheme . '://' . ltrim($cdnUrl, '/');
+                $cdnUrl = $scheme . '://' . ltrim($cdnUrl, '/');
 			}
 
-			$trustedUrls[] = $cdnUrl;
+            $trustedUrls[] = $cdnUrl;
 		}
 
-		foreach ($trustedUrls as $trustedUrl) {
-			$trustedParts = wp_parse_url($trustedUrl);
+        foreach ($trustedUrls as $trustedUrl) {
+            $trustedParts = wp_parse_url($trustedUrl);
 
-			if (! is_array($trustedParts) || empty($trustedParts['host'])) {
-				continue;
+            if ( ! is_array($trustedParts) || empty($trustedParts['host']) ) {
+                continue;
 			}
 
-			$trustedHost = strtolower(rtrim($trustedParts['host'], '.'));
+            $trustedHost = strtolower(rtrim($trustedParts['host'], '.'));
 
-			if ($trustedHost === $assetHost && isset($trustedParts['port'])) {
-				$allowedPorts[] = (int) $trustedParts['port'];
+            if ($trustedHost === $assetHost && isset($trustedParts['port'])) {
+                $allowedPorts[] = (int) $trustedParts['port'];
 			}
 		}
 
-		$allowedPorts = apply_filters('wpacu_dynamic_asset_allowed_ports', array_values(array_unique($allowedPorts)), $url);
-		$allowedPorts = array_filter(array_map('absint', is_array($allowedPorts) ? $allowedPorts : array()));
+        $allowedPorts = apply_filters('wpacu_dynamic_asset_allowed_ports', array_values(array_unique($allowedPorts)), $url);
+        $allowedPorts = array_filter(array_map('absint', is_array($allowedPorts) ? $allowedPorts : array()));
 
-		return in_array($assetPort, $allowedPorts, true) ? $url : false;
+        return in_array($assetPort, $allowedPorts, true) ? $url : false;
 	}
 
 	/**
@@ -162,13 +162,13 @@ class DynamicLoadedAssets
 	 *
 	 * @return string
 	 */
-	public static function getSimpleCustomCss()
+    public static function getSimpleCustomCss()
 	{
-		$sccssOptions    = get_option('sccss_settings');
-		$sccssRawContent = isset($sccssOptions['sccss-content']) ? $sccssOptions['sccss-content'] : '';
-		$cssContent      = wp_kses($sccssRawContent, array('\'', '\"'));
-		$cssContent      = str_replace('&gt;', '>', $cssContent);
+        $sccssOptions    = get_option('sccss_settings');
+        $sccssRawContent = isset($sccssOptions['sccss-content']) ? $sccssOptions['sccss-content'] : '';
+        $cssContent      = wp_kses($sccssRawContent, array('\'', '\"'));
+        $cssContent      = str_replace('&gt;', '>', $cssContent);
 
-		return trim($cssContent);
+        return trim($cssContent);
 	}
 }

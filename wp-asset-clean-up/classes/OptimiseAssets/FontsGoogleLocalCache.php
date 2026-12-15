@@ -11,16 +11,54 @@ class FontsGoogleLocalCache
     /** @var array|null */
     private static $localFontUrlMap = null;
 
+    /**
+     *
+     */
     const MAX_CSS_BYTES = 262144;
+
+    /**
+     *
+     */
     const MAX_FONT_BYTES = 5242880;
+
+    /**
+     *
+     */
     const MAX_FONT_FILES = 60;
+
+    /**
+     *
+     */
     const MAX_TOTAL_FONT_BYTES = 31457280;
 
+    /**
+     *
+     */
     const MANIFEST_VERSION = 3;
+
+    /**
+     *
+     */
     const CACHE_KEY_LENGTH = 20;
+
+    /**
+     *
+     */
     const CSS_HASH_LENGTH = 12;
+
+    /**
+     *
+     */
     const MAX_DESCRIPTOR_LENGTH = 48;
+
+    /**
+     *
+     */
     const MAX_DESCRIPTOR_FAMILIES = 3;
+
+    /**
+     *
+     */
     const MAX_DESCRIPTOR_WEIGHTS = 5;
 
     /**
@@ -39,18 +77,18 @@ class FontsGoogleLocalCache
         }
 
         $shouldMinifyCss = self::shouldMinifyCss();
-        $hasReadyCopy = isset($entry['status'])
+        $hasReadyCopy    = isset($entry['status'])
             && $entry['status'] === 'ready'
             && ! empty($entry['local_css_path'])
             && is_file($entry['local_css_path']);
 
-        if (! $force && $hasReadyCopy && self::isReadyEntryCurrent($entry, $shouldMinifyCss)) {
+        if ( ! $force && $hasReadyCopy && self::isReadyEntryCurrent($entry, $shouldMinifyCss) ) {
             return array('success' => true, 'key' => $key, 'metadata' => $entry, 'error' => '');
         }
 
         // Treat an old cache format or a changed minification preference as a
         // safe refresh. If regeneration fails, the last complete copy remains live.
-        if (! $force && $hasReadyCopy) {
+        if ( ! $force && $hasReadyCopy ) {
             $force = true;
         }
 
@@ -61,6 +99,7 @@ class FontsGoogleLocalCache
             self::ensureCacheDirectories();
 
             $stylesheetUrl = FontsGoogleLocalUrl::canonicalizeStylesheetUrl($entry['url']);
+
             if ($stylesheetUrl === '') {
                 throw new \RuntimeException('The Google Fonts stylesheet URL is not allowed.');
             }
@@ -76,11 +115,13 @@ class FontsGoogleLocalCache
             $validatedVariants = FontsGoogleVariantInventory::extractFromCss($css);
 
             $fontReferences = FontsGoogleLocalUrl::extractFontFileReferences($css);
+
             if (empty($fontReferences)) {
                 throw new \RuntimeException('The Google stylesheet did not declare any valid fonts.gstatic.com font files.');
             }
 
             $fontUrls = array();
+
             foreach ($fontReferences as $fontReference) {
                 $fontUrls[$fontReference['url']] = $fontReference['url'];
             }
@@ -90,11 +131,11 @@ class FontsGoogleLocalCache
             }
 
             $fontFilesByUrl = array();
-            $fontManifest = array();
-            $totalBytes = 0;
+            $fontManifest   = array();
+            $totalBytes     = 0;
 
             foreach ($fontUrls as $fontUrl) {
-                $fontBody = self::fetchRemoteBody($fontUrl, self::MAX_FONT_BYTES, $userAgent, 'font');
+                $fontBody  = self::fetchRemoteBody($fontUrl, self::MAX_FONT_BYTES, $userAgent, 'font');
                 $fontBytes = strlen($fontBody);
                 $totalBytes += $fontBytes;
 
@@ -103,6 +144,7 @@ class FontsGoogleLocalCache
                 }
 
                 $extension = self::detectFontExtension($fontBody);
+
                 if ($extension === '') {
                     throw new \RuntimeException('A downloaded Google font has an invalid or unsupported file signature.');
                 }
@@ -110,8 +152,8 @@ class FontsGoogleLocalCache
                 $filename = hash('sha256', $fontBody) . '.' . $extension;
                 $fontPath = self::getCacheRootPath() . 'files/' . $filename;
 
-                if (! is_file($fontPath)) {
-                    if (! self::writeAtomic($fontPath, $fontBody)) {
+                if ( ! is_file($fontPath) ) {
+                    if ( ! self::writeAtomic($fontPath, $fontBody) ) {
                         throw new \RuntimeException('The local Google font file could not be written.');
                     }
                     $createdFiles[] = $fontPath;
@@ -127,8 +169,9 @@ class FontsGoogleLocalCache
             }
 
             $rewrittenCss = $css;
+
             foreach ($fontReferences as $fontReference) {
-                if (! isset($fontFilesByUrl[$fontReference['url']])) {
+                if ( ! isset($fontFilesByUrl[$fontReference['url']]) ) {
                     throw new \RuntimeException('A declared Google font file was not downloaded.');
                 }
 
@@ -144,24 +187,24 @@ class FontsGoogleLocalCache
             }
 
             $descriptor = self::buildCssDescriptor($css, $stylesheetUrl);
-            $minified = false;
+            $minified   = false;
 
             if ($shouldMinifyCss) {
                 $minifiedCss = self::minifyCss($rewrittenCss);
 
                 if (is_string($minifiedCss) && trim($minifiedCss) !== '') {
                     $rewrittenCss = trim($minifiedCss);
-                    $minified = true;
+                    $minified     = true;
                 }
             }
 
-            $rewrittenCss = self::addSourceComment($rewrittenCss, $stylesheetUrl);
-            $cssHash = substr(hash('sha256', $rewrittenCss), 0, self::CSS_HASH_LENGTH);
-            $filenameStem = substr($key, 0, self::CACHE_KEY_LENGTH) . '-' . $cssHash . '-' . $descriptor;
-            $cssFilename = $filenameStem . ($minified ? '.min.css' : '.css');
+            $rewrittenCss     = self::addSourceComment($rewrittenCss, $stylesheetUrl);
+            $cssHash          = substr(hash('sha256', $rewrittenCss), 0, self::CSS_HASH_LENGTH);
+            $filenameStem     = substr($key, 0, self::CACHE_KEY_LENGTH) . '-' . $cssHash . '-' . $descriptor;
+            $cssFilename      = $filenameStem . ($minified ? '.min.css' : '.css');
             $manifestFilename = $filenameStem . '.json';
-            $cssPath = self::getCacheRootPath() . 'css/' . $cssFilename;
-            $manifestPath = self::getCacheRootPath() . 'manifests/' . $manifestFilename;
+            $cssPath          = self::getCacheRootPath() . 'css/' . $cssFilename;
+            $manifestPath     = self::getCacheRootPath() . 'manifests/' . $manifestFilename;
 
             $manifest = array(
                 'version'      => self::MANIFEST_VERSION,
@@ -177,18 +220,19 @@ class FontsGoogleLocalCache
                 'fonts'        => $fontManifest,
             );
 
-            $jsonFlags = defined('JSON_PRETTY_PRINT') ? JSON_PRETTY_PRINT : 0;
+            $jsonFlags    = defined('JSON_PRETTY_PRINT') ? JSON_PRETTY_PRINT : 0;
             $manifestJson = wp_json_encode($manifest, $jsonFlags);
-            if (! is_string($manifestJson) || $manifestJson === '') {
+
+            if ( ! is_string($manifestJson) || $manifestJson === '' ) {
                 throw new \RuntimeException('The local Google Fonts manifest could not be encoded.');
             }
 
-            if (! self::writeAtomic($cssPath, $rewrittenCss)) {
+            if ( ! self::writeAtomic($cssPath, $rewrittenCss) ) {
                 throw new \RuntimeException('The local Google Fonts stylesheet could not be written.');
             }
             $createdFiles[] = $cssPath;
 
-            if (! self::writeAtomic($manifestPath, $manifestJson)) {
+            if ( ! self::writeAtomic($manifestPath, $manifestJson) ) {
                 throw new \RuntimeException('The local Google Fonts manifest could not be written.');
             }
             $createdFiles[] = $manifestPath;
@@ -203,7 +247,7 @@ class FontsGoogleLocalCache
                 'validated_variants' => $validatedVariants,
             );
 
-            if (! FontsGoogleLocalRegistry::markReady($key, $metadata)) {
+            if ( ! FontsGoogleLocalRegistry::markReady($key, $metadata) ) {
                 throw new \RuntimeException('The completed Google Fonts cache could not be published in the registry.');
             }
 
@@ -237,13 +281,13 @@ class FontsGoogleLocalCache
      */
     public static function shouldMinifyCss()
     {
-        $settings = array();
+        $settings     = array();
         $shouldMinify = false;
 
         if (class_exists('WpAssetCleanUp\\Main')) {
             $mainSettings = \WpAssetCleanUp\Main::instance()->settings;
-            $settings = is_array($mainSettings) ? $mainSettings : array();
-            $minifyFor = isset($settings['minify_loaded_css_for'])
+            $settings     = is_array($mainSettings) ? $mainSettings : array();
+            $minifyFor    = isset($settings['minify_loaded_css_for'])
                 ? (string) $settings['minify_loaded_css_for']
                 : 'href';
 
@@ -265,7 +309,7 @@ class FontsGoogleLocalCache
      */
     public static function readyEntryNeedsRefresh($entry)
     {
-        if (! self::isReadyEntryUsable($entry)) {
+        if ( ! self::isReadyEntryUsable($entry) ) {
             return true;
         }
 
@@ -294,6 +338,7 @@ class FontsGoogleLocalCache
         }
 
         $manifest = json_decode((string) @file_get_contents($entry['manifest_path']), true);
+
         if (! is_array($manifest)
             || empty($manifest['css_file'])
             || basename((string) $manifest['css_file']) !== basename((string) $entry['local_css_path'])
@@ -304,8 +349,10 @@ class FontsGoogleLocalCache
         }
 
         $filesRoot = self::getCacheRootPath() . 'files/';
+
         foreach ($manifest['fonts'] as $font) {
             $filename = isset($font['file']) ? (string) $font['file'] : '';
+
             if ($filename === ''
                 || basename($filename) !== $filename
                 || ! preg_match('/^[a-f0-9]{64}\.(?:woff2?|otf|ttf)$/', $filename)
@@ -355,7 +402,7 @@ class FontsGoogleLocalCache
      */
     private static function minifyCss($css)
     {
-        if (! class_exists(__NAMESPACE__ . '\\MinifyCss')) {
+        if ( ! class_exists(__NAMESPACE__ . '\\MinifyCss') ) {
             return '';
         }
 
@@ -395,28 +442,29 @@ class FontsGoogleLocalCache
      */
     public static function isManagedStylesheetUrl($stylesheetUrl)
     {
-        if (! is_string($stylesheetUrl) || $stylesheetUrl === '') {
+        if ( ! is_string($stylesheetUrl) || $stylesheetUrl === '' ) {
             return false;
         }
 
         $candidate = wp_parse_url(html_entity_decode($stylesheetUrl, ENT_QUOTES));
-        $root = wp_parse_url(self::getCacheRootUrl());
+        $root      = wp_parse_url(self::getCacheRootUrl());
 
-        if (! is_array($candidate) || ! is_array($root)) {
+        if ( ! is_array($candidate) || ! is_array($root) ) {
             return false;
         }
 
         foreach (array('scheme', 'host', 'port') as $component) {
             $candidateValue = isset($candidate[$component]) ? strtolower((string) $candidate[$component]) : '';
-            $rootValue = isset($root[$component]) ? strtolower((string) $root[$component]) : '';
+            $rootValue      = isset($root[$component]) ? strtolower((string) $root[$component]) : '';
+
             if ($candidateValue !== $rootValue) {
                 return false;
             }
         }
 
         $candidatePath = isset($candidate['path']) ? rawurldecode((string) $candidate['path']) : '';
-        $rootPath = isset($root['path']) ? trailingslashit(rawurldecode((string) $root['path'])) : '';
-        $cssDirectory = $rootPath . 'css/';
+        $rootPath      = isset($root['path']) ? trailingslashit(rawurldecode((string) $root['path'])) : '';
+        $cssDirectory  = $rootPath . 'css/';
 
         if ($candidatePath === '' || dirname($candidatePath) . '/' !== untrailingslashit($cssDirectory) . '/') {
             return false;
@@ -436,9 +484,10 @@ class FontsGoogleLocalCache
     private static function getTransformationSignature()
     {
         $settings = array();
+
         if (class_exists('WpAssetCleanUp\\Main')) {
             $mainSettings = \WpAssetCleanUp\Main::instance()->settings;
-            $settings = is_array($mainSettings) ? $mainSettings : array();
+            $settings     = is_array($mainSettings) ? $mainSettings : array();
         }
 
         return hash('sha256', wp_json_encode(array(
@@ -461,15 +510,16 @@ class FontsGoogleLocalCache
      */
     private static function buildCssDescriptor($css, $stylesheetUrl)
     {
-        $families = array();
-        $weights = array();
-        $styles = array();
+        $families     = array();
+        $weights      = array();
+        $styles       = array();
         $wasTruncated = false;
 
         if (preg_match_all('/@font-face\s*\{(.*?)\}/is', (string) $css, $blockMatches) && ! empty($blockMatches[1])) {
             foreach ($blockMatches[1] as $block) {
                 if (preg_match('/font-family\s*:\s*(?:"([^"]+)"|\'([^\']+)\'|([^;}]+))/i', $block, $familyMatch)) {
                     $family = '';
+
                     foreach (array(1, 2, 3) as $familyIndex) {
                         if (isset($familyMatch[$familyIndex]) && trim($familyMatch[$familyIndex]) !== '') {
                             $family = self::slugifyDescriptorPart($familyMatch[$familyIndex]);
@@ -484,6 +534,7 @@ class FontsGoogleLocalCache
 
                 if (preg_match('/font-weight\s*:\s*([^;}]+)/i', $block, $weightMatch)) {
                     $weight = self::normalizeDescriptorWeight($weightMatch[1]);
+
                     if ($weight !== '' && ! in_array($weight, $weights, true)) {
                         $weights[] = $weight;
                     }
@@ -491,6 +542,7 @@ class FontsGoogleLocalCache
 
                 if (preg_match('/font-style\s*:\s*([^;}]+)/i', $block, $styleMatch)) {
                     $style = strtolower(trim($styleMatch[1], " \t\n\r\0\x0B\"'"));
+
                     if (in_array($style, array('italic', 'oblique'), true) && ! in_array($style, $styles, true)) {
                         $styles[] = $style;
                     }
@@ -505,23 +557,26 @@ class FontsGoogleLocalCache
         }
 
         if (count($families) > self::MAX_DESCRIPTOR_FAMILIES) {
-            $families = array_slice($families, 0, self::MAX_DESCRIPTOR_FAMILIES);
+            $families     = array_slice($families, 0, self::MAX_DESCRIPTOR_FAMILIES);
             $wasTruncated = true;
         }
 
         if (count($weights) > self::MAX_DESCRIPTOR_WEIGHTS) {
-            $weights = array_slice($weights, 0, self::MAX_DESCRIPTOR_WEIGHTS);
+            $weights      = array_slice($weights, 0, self::MAX_DESCRIPTOR_WEIGHTS);
             $wasTruncated = true;
         }
 
         $parts = array_merge($families, $weights, $styles);
+
         if (empty($parts)) {
             $parts = array('google-fonts');
         }
 
         $descriptor = '';
+
         foreach ($parts as $part) {
             $candidate = $descriptor === '' ? $part : $descriptor . '-' . $part;
+
             if (strlen($candidate) > self::MAX_DESCRIPTOR_LENGTH) {
                 $wasTruncated = true;
                 break;
@@ -537,8 +592,9 @@ class FontsGoogleLocalCache
             if (strlen($descriptor) + 4 <= self::MAX_DESCRIPTOR_LENGTH) {
                 $descriptor .= '-etc';
             } else {
-                $descriptor = substr($descriptor, 0, self::MAX_DESCRIPTOR_LENGTH - 4);
+                $descriptor    = substr($descriptor, 0, self::MAX_DESCRIPTOR_LENGTH - 4);
                 $lastDelimiter = strrpos($descriptor, '-');
+
                 if ($lastDelimiter !== false && $lastDelimiter >= 8) {
                     $descriptor = substr($descriptor, 0, $lastDelimiter);
                 }
@@ -559,30 +615,31 @@ class FontsGoogleLocalCache
     private static function addDescriptorPartsFromStylesheetUrl($stylesheetUrl, &$families, &$weights)
     {
         $query = parse_url((string) $stylesheetUrl, PHP_URL_QUERY);
-        if (! is_string($query) || $query === '') {
+
+        if ( ! is_string($query) || $query === '' ) {
             return;
         }
 
-        if (! preg_match_all('/(?:^|&)family=([^&]+)/i', $query, $familyMatches) || empty($familyMatches[1])) {
+        if ( ! preg_match_all('/(?:^|&)family=([^&]+)/i', $query, $familyMatches) || empty($familyMatches[1]) ) {
             return;
         }
 
         foreach ($familyMatches[1] as $encodedFamily) {
             $familyValue = urldecode($encodedFamily);
             $familyParts = explode(':', $familyValue, 2);
-            $family = self::slugifyDescriptorPart(str_replace('+', ' ', $familyParts[0]));
+            $family      = self::slugifyDescriptorPart(str_replace('+', ' ', $familyParts[0]));
 
             if ($family !== '' && ! in_array($family, $families, true)) {
                 $families[] = $family;
             }
 
-            if (! isset($familyParts[1])) {
+            if ( ! isset($familyParts[1]) ) {
                 continue;
             }
 
             if (preg_match_all('/(?:^|[^0-9])([1-9]00)(?:[^0-9]|$)/', $familyParts[1], $weightMatches)) {
                 foreach ($weightMatches[1] as $weight) {
-                    if (! in_array($weight, $weights, true)) {
+                    if ( ! in_array($weight, $weights, true) ) {
                         $weights[] = $weight;
                     }
                 }
@@ -626,6 +683,7 @@ class FontsGoogleLocalCache
             $value = remove_accents($value);
         } elseif (function_exists('iconv')) {
             $converted = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $value);
+
             if (is_string($converted) && $converted !== '') {
                 $value = $converted;
             }
@@ -643,7 +701,7 @@ class FontsGoogleLocalCache
      */
     public static function detectFontExtension($body)
     {
-        if (! is_string($body) || strlen($body) < 4) {
+        if ( ! is_string($body) || strlen($body) < 4 ) {
             return '';
         }
 
@@ -691,6 +749,18 @@ class FontsGoogleLocalCache
             $defaultUrl = content_url(OptimizeCommon::getRelPathPluginCacheDir() . 'google-fonts/');
         }
 
+        // Cron and CLI can see an HTTP request even when WordPress serves this site over HTTPS.
+        if (strncmp($defaultUrl, 'http://', 7) === 0) {
+            $home = wp_parse_url((string) get_option('home'));
+            $root = wp_parse_url($defaultUrl);
+
+            if (isset($home['scheme'], $home['host'], $root['host']) && $home['scheme'] === 'https'
+                && strcasecmp($home['host'], $root['host']) === 0
+                && (isset($home['port']) ? $home['port'] : null) === (isset($root['port']) ? $root['port'] : null)) {
+                $defaultUrl = set_url_scheme($defaultUrl, 'https');
+            }
+        }
+
         $url = apply_filters('wpacu_google_fonts_local_cache_root_url', $defaultUrl);
         return rtrim((string) $url, '/') . '/';
     }
@@ -705,6 +775,7 @@ class FontsGoogleLocalCache
     public static function getLocalFontUrl($fontUrl)
     {
         $fontUrl = FontsGoogleLocalUrl::canonicalizeFontFileUrl($fontUrl);
+
         if ($fontUrl === '') {
             return '';
         }
@@ -712,7 +783,7 @@ class FontsGoogleLocalCache
         if (self::$localFontUrlMap === null) {
             self::$localFontUrlMap = array();
             $rootPath = self::getCacheRootPath();
-            $rootUrl = self::getCacheRootUrl();
+            $rootUrl  = self::getCacheRootUrl();
 
             foreach (FontsGoogleLocalRegistry::getEntries() as $entry) {
                 if ($entry['status'] !== 'ready' || empty($entry['manifest_path']) || ! is_file($entry['manifest_path'])) {
@@ -720,13 +791,14 @@ class FontsGoogleLocalCache
                 }
 
                 $manifest = json_decode((string) @file_get_contents($entry['manifest_path']), true);
-                if (! isset($manifest['fonts']) || ! is_array($manifest['fonts'])) {
+
+                if ( ! isset($manifest['fonts']) || ! is_array($manifest['fonts']) ) {
                     continue;
                 }
 
                 foreach ($manifest['fonts'] as $font) {
                     $sourceUrl = isset($font['source_url']) ? FontsGoogleLocalUrl::canonicalizeFontFileUrl($font['source_url']) : '';
-                    $filename = isset($font['file']) ? basename((string) $font['file']) : '';
+                    $filename  = isset($font['file']) ? basename((string) $font['file']) : '';
 
                     if ($sourceUrl === ''
                         || ! preg_match('/^[a-f0-9]{64}\.(?:woff2?|otf|ttf)$/', $filename)
@@ -752,7 +824,7 @@ class FontsGoogleLocalCache
     {
         do_action('wpacu_google_fonts_local_cache_reset_before', 'immediate');
 
-        $root = self::getCacheRootPath();
+        $root    = self::getCacheRootPath();
         $cleared = true;
 
         if (is_dir($root)) {
@@ -784,11 +856,13 @@ class FontsGoogleLocalCache
     {
         do_action('wpacu_google_fonts_local_cache_reset_before', 'safe');
 
-        $root = self::getCacheRootPath();
+        $root               = self::getCacheRootPath();
         $retentionStartedAt = self::now();
+
         foreach (array('css', 'manifests', 'files') as $subdir) {
             $paths = glob($root . $subdir . '/*');
-            if (! is_array($paths)) {
+
+            if ( ! is_array($paths) ) {
                 continue;
             }
 
@@ -821,12 +895,13 @@ class FontsGoogleLocalCache
      */
     public static function cleanupOrphans()
     {
-        $root = self::getCacheRootPath();
-        $keep = array();
+        $root          = self::getCacheRootPath();
+        $keep          = array();
         $retentionDays = 14;
 
         if (class_exists('WpAssetCleanUp\\Main')) {
             $settings = \WpAssetCleanUp\Main::instance()->settings;
+
             if (is_array($settings) && isset($settings['clear_cached_files_after'])) {
                 $retentionDays = max(1, (int) $settings['clear_cached_files_after']);
             }
@@ -836,6 +911,7 @@ class FontsGoogleLocalCache
             'wpacu_google_fonts_local_retention_days',
             $retentionDays
         ));
+
         $removeIfModifiedAtOrBefore = self::now() - ($retentionDays * 86400);
 
         foreach (FontsGoogleLocalRegistry::getEntries() as $entry) {
@@ -844,16 +920,17 @@ class FontsGoogleLocalCache
             }
 
             foreach (array('local_css_path', 'manifest_path') as $pathKey) {
-                if (! empty($entry[$pathKey])) {
+                if ( ! empty($entry[$pathKey]) ) {
                     $keep[self::normalizePath($entry[$pathKey])] = true;
                 }
             }
 
-            if (! empty($entry['manifest_path']) && is_file($entry['manifest_path'])) {
+            if ( ! empty($entry['manifest_path']) && is_file($entry['manifest_path']) ) {
                 $manifest = json_decode((string) @file_get_contents($entry['manifest_path']), true);
+
                 if (isset($manifest['fonts']) && is_array($manifest['fonts'])) {
                     foreach ($manifest['fonts'] as $font) {
-                        if (! empty($font['file'])) {
+                        if ( ! empty($font['file']) ) {
                             $keep[self::normalizePath($root . 'files/' . basename($font['file']))] = true;
                         }
                     }
@@ -862,21 +939,23 @@ class FontsGoogleLocalCache
         }
 
         $removed = array();
+
         foreach (array('css', 'manifests', 'files') as $subdir) {
             $paths = glob($root . $subdir . '/*');
-            if (! is_array($paths)) {
+
+            if ( ! is_array($paths) ) {
                 continue;
             }
 
             foreach ($paths as $path) {
-                if (! is_file($path)
+                if ( ! is_file($path)
                     || in_array(basename($path), array('index.php', '.htaccess'), true)
-                    || isset($keep[self::normalizePath($path)])
-                ) {
+                    || isset($keep[self::normalizePath($path)]) ) {
                     continue;
                 }
 
                 $modifiedAt = @filemtime($path);
+
                 if ($modifiedAt === false || $modifiedAt > $removeIfModifiedAtOrBefore) {
                     continue;
                 }
@@ -923,17 +1002,20 @@ class FontsGoogleLocalCache
         }
 
         $statusCode = (int) wp_remote_retrieve_response_code($response);
+
         if ($statusCode !== 200) {
             throw new \RuntimeException('The Google ' . $type . ' request returned HTTP ' . $statusCode . '.');
         }
 
         $contentLength = wp_remote_retrieve_header($response, 'content-length');
+
         if (is_numeric($contentLength) && (int) $contentLength > $maxBytes) {
             throw new \RuntimeException('The Google ' . $type . ' exceeds the allowed byte limit.');
         }
 
         $body = wp_remote_retrieve_body($response);
-        if (! is_string($body) || $body === '') {
+
+        if ( ! is_string($body) || $body === '' ) {
             throw new \RuntimeException('The Google ' . $type . ' response was empty.');
         }
 
@@ -957,7 +1039,7 @@ class FontsGoogleLocalCache
             throw new \RuntimeException('A nested remote CSS import declared by the Google stylesheet is not allowed.');
         }
 
-        if (! preg_match_all('~url\(\s*["\']?((?:https?:)?//[^\s"\')]+)~i', $cssWithoutComments, $matches) || empty($matches[1])) {
+        if ( ! preg_match_all('~url\(\s*["\']?((?:https?:)?//[^\s"\')]+)~i', $cssWithoutComments, $matches) || empty($matches[1]) ) {
             return;
         }
 
@@ -976,20 +1058,22 @@ class FontsGoogleLocalCache
         $root = self::getCacheRootPath();
 
         foreach (array($root, $root . 'css/', $root . 'files/', $root . 'manifests/') as $directory) {
-            if (! is_dir($directory) && ! wp_mkdir_p($directory)) {
+            if ( ! is_dir($directory) && ! wp_mkdir_p($directory) ) {
                 throw new \RuntimeException('The local Google Fonts cache directory could not be created.');
             }
         }
 
         foreach (array($root, $root . 'css/', $root . 'files/', $root . 'manifests/') as $directory) {
             $indexPath = $directory . 'index.php';
-            if (! is_file($indexPath)) {
+
+            if ( ! is_file($indexPath) ) {
                 self::writeAtomic($indexPath, "<?php\n// Silence is golden.\n");
             }
         }
 
         $htaccessPath = $root . '.htaccess';
-        if (! is_file($htaccessPath)) {
+
+        if ( ! is_file($htaccessPath) ) {
             self::writeAtomic($htaccessPath, "Options -Indexes\n");
         }
     }
@@ -1003,12 +1087,13 @@ class FontsGoogleLocalCache
     private static function writeAtomic($path, $contents)
     {
         $directory = dirname($path);
-        if (! is_dir($directory) && ! wp_mkdir_p($directory)) {
+
+        if ( ! is_dir($directory) && ! wp_mkdir_p($directory) ) {
             return false;
         }
 
         $tempPath = $path . '.tmp-' . str_replace('.', '', uniqid('', true));
-        $bytes = @file_put_contents($tempPath, $contents, LOCK_EX);
+        $bytes    = @file_put_contents($tempPath, $contents, LOCK_EX);
 
         if ($bytes === false || $bytes !== strlen($contents)) {
             @unlink($tempPath);
@@ -1017,7 +1102,7 @@ class FontsGoogleLocalCache
 
         @chmod($tempPath, defined('FS_CHMOD_FILE') ? FS_CHMOD_FILE : 0644);
 
-        if (! @rename($tempPath, $path)) {
+        if ( ! @rename($tempPath, $path) ) {
             @unlink($tempPath);
             return false;
         }
@@ -1034,7 +1119,7 @@ class FontsGoogleLocalCache
     private static function addSourceComment($css, $sourceUrl)
     {
         $sourceUrl = str_replace('*/', '* /', $sourceUrl);
-        $comment = '/* WP Asset CleanUp local Google Fonts copy. Source: ' . $sourceUrl . ' */' . "\n";
+        $comment   = '/* WP Asset CleanUp local Google Fonts copy. Source: ' . $sourceUrl . ' */' . "\n";
 
         if (preg_match('/^((?:\xEF\xBB\xBF)?\s*@charset\s+["\'][^"\']+["\'];\s*)/i', $css, $match)) {
             return $match[1] . $comment . substr($css, strlen($match[1]));
@@ -1071,19 +1156,22 @@ class FontsGoogleLocalCache
         }
 
         $items = scandir($path);
-        if (! is_array($items)) {
+
+        if ( ! is_array($items) ) {
             return false;
         }
 
         $success = true;
+
         foreach ($items as $item) {
             if ($item === '.' || $item === '..') {
                 continue;
             }
 
             $target = $path . '/' . $item;
+
             if (is_dir($target) && ! is_link($target)) {
-                if (! self::deleteTree($target)) {
+                if ( ! self::deleteTree($target) ) {
                     $success = false;
                 }
             } elseif (! @unlink($target)) {
@@ -1091,7 +1179,7 @@ class FontsGoogleLocalCache
             }
         }
 
-        if (! @rmdir($path)) {
+        if ( ! @rmdir($path) ) {
             $success = false;
         }
 

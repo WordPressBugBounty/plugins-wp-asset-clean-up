@@ -18,20 +18,47 @@ use WpAssetCleanUp\Regex;
  */
 class AlternativeAssets
 {
+    /**
+     *
+     */
     const RULES_OPTION          = 'wpassetcleanup_alternative_assets_rules';
+
+    /**
+     *
+     */
     const LAST_RULE_ID_OPTION   = 'wpassetcleanup_alternative_assets_last_id';
+
+    /**
+     *
+     */
     const SOURCE_OPTION_PREFIX  = 'wpassetcleanup_alternative_asset_source_';
+
+    /**
+     *
+     */
     const FILTER_PRIORITY       = 5;
     // Keep exported IDs portable to WordPress installations running 32-bit PHP.
     const MAX_RULE_ID           = 2147483647;
 
-    /** Storage accepts both types; availability is checked separately. */
+    /**
+     * Storage accepts both types; availability is checked separately.
+     *
+     * @param string $type
+     *
+     * @return bool
+     */
     public static function supportsAssetType($type)
     {
         return $type === 'css' || ($type === 'js' && defined('WPACU_PRO_PLUGIN_VERSION'));
     }
 
-    /** Missing or obsolete output preferences follow the global settings. */
+    /**
+     * Missing or obsolete output preferences follow the global settings.
+     *
+     * @param array $rule
+     *
+     * @return string
+     */
     public static function getOutputMode($rule)
     {
         return isset($rule['output_mode']) && in_array($rule['output_mode'], array('inherit', 'minified', 'unminified'), true)
@@ -103,8 +130,9 @@ class AlternativeAssets
     {
         // Preserve the highest ID before replacing the index, including on an
         // existing installation's first deletion or import after this upgrade.
-        $lastId = absint(get_option(self::LAST_RULE_ID_OPTION, 0));
+        $lastId    = absint(get_option(self::LAST_RULE_ID_OPTION, 0));
         $highestId = $lastId;
+
         foreach (array_merge(self::getRules(), (array)$rules) as $rule) {
             if (is_array($rule) && isset($rule['id'])) {
                 $highestId = max($highestId, absint($rule['id']));
@@ -128,6 +156,7 @@ class AlternativeAssets
     public static function getActiveCount()
     {
         $count = 0;
+
         foreach (self::getRules() as $rule) {
             if ($rule['enabled'] && self::supportsAssetType($rule['type'])) {
                 ++$count;
@@ -168,7 +197,12 @@ class AlternativeAssets
         }));
     }
 
-    /** @return array All ON/OFF alternatives for this exact asset identity. */
+    /**
+     * @param string $type
+     * @param string $handle
+     *
+     * @return array All ON/OFF alternatives for this exact asset identity.
+     */
     public static function getRulesForHandle($type, $handle)
     {
         return array_values(array_filter(self::getRulesByType($type), static function ($rule) use ($handle) {
@@ -228,14 +262,16 @@ class AlternativeAssets
      */
     public static function upsertRule($rule, $source)
     {
-        $type = self::sanitizeAssetType(isset($rule['type']) ? $rule['type'] : '');
+        $type  = self::sanitizeAssetType(isset($rule['type']) ? $rule['type'] : '');
         $saved = ! empty($rule['id']) ? self::getRule($rule['id']) : false;
-        if ( ! self::supportsAssetType($type) || ($saved && ! self::supportsAssetType($saved['type']))) {
+
+        if ( ! self::supportsAssetType($type) || ($saved && ! self::supportsAssetType($saved['type'])) ) {
             return false;
         }
         $rules      = self::getRules();
         $ruleId     = ! empty($rule['id']) ? absint($rule['id']) : self::getNextRuleId();
-        if ( ! is_int($ruleId) || $ruleId < 1 || $ruleId > self::MAX_RULE_ID) {
+
+        if ( ! is_int($ruleId) || $ruleId < 1 || $ruleId > self::MAX_RULE_ID ) {
             return false;
         }
         $existing   = self::getRule($ruleId);
@@ -376,10 +412,10 @@ class AlternativeAssets
      */
     public static function sourceStartsWithHtmlWrapper($type, $source)
     {
-        if ( ! in_array($type, array('css', 'js'), true) || ! is_string($source)) {
+        if ( ! in_array($type, array('css', 'js'), true) || ! is_string($source) ) {
             return false;
         }
-        $offset = substr($source, 0, 3) === "\xEF\xBB\xBF" ? 3 : 0;
+        $offset        = substr($source, 0, 3) === "\xEF\xBB\xBF" ? 3 : 0;
         $leadingTrivia = $type === 'js'
             ? '~\G(?:\s+|/\*.*?\*/|//[^\r\n]*(?:\r\n|\r|\n|$))~s'
             : '~\G(?:\s+|/\*.*?\*/)~s';
@@ -417,7 +453,7 @@ class AlternativeAssets
         $winningRules = array();
 
         foreach (self::getRules() as $rule) {
-            if ( ! self::supportsAssetType($rule['type']) || empty($rule['enabled']) || ! $this->matchesCurrentRequest($rule)) {
+            if ( ! self::supportsAssetType($rule['type']) || empty($rule['enabled']) || ! $this->matchesCurrentRequest($rule) ) {
                 continue;
             }
 
@@ -531,13 +567,22 @@ class AlternativeAssets
         return self::getMatchingSpecificity($rule) >= 0;
     }
 
+    /**
+     * Get the highest specificity among the rule targets that match the current request.
+     *
+     * @param array $rule
+     *
+     * @return int -1 when no target matches
+     */
     private static function getMatchingSpecificity($rule)
     {
         $specificity = -1;
+
         foreach (self::getRuleTargets($rule) as $target => $value) {
             if ($target === 'archive_types') {
                 foreach (explode(',', $value) as $archiveType) {
                     $archiveTarget = strpos($archiveType, 'cpt_') === 0 ? 'cpt_archive' : $archiveType;
+
                     if (in_array($archiveTarget, array('posts_page', 'search', 'date', 'author', '404', 'cpt_archive'), true)
                         && self::matchesTarget($archiveTarget, $archiveTarget === 'cpt_archive' ? substr($archiveType, 4) : '')) {
                         $specificity = max($specificity, self::getTargetSpecificity($archiveTarget));
@@ -552,6 +597,13 @@ class AlternativeAssets
         return $specificity;
     }
 
+    /**
+     * Get the rule's normalized targets, including legacy single-target rules.
+     *
+     * @param array $rule
+     *
+     * @return array Target keys mapped to their values
+     */
     public static function getRuleTargets($rule)
     {
         $targets = isset($rule['targets']) && is_array($rule['targets']) ? $rule['targets'] : array();
@@ -560,6 +612,7 @@ class AlternativeAssets
             $targets[$rule['target']] = isset($rule['target_value']) && is_string($rule['target_value']) ? $rule['target_value'] : '';
         }
         $normalized = array();
+
         foreach ($targets as $target => $value) {
             if ((is_string($target) || is_int($target)) && is_string($value)) {
                 $normalized[sanitize_key((string)$target)] = trim($value);
@@ -568,6 +621,14 @@ class AlternativeAssets
         return isset($normalized['everywhere']) ? array('everywhere' => '') : $normalized;
     }
 
+    /**
+     * Check whether the current request matches a single rule target.
+     *
+     * @param string $target
+     * @param string $value
+     *
+     * @return bool
+     */
     private static function matchesTarget($target, $value)
     {
 
@@ -594,6 +655,7 @@ class AlternativeAssets
                 }
                 static $postTerms = array();
                 $postId = (int)get_queried_object_id();
+
                 if ( ! isset($postTerms[$postId]) ) {
                     $terms = wp_get_object_terms($postId, get_object_taxonomies(get_post_type($postId)), array('fields' => 'tt_ids'));
                     $postTerms[$postId] = is_wp_error($terms) ? array() : array_map('intval', $terms);
@@ -620,6 +682,7 @@ class AlternativeAssets
             case 'taxonomy':
                 foreach (explode(',', $value) as $taxonomy) {
                     $taxonomy = sanitize_key(trim($taxonomy));
+
                     if (($taxonomy === 'category' && is_category()) ||
                         ($taxonomy === 'post_tag' && is_tag()) ||
                         ($taxonomy !== '' && $taxonomy !== 'category' && $taxonomy !== 'post_tag' && is_tax($taxonomy))) {
@@ -674,8 +737,10 @@ class AlternativeAssets
                 $requestUri = isset($_SERVER['REQUEST_URI']) && is_string($_SERVER['REQUEST_URI'])
                     ? wp_unslash($_SERVER['REQUEST_URI'])
                     : '';
+
                 foreach (preg_split('/\r\n|\r|\n/', $value) as $uriRule) {
                     $uriRule = trim($uriRule);
+
                     if ($uriRule !== '' && Regex::matchesRule($uriRule, $requestUri, true, true)) {
                         return true;
                     }
@@ -698,6 +763,7 @@ class AlternativeAssets
 
         foreach ((array)$values as $item) {
             $item = absint($item);
+
             if ($item > 0) {
                 $result[] = $item;
             }
@@ -731,7 +797,8 @@ class AlternativeAssets
         // minification pass skips. Apply the alternative's explicit choice here,
         // or inherit the effective settings and exclusions for the original URL.
         $outputChoice = self::getOutputMode($rule);
-        $minify = $outputChoice === 'minified';
+        $minify       = $outputChoice === 'minified';
+
         if ($outputChoice === 'inherit') {
             $settings = Main::instance()->settings;
             $scopeKey = 'minify_loaded_' . $type . '_for';
@@ -756,6 +823,7 @@ class AlternativeAssets
 
         if ($sourceHash === '') {
             $source = self::getSource($ruleId);
+
             if ($source === '') {
                 return false;
             }
@@ -956,12 +1024,12 @@ class AlternativeAssets
      */
     public static function getDetectedAssets()
     {
-        $registry = array();
+        $registry  = array();
         $allAssets = Main::getHandlesInfo();
-        $typeMap = array('styles' => 'css', 'scripts' => 'js');
+        $typeMap   = array('styles' => 'css', 'scripts' => 'js');
 
         foreach ($typeMap as $assetCollectionKey => $type) {
-            if ( ! self::supportsAssetType($type) || empty($allAssets[$assetCollectionKey])) {
+            if ( ! self::supportsAssetType($type) || empty($allAssets[$assetCollectionKey]) ) {
                 continue;
             }
 
@@ -969,7 +1037,7 @@ class AlternativeAssets
                 if ( ! is_array($assetObject) && ! is_object($assetObject) ) {
                     continue;
                 }
-                $asset = is_object($assetObject) ? get_object_vars($assetObject) : (array)$assetObject;
+                $asset  = is_object($assetObject) ? get_object_vars($assetObject) : (array)$assetObject;
                 $handle = is_string($storedHandle) || is_int($storedHandle) ? (string)$storedHandle : '';
 
                 if ( ! empty($asset['handleOriginal']) && is_string($asset['handleOriginal']) ) {
@@ -985,6 +1053,7 @@ class AlternativeAssets
                 $handle = self::sanitizeHandle($handle);
 
                 $src = '';
+
                 foreach (array('src_origin', 'src') as $srcKey) {
                     if ( ! empty($asset[$srcKey]) && is_string($asset[$srcKey]) ) {
                         $src = Misc::getHrefFromSource($asset[$srcKey]);
@@ -1012,7 +1081,7 @@ class AlternativeAssets
                 } else {
                     // This existing helper checks local files; it does not download remote assets.
                     $localSize = AssetsManager::getAssetSize((object)array('src' => $src), 'raw');
-                    $size = is_numeric($localSize) ? max(0, (int)$localSize) : 0;
+                    $size      = is_numeric($localSize) ? max(0, (int)$localSize) : 0;
                 }
 
                 $registry[$key] = array(
@@ -1114,10 +1183,12 @@ class AlternativeAssets
             return self::parseIntegerList(substr($value, 3));
         }
         $parts = explode(':', $value, 2);
-        $ids = array();
+        $ids   = array();
+
         if (count($parts) === 2) {
             foreach (self::parseIntegerList($parts[1]) as $termId) {
                 $term = get_term($termId, $parts[0]);
+
                 if ($term && ! is_wp_error($term)) {
                     $ids[] = (int)$term->term_taxonomy_id;
                 }
@@ -1153,10 +1224,13 @@ class AlternativeAssets
         );
 
         $parts = array();
+
         foreach (self::getRuleTargets($rule) as $target => $value) {
             $label = isset($labels[$target]) ? $labels[$target] : $target;
+
             if (in_array($target, array('taxonomy_term', 'post_tax_term'), true) && strpos($value, 'tt:') === 0) {
                 $termLabels = array();
+
                 foreach (self::getTermTaxonomyIds($value) as $termTaxonomyId) {
                     $term = get_term_by('term_taxonomy_id', $termTaxonomyId);
                     $termLabels[] = $term ? $term->name . ' (' . $term->taxonomy . ')' : '#' . $termTaxonomyId;

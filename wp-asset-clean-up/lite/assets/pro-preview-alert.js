@@ -77,7 +77,7 @@
             customClass: {popup: 'wpacu-lite-pro-alert'},
             showCloseButton: true,
             heightAuto: false,
-            width: '560px',
+            width: '700px',
             willOpen: function (popup) {
                 restoreParentScroll = lockParentScroll();
                 if (upgradeLink.hasAttribute('href')) {

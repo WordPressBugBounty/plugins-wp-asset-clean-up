@@ -127,7 +127,7 @@ class DebugOptimizationDetails
         // Group display variants only in the report; keep cache identities untouched.
         $parts = parse_url(html_entity_decode($url, ENT_QUOTES, 'UTF-8'));
 
-        if ( ! is_array($parts)) {
+        if ( ! is_array($parts) ) {
             return $url;
         }
 
@@ -210,7 +210,7 @@ class DebugOptimizationDetails
      */
     public static function minify($type, $asset, $content)
     {
-        if ( ! self::enabled()) {
+        if ( ! self::enabled() ) {
             return $type === 'css' ? MinifyCss::applyMinification($content) : MinifyJs::applyMinification($content);
         }
 
@@ -225,7 +225,7 @@ class DebugOptimizationDetails
 
         $minifierClass = $type === 'css' ? '\\MatthiasMullieWpacu\\Minify\\CSS' : '\\MatthiasMullieWpacu\\Minify\\JS';
 
-        if ( ! class_exists($minifierClass)) {
+        if ( ! class_exists($minifierClass) ) {
             self::record($type, $asset, 'Minification', 'Failed', __('The minification library was unavailable.', 'wp-asset-clean-up'));
         } elseif (trim($content) === trim((string)$result)) {
             self::record($type, $asset, 'Minification', 'No change needed', self::$cachedMinification

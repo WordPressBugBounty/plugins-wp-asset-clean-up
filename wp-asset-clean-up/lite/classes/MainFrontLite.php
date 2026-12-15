@@ -4,6 +4,9 @@ namespace WpAssetCleanUpLite;
 use WpAssetCleanUp\Main;
 use WpAssetCleanUp\Misc;
 
+/**
+ * Lite-only front-end callbacks for the shared MainFront class, registered through its internal filters.
+ */
 class MainFrontLite
 {
     /**

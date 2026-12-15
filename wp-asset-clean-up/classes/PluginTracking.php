@@ -35,18 +35,18 @@ class PluginTracking
     /**
 	 *
 	 */
-	public function init()
+    public function init()
 	{
 		// Schedule
-		add_action('wp',   array($this, 'scheduleEvents' ));
-		add_action('init', array($this, 'scheduleSend' ));
+        add_action('wp',   array($this, 'scheduleEvents' ));
+        add_action('init', array($this, 'scheduleSend' ));
 
 		// Secure non-JavaScript fallback for the tracking notice controls.
-		add_action('admin_post_' . WPACU_PLUGIN_ID . '_update_tracking_consent', array($this, 'handleTrackingConsentPost'));
+        add_action('admin_post_' . WPACU_PLUGIN_ID . '_update_tracking_consent', array($this, 'handleTrackingConsentPost'));
 
 		// Before "Settings" are saved in the database, right after form submit
         // Check "Allow Usage Tracking" value and take action if it's enabled
-		add_action('wpacu_before_save_settings', array($this, 'checkForSettingsOptIn' ));
+        add_action('wpacu_before_save_settings', array($this, 'checkForSettingsOptIn' ));
 
         // Notice on the top screen within the Dashboard to get permission from the user to allow tracking
         add_action('admin_notices', array($this, 'adminNotice'), 2);
@@ -55,26 +55,26 @@ class PluginTracking
         add_action('admin_footer', array($this, 'noticeScripts' ));
 
 		// Close the notice when action is taken by AJAX call
-		add_action('wp_ajax_' . WPACU_PLUGIN_ID . '_close_tracking_notice', array($this, 'ajaxCloseTrackingNoticeCallback'));
+        add_action('wp_ajax_' . WPACU_PLUGIN_ID . '_close_tracking_notice', array($this, 'ajaxCloseTrackingNoticeCallback'));
 	}
 
 	/**
 	 * @return bool|string|void
 	 */
-	public function optInOut()
+    public function optInOut()
 	{
-	    if ( ! isset($_POST['wpacu_action']) ) {
-	        return false;
+        if ( ! isset($_POST['wpacu_action']) ) {
+            return false;
         }
 
-		$response = '';
-	    $wpacuAction = sanitize_key(wp_unslash($_POST['wpacu_action']));
+        $response    = '';
+        $wpacuAction = sanitize_key(wp_unslash($_POST['wpacu_action']));
 
-	    if (in_array($wpacuAction, array('opt_in', 'wpacu_opt_into_tracking'), true)) {
-		    $response = $this->checkForOptIn();
+        if (in_array($wpacuAction, array('opt_in', 'wpacu_opt_into_tracking'), true)) {
+            $response = $this->checkForOptIn();
 	    }
 
-	    if (in_array($wpacuAction, array('opt_out', 'wpacu_opt_out_of_tracking'), true)) {
+        if (in_array($wpacuAction, array('opt_out', 'wpacu_opt_out_of_tracking'), true)) {
             $response = $this->checkForOptOut();
         }
 
@@ -86,46 +86,46 @@ class PluginTracking
 	 *
 	 * @return void
 	 */
-	public function handleTrackingConsentPost()
+    public function handleTrackingConsentPost()
 	{
-		if ( ! isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] !== 'POST' ) {
-			wp_die(esc_html__('Invalid request method.', 'wp-asset-clean-up'), '', array('response' => 405));
+        if ( ! isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] !== 'POST' ) {
+            wp_die(esc_html__('Invalid request method.', 'wp-asset-clean-up'), '', array('response' => 405));
 		}
 
-		if ( ! Menu::userCanAccessPlugin() ) {
-			wp_die(esc_html__('You are not allowed to change this setting.', 'wp-asset-clean-up'), '', array('response' => 403));
+        if ( ! Menu::userCanAccessPlugin() ) {
+            wp_die(esc_html__('You are not allowed to change this setting.', 'wp-asset-clean-up'), '', array('response' => 403));
 		}
 
         check_admin_referer('wpacu_update_tracking_consent', Misc::getPostNonceFieldName(self::CONSENT_NONCE_FIELD));
 
-		$trackingConsent = isset($_POST['wpacu_tracking_consent'])
+        $trackingConsent = isset($_POST['wpacu_tracking_consent'])
 			? sanitize_key(wp_unslash($_POST['wpacu_tracking_consent']))
 			: '';
 
         if ($trackingConsent === 'opt_in') {
-			$this->checkForOptIn();
+            $this->checkForOptIn();
 		} elseif ($trackingConsent === 'opt_out') {
-			$this->checkForOptOut();
+            $this->checkForOptOut();
 		} else {
-			wp_die(esc_html__('Invalid tracking consent value.', 'wp-asset-clean-up'), '', array('response' => 400));
+            wp_die(esc_html__('Invalid tracking consent value.', 'wp-asset-clean-up'), '', array('response' => 400));
 		}
 
-		$redirectUrl = wp_get_referer();
+        $redirectUrl = wp_get_referer();
 
-		if ( ! $redirectUrl ) {
-			$redirectUrl = admin_url('admin.php?page=wpassetcleanup_settings&wpacu_selected_tab_area=wpacu-setting-plugin-usage-settings&wpacu_selected_sub_tab_area=wpacu-plugin-usage-settings-analytics');
+        if ( ! $redirectUrl ) {
+            $redirectUrl = admin_url('admin.php?page=wpassetcleanup_settings&wpacu_selected_tab_area=wpacu-setting-plugin-usage-settings&wpacu_selected_sub_tab_area=wpacu-plugin-usage-settings-analytics');
 		}
 
-		wp_safe_redirect(remove_query_arg(array('wpacu_action', 'wpacu_is_page_reload', '_wpnonce'), $redirectUrl));
-		exit();
+        wp_safe_redirect(remove_query_arg(array('wpacu_action', 'wpacu_is_page_reload', '_wpnonce'), $redirectUrl));
+        exit();
 	}
 
 	/**
 	 * Trigger scheduling
 	 */
-	public function scheduleEvents()
+    public function scheduleEvents()
 	{
-		$this->_weeklyEvents();
+        $this->_weeklyEvents();
 	}
 
 	/**
@@ -135,10 +135,10 @@ class PluginTracking
 	 * @since 1.6
 	 * @return void
 	 */
-	private function _weeklyEvents()
+    private function _weeklyEvents()
 	{
-		if (! wp_next_scheduled('wpacu_weekly_scheduled_events')) {
-			wp_schedule_event(current_time('timestamp', true), 'weekly', 'wpacu_weekly_scheduled_events');
+        if ( ! wp_next_scheduled('wpacu_weekly_scheduled_events') ) {
+            wp_schedule_event(current_time('timestamp', true), 'weekly', 'wpacu_weekly_scheduled_events');
 		}
 	}
 
@@ -148,11 +148,11 @@ class PluginTracking
 	 * @access private
 	 * @return bool
 	 */
-	private function _trackingAllowed()
+    private function _trackingAllowed()
 	{
         $settingsAdminClass = new SettingsAdmin();
-		$allowUsageTracking = $settingsAdminClass->getOption('allow_usage_tracking');
-		return (bool) $allowUsageTracking;
+        $allowUsageTracking = $settingsAdminClass->getOption('allow_usage_tracking');
+        return (bool) $allowUsageTracking;
 	}
 	/**
 	 * Set up the data that is going to be tracked
@@ -160,47 +160,48 @@ class PluginTracking
 	 * @access private
 	 * @return void
 	 */
-	public function setupData()
+    public function setupData()
 	{
-		$data = array();
+        $data = array();
 
 		// Retrieve current theme info
-		$themeData = wp_get_theme();
-		$theme     = $themeData->get('Name') . ' ' . $themeData->get('Version');
+        $themeData = wp_get_theme();
+        $theme     = $themeData->get('Name') . ' ' . $themeData->get('Version');
 
-		$settingsClass = new Settings();
+        $settingsClass = new Settings();
 
-		$data['php_version']       = PHP_VERSION;
-		$data['wpacu_version']     = WPACU_PLUGIN_VERSION;
-		$data['wpacu_settings']    = $settingsClass->getAll();
-		$data['wpacu_first_usage'] = get_option(WPACU_PLUGIN_ID.'_first_usage');
-		$data['wpacu_review_info'] = get_option(WPACU_PLUGIN_ID.'_review_notice_status');
-		$data['wp_version']        = get_bloginfo('version');
-		$data['server']            = isset( $_SERVER['SERVER_SOFTWARE'] ) ? $_SERVER['SERVER_SOFTWARE'] : '';
-		$data['multisite']         = is_multisite() ? 'Yes' : 'No';
-		$data['theme']             = $theme;
+        $data['php_version']       = PHP_VERSION;
+        $data['wpacu_version']     = WPACU_PLUGIN_VERSION;
+        $data['wpacu_settings']    = $settingsClass->getAll();
+        $data['wpacu_first_usage'] = get_option(WPACU_PLUGIN_ID . '_first_usage');
+        $data['wpacu_review_info'] = get_option(WPACU_PLUGIN_ID . '_review_notice_status');
+        $data['wp_version']        = get_bloginfo('version');
+        $data['server']            = isset( $_SERVER['SERVER_SOFTWARE'] ) ? $_SERVER['SERVER_SOFTWARE'] : '';
+        $data['multisite']         = is_multisite() ? 'Yes' : 'No';
+        $data['theme']             = $theme;
 
 		// Retrieve current plugin information
-		$adminPluginFile = ABSPATH . '/wp-admin/includes/plugin.php';
-		if (! function_exists( 'get_plugins') && is_file($adminPluginFile)) {
-			include $adminPluginFile;
+        $adminPluginFile = ABSPATH . '/wp-admin/includes/plugin.php';
+
+        if ( ! function_exists( 'get_plugins') && is_file($adminPluginFile) ) {
+            include $adminPluginFile;
 		}
 
-		$plugins        = array_keys(get_plugins());
-		$active_plugins = Misc::getActivePlugins();
+        $plugins        = array_keys(get_plugins());
+        $active_plugins = Misc::getActivePlugins();
 
-		foreach ($plugins as $key => $plugin) {
-			if (in_array($plugin, $active_plugins)) {
+        foreach ($plugins as $key => $plugin) {
+            if (in_array($plugin, $active_plugins)) {
 				// Remove active plugins from list, so we can show active and inactive separately
-				unset($plugins[$key]);
+                unset($plugins[$key]);
 			}
 		}
 
-		$data['active_plugins']   = $active_plugins;
-		$data['inactive_plugins'] = $plugins;
-		$data['locale']           = get_locale();
+        $data['active_plugins']   = $active_plugins;
+        $data['inactive_plugins'] = $plugins;
+        $data['locale']           = get_locale();
 
-		$this->data = $data;
+        $this->data = $data;
 	}
 
 	/**
@@ -213,27 +214,27 @@ class PluginTracking
 	 *
 	 * @return bool|string
 	 */
-	public function sendCheckIn($override = false, $ignoreLastCheckIn = false)
+    public function sendCheckIn($override = false, $ignoreLastCheckIn = false)
 	{
 		// Allows us to stop the plugin's own site from checking in, and a filter for any related sites
-		if (apply_filters('wpacu_disable_tracking_checkin', false)) {
-			return false;
+        if (apply_filters('wpacu_disable_tracking_checkin', false)) {
+            return false;
 		}
 
-		if (! $override && ! $this->_trackingAllowed()) {
-			return false;
+        if ( ! $override && ! $this->_trackingAllowed() ) {
+            return false;
 		}
 
 		// Send a maximum of once per week
-		$lastSend = $this->_getLastSend();
+        $lastSend = $this->_getLastSend();
 
-		if ( ! $ignoreLastCheckIn && is_numeric($lastSend) && $lastSend > strtotime('-1 week')) {
-			return 'Not Sent: Only Weekly';
+        if ( ! $ignoreLastCheckIn && is_numeric($lastSend) && $lastSend > strtotime('-1 week') ) {
+            return 'Not Sent: Only Weekly';
 		}
 
-		$this->setupData();
+        $this->setupData();
 
-		$response = wp_remote_post('https://www.assetcleanup.com/tracking/?wpacu_action=checkin', array(
+        $response = wp_remote_post('https://www.assetcleanup.com/tracking/?wpacu_action=checkin', array(
 			'method'      => 'POST',
 			'timeout'     => 5,
 			'redirection' => 5,
@@ -243,19 +244,19 @@ class PluginTracking
 			'user-agent'  => 'WP-Asset-CleanUp/' . WPACU_PLUGIN_VERSION . '; WordPress/' . get_bloginfo('version')
 		));
 
-		if (is_wp_error($response)) {
-			return false;
+        if (is_wp_error($response)) {
+            return false;
 		}
 
-		$responseCode = (int)wp_remote_retrieve_response_code($response);
+        $responseCode = (int)wp_remote_retrieve_response_code($response);
 
-		if ($responseCode < 200 || $responseCode >= 300) {
-			return false;
+        if ($responseCode < 200 || $responseCode >= 300) {
+            return false;
 		}
 
-		Misc::addUpdateOption(WPACU_PLUGIN_ID.'_tracking_last_send', time());
+        Misc::addUpdateOption(WPACU_PLUGIN_ID . '_tracking_last_send', time());
 
-		return wp_remote_retrieve_body($response);
+        return wp_remote_retrieve_body($response);
 	}
 
     /**
@@ -271,11 +272,11 @@ class PluginTracking
 	 *
 	 * @return void
 	 */
-	public function checkForSettingsOptIn($savedSettings)
+    public function checkForSettingsOptIn($savedSettings)
 	{
 		// Send an initial check in when "Settings" are saved
-		if (isset($savedSettings['allow_usage_tracking']) && $savedSettings['allow_usage_tracking'] == 1) {
-			$this->sendCheckIn( true );
+        if (isset($savedSettings['allow_usage_tracking']) && $savedSettings['allow_usage_tracking'] == 1) {
+            $this->sendCheckIn( true );
 		}
 	}
 
@@ -284,10 +285,10 @@ class PluginTracking
      *
 	 * @return bool|void
 	 */
-	public function checkForOptIn()
+    public function checkForOptIn()
 	{
-		if (! Menu::userCanAccessPlugin()) {
-			return;
+        if ( ! Menu::userCanAccessPlugin() ) {
+            return;
 		}
 
         $settingsAdminClass = new SettingsAdmin();
@@ -296,29 +297,29 @@ class PluginTracking
         $settingsAdminClass->updateOption('allow_usage_tracking', 1);
 
 		// Send the tracking data
-		$response = $this->sendCheckIn(true);
+        $response = $this->sendCheckIn(true);
 
 		// Mark the notice to be hidden
-		Misc::addUpdateOption(WPACU_PLUGIN_ID . '_hide_tracking_notice', 1);
+        Misc::addUpdateOption(WPACU_PLUGIN_ID . '_hide_tracking_notice', 1);
 
-		return $response;
+        return $response;
 	}
 
 	/**
 	 * @return string
 	 */
-	public function checkForOptOut()
+    public function checkForOptOut()
 	{
-		if (! Menu::userCanAccessPlugin()) {
-			return 'Unauthorized';
+        if ( ! Menu::userCanAccessPlugin() ) {
+            return 'Unauthorized';
 		}
 
 		// Disable tracking option from "Settings" and mark the notice as hidden (to not show again)
         $settingsAdminClass = new SettingsAdmin();
         $settingsAdminClass->deleteOption('allow_usage_tracking');
-		Misc::addUpdateOption(WPACU_PLUGIN_ID . '_hide_tracking_notice', 1);
+        Misc::addUpdateOption(WPACU_PLUGIN_ID . '_hide_tracking_notice', 1);
 
-		return 'success';
+        return 'success';
 	}
 
 	/**
@@ -327,9 +328,9 @@ class PluginTracking
 	 * @access private
 	 * @return false|string
 	 */
-	private function _getLastSend()
+    private function _getLastSend()
 	{
-		return get_option(WPACU_PLUGIN_ID . '_tracking_last_send');
+        return get_option(WPACU_PLUGIN_ID . '_tracking_last_send');
 	}
 
 	/**
@@ -340,10 +341,10 @@ class PluginTracking
 	 *
 	 * @return void
 	 */
-	public function scheduleSend()
+    public function scheduleSend()
 	{
-		if (Misc::doingCron()) {
-			add_action('wpacu_weekly_scheduled_events', array($this, 'sendScheduledCheckIn'));
+        if (Misc::doingCron()) {
+            add_action('wpacu_weekly_scheduled_events', array($this, 'sendScheduledCheckIn'));
 		}
 	}
 
@@ -352,89 +353,89 @@ class PluginTracking
 	 *
 	 * @return bool
 	 */
-	public function showTrackingNotice()
+    public function showTrackingNotice()
 	{
         if (apply_filters('wpacu_internal_hide_communication_notices', false)) {
-			return false;
+            return false;
 		}
 
 	    // On URL request (for debugging)
-		if ( isset($_GET['wpacu_show_tracking_notice']) ) {
-			return true;
+        if ( isset($_GET['wpacu_show_tracking_notice']) ) {
+            return true;
 		}
 
 		// If another Asset CleanUp notice (e.g. for plugin review) is already shown,
         // don't also show this one below/above it
-		if (MainAdmin::isTopAdminNoticeDisplayed()) {
-		    return false;
+        if (MainAdmin::isTopAdminNoticeDisplayed()) {
+            return false;
         }
 
         $settingsAdminClass = new SettingsAdmin();
 
-		if ($settingsAdminClass->getOption('allow_usage_tracking')) {
-			return false;
+        if ($settingsAdminClass->getOption('allow_usage_tracking')) {
+            return false;
 		}
 
-		if (get_option(WPACU_PLUGIN_ID . '_hide_tracking_notice')) {
-			return false;
+        if (get_option(WPACU_PLUGIN_ID . '_hide_tracking_notice')) {
+            return false;
 		}
 
-		if ( ! Menu::userCanAccessPlugin() ) {
-			return false;
+        if ( ! Menu::userCanAccessPlugin() ) {
+            return false;
 		}
 
         $pluginAdminAnnouncements = new PluginAnnouncements();
 
-        if ($pluginAdminAnnouncements->isCurrentTimeBetweenAnyEnabledAnnouncementTime()) {
-            return false; // Announcements have priority; Show the tracking notice when no announcements are shown
+        if ($pluginAdminAnnouncements->shouldDeferLowerPriorityNotice()) {
+            return false;
         }
 
-		return true;
+        return true;
 	}
 
 	/**
 	 *
 	 */
-	public function ajaxCloseTrackingNoticeCallback()
+    public function ajaxCloseTrackingNoticeCallback()
 	{
-		check_ajax_referer('wpacu_plugin_tracking_nonce', 'wpacu_security');
+        check_ajax_referer('wpacu_plugin_tracking_nonce', 'wpacu_security');
 
-		if ( ! Menu::userCanAccessPlugin() ) {
-			wp_send_json_error(array('message' => __('You are not allowed to change this setting.', 'wp-asset-clean-up')), 403);
+        if ( ! Menu::userCanAccessPlugin() ) {
+            wp_send_json_error(array('message' => __('You are not allowed to change this setting.', 'wp-asset-clean-up')), 403);
 		}
 
-		$action = isset($_POST['action']) ? $_POST['action'] : false;
+        $action = isset($_POST['action']) ? $_POST['action'] : false;
 
-		if ($action !== WPACU_PLUGIN_ID . '_close_tracking_notice' || ! $action) {
-			exit('Invalid Action');
+        if ($action !== WPACU_PLUGIN_ID . '_close_tracking_notice' || ! $action) {
+            exit('Invalid Action');
 		}
 
-		$wpacuAction = isset($_POST['wpacu_action']) ? $_POST['wpacu_action'] : false;
+        $wpacuAction = isset($_POST['wpacu_action']) ? $_POST['wpacu_action'] : false;
 
-		$wpacuAction = is_string($wpacuAction) ? sanitize_key(wp_unslash($wpacuAction)) : '';
+        $wpacuAction = is_string($wpacuAction) ? sanitize_key(wp_unslash($wpacuAction)) : '';
 
-		if ( ! in_array($wpacuAction, array('opt_in', 'wpacu_opt_into_tracking', 'opt_out', 'wpacu_opt_out_of_tracking'), true)) {
-			wp_send_json_error(array('message' => __('The requested tracking preference is invalid.', 'wp-asset-clean-up')), 400);
+        if ( ! in_array($wpacuAction, array('opt_in', 'wpacu_opt_into_tracking', 'opt_out', 'wpacu_opt_out_of_tracking'), true) ) {
+            wp_send_json_error(array('message' => __('The requested tracking preference is invalid.', 'wp-asset-clean-up')), 400);
 		}
 
         // Allow to Disallow (depending on the action chosen)
-		$this->optInOut();
+        $this->optInOut();
 
-		$trackingEnabled = (new SettingsAdmin())->getOption('allow_usage_tracking');
-		$isOptIn = in_array($wpacuAction, array('opt_in', 'wpacu_opt_into_tracking'), true);
-		$preferenceSaved = $isOptIn ? (int)$trackingEnabled === 1 : empty($trackingEnabled);
+        $trackingEnabled = (new SettingsAdmin())->getOption('allow_usage_tracking');
+        $isOptIn         = in_array($wpacuAction, array('opt_in', 'wpacu_opt_into_tracking'), true);
+        $preferenceSaved = $isOptIn ? (int)$trackingEnabled === 1 : empty($trackingEnabled);
 
-		if ( ! $preferenceSaved) {
-			wp_send_json_error(array('message' => __('The tracking preference could not be saved. Please try again.', 'wp-asset-clean-up')), 500);
+        if ( ! $preferenceSaved ) {
+            wp_send_json_error(array('message' => __('The tracking preference could not be saved. Please try again.', 'wp-asset-clean-up')), 500);
 		}
 
-		wp_send_json_success(array('message' => __('The tracking preference was saved.', 'wp-asset-clean-up')));
+        wp_send_json_success(array('message' => __('The tracking preference was saved.', 'wp-asset-clean-up')));
 	}
 
 	/**
 	 *
 	 */
-	public function noticeStyles()
+    public function noticeStyles()
 	{
         if ( ! $this->showTrackingNotice() ) {
             return;
@@ -515,14 +516,15 @@ class PluginTracking
 	/**
 	 *
 	 */
-	public function noticeScripts()
+    public function noticeScripts()
 	{
         if ( ! $this->trackingNoticeRendered ) {
             return;
         }
 		?>
+        <?php Admin\JqueryLoader::printReadyHelper(); ?>
         <script type="text/javascript">
-            jQuery(document).ready(function($) {
+            window.wpacuJqueryReady(function($) {
                 var $wpacuTrackedDataList = $('#wpacu-tracked-data-list');
 
                 // Tracking Info Link Clicked
@@ -605,13 +607,13 @@ class PluginTracking
 	 *
 	 * @return void
 	 */
-	public function adminNotice()
+    public function adminNotice()
 	{
-	    if ( ! $this->showTrackingNotice() ) {
-		    return;
+        if ( ! $this->showTrackingNotice() ) {
+            return;
         }
 
-		$this->setupData();
+        $this->setupData();
 
 		?>
 		<div class="wpacu-tracking-notice notice is-dismissible">
@@ -620,16 +622,14 @@ class PluginTracking
 			<div class="wpacu-action-links">
 				<ul>
 					<li class="wpacu-optin">
-                        <form method="post" action="<?php echo esc_url(MainAdmin::getNoticeActionUrl('admin-post.php')); ?>">
-                            <input type="hidden" name="action" value="<?php echo esc_attr(WPACU_PLUGIN_ID . '_update_tracking_consent'); ?>" />
+                        <form method="post" action="<?php echo esc_url(MainAdmin::getNoticeActionUrl('admin-post.php?action=' . WPACU_PLUGIN_ID . '_update_tracking_consent')); ?>">
                             <input type="hidden" name="wpacu_tracking_consent" value="opt_in" />
                             <?php echo Misc::getNonceFieldWithoutId('wpacu_update_tracking_consent', self::CONSENT_NONCE_FIELD); ?>
                             <button type="submit" data-wpacu-close-action="opt_in" class="wpacu-close-tracking-notice button-primary"><img style="vertical-align: sub;" width="16" height="16" src="<?php echo WPACU_PLUGIN_URL; ?>/assets/icons/icon-check-white.svg" alt="" />&nbsp;<?php _e('Allow, I\'m happy to help', 'wp-asset-clean-up'); ?></button>
                         </form>
                     </li>
 					<li class="wpacu-optout">
-                        <form method="post" action="<?php echo esc_url(MainAdmin::getNoticeActionUrl('admin-post.php')); ?>">
-                            <input type="hidden" name="action" value="<?php echo esc_attr(WPACU_PLUGIN_ID . '_update_tracking_consent'); ?>" />
+                        <form method="post" action="<?php echo esc_url(MainAdmin::getNoticeActionUrl('admin-post.php?action=' . WPACU_PLUGIN_ID . '_update_tracking_consent')); ?>">
                             <input type="hidden" name="wpacu_tracking_consent" value="opt_out" />
                             <?php echo Misc::getNonceFieldWithoutId('wpacu_update_tracking_consent', self::CONSENT_NONCE_FIELD); ?>
                             <button type="submit" data-wpacu-close-action="opt_out" class="wpacu-close-tracking-notice button-secondary"><img style="vertical-align: sub; margin-right: 2px;" width="16" height="16" src="<?php echo WPACU_PLUGIN_URL; ?>/assets/icons/icon-block.svg" alt="" />&nbsp;<?php _e('No, do not allow', 'wp-asset-clean-up'); ?></button>
@@ -646,14 +646,14 @@ class PluginTracking
 			</div>
 		</div>
 		<?php
-		$this->trackingNoticeRendered = true;
+        $this->trackingNoticeRendered = true;
         MainAdmin::instance()->setTopAdminNoticeDisplayed();
 	}
 
 	/**
 	 * @param $data
 	 */
-	public static function showSentInfoDataTable($data)
+    public static function showSentInfoDataTable($data)
     {
         ?>
         <div class="wpacu_table_wrap">

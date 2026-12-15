@@ -92,6 +92,7 @@ class ArchiveEditor
             return;
         }
 
+        add_filter('wpacu_internal_object_data', array(ArchiveRules::class, 'objectData'), 30);
         add_action($term->taxonomy . '_edit_form_fields', array(__CLASS__, 'render'));
         add_action('admin_head', array(__CLASS__, 'editorStyle'));
     }

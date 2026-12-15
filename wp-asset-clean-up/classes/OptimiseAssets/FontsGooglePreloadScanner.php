@@ -35,25 +35,83 @@ use WpAssetCleanUp\Menu;
  */
 class FontsGooglePreloadScanner
 {
+    /**
+     *
+     */
     const AJAX_ACTION         = 'wpassetcleanup_prepare_google_fonts_preload_scan';
+
+    /**
+     *
+     */
     const RESOLVE_AJAX_ACTION = 'wpassetcleanup_resolve_google_fonts_stylesheets';
+
+    /**
+     *
+     */
     const NONCE_ACTION        = 'wpacu_google_fonts_preload_scan';
+
+    /**
+     *
+     */
     const QUERY_ARG           = 'wpacu_google_font_preload_scan';
+
+    /**
+     *
+     */
     const VIEW_QUERY_ARG      = 'wpacu_google_font_preload_scan_view';
 
+    /**
+     *
+     */
     const MAX_STYLESHEETS          = 30;
     // Cross-browser probing is diagnostic only and intentionally capped. It
     // compares Google CSS responses for representative browser User-Agents; it
     // does not pretend to emulate page rendering in those browsers.
     const MAX_COMPARISON_STYLESHEETS = 8;
+
+    /**
+     *
+     */
     const MAX_STYLESHEET_BYTES     = 262144;
+
+    /**
+     *
+     */
     const STYLESHEET_CACHE_TTL     = 21600;
+
+    /**
+     *
+     */
     const REMOTE_REQUEST_TIMEOUT    = 8;
+
+    /**
+     *
+     */
     const REMOTE_REQUEST_ATTEMPTS   = 2;
+
+    /**
+     *
+     */
     const REMOTE_RETRY_DELAY_US     = 200000;
+
+    /**
+     *
+     */
     const MAX_STYLESHEET_REDIRECTS  = 2;
+
+    /**
+     *
+     */
     const RESOLUTION_TIME_BUDGET    = 20;
+
+    /**
+     *
+     */
     const MIN_REMOTE_REQUEST_TIMEOUT = 1.0;
+
+    /**
+     *
+     */
     const REQUEST_BUDGET_GRACE       = 0.35;
 
     /**
@@ -139,7 +197,7 @@ class FontsGooglePreloadScanner
         $stylesheetUrls = isset($_POST['stylesheet_urls']) ? wp_unslash($_POST['stylesheet_urls']) : array();
 
         if (is_string($stylesheetUrls)) {
-            $decodedUrls = json_decode($stylesheetUrls, true);
+            $decodedUrls    = json_decode($stylesheetUrls, true);
             $stylesheetUrls = is_array($decodedUrls) ? $decodedUrls : array();
         }
 
@@ -150,11 +208,11 @@ class FontsGooglePreloadScanner
         $configuredFontUrls = isset($_POST['font_urls']) ? wp_unslash($_POST['font_urls']) : array();
 
         if (is_string($configuredFontUrls)) {
-            $decodedFontUrls = json_decode($configuredFontUrls, true);
+            $decodedFontUrls    = json_decode($configuredFontUrls, true);
             $configuredFontUrls = is_array($decodedFontUrls) ? $decodedFontUrls : array();
         }
 
-        $configuredFontUrls = self::normaliseConfiguredGoogleFontUrls($configuredFontUrls);
+        $configuredFontUrls       = self::normaliseConfiguredGoogleFontUrls($configuredFontUrls);
         $normalisedStylesheetUrls = array();
 
         foreach ($stylesheetUrls as $stylesheetUrl) {
@@ -187,12 +245,12 @@ class FontsGooglePreloadScanner
             ));
         }
 
-        $browserUserAgent  = self::getBrowserUserAgent();
-        $fontFacesByUrl    = array();
-        $allFontFaces      = array();
-        $resolved          = array();
-        $failed            = array();
-        $budgetExhausted   = false;
+        $browserUserAgent   = self::getBrowserUserAgent();
+        $fontFacesByUrl     = array();
+        $allFontFaces       = array();
+        $resolved           = array();
+        $failed             = array();
+        $budgetExhausted    = false;
         $resolutionDeadline = microtime(true) + self::RESOLUTION_TIME_BUDGET;
 
         foreach ($normalisedStylesheetUrls as $stylesheetUrl) {
@@ -210,6 +268,7 @@ class FontsGooglePreloadScanner
                     'timeoutSeconds' => isset($stylesheetResult['timeout_seconds']) ? (float) $stylesheetResult['timeout_seconds'] : 0,
                     'retryable'      => self::isRetryableResolutionFailure($stylesheetResult)
                 );
+
                 if ( ! empty($stylesheetResult['budget_exhausted'])
                     || (isset($stylesheetResult['code']) && $stylesheetResult['code'] === 'time_budget_exhausted')) {
                     $budgetExhausted = true;
@@ -264,7 +323,7 @@ class FontsGooglePreloadScanner
                 continue;
             }
 
-            $descriptorKey = self::getFontFaceDescriptorKey($fontFace);
+            $descriptorKey            = self::getFontFaceDescriptorKey($fontFace);
             $descriptorSourceUrlCount = isset($descriptorSources[$descriptorKey])
                 ? count($descriptorSources[$descriptorKey])
                 : 0;
@@ -294,6 +353,7 @@ class FontsGooglePreloadScanner
         }
 
         $failedStylesheetUrls = array();
+
         foreach ($failed as $failedStylesheet) {
             if (isset($failedStylesheet['url']) && is_string($failedStylesheet['url'])) {
                 $failedStylesheetUrls[] = $failedStylesheet['url'];
@@ -324,6 +384,7 @@ class FontsGooglePreloadScanner
     /**
      * @param string $stylesheetUrl
      * @param string $browserUserAgent
+     * @param float  $deadline Absolute microtime deadline; 0 disables the budget.
      *
      * @return array
      */
@@ -357,7 +418,7 @@ class FontsGooglePreloadScanner
             $requestResult = self::requestStylesheetWithRetry($currentUrl, $browserUserAgent, $deadline);
             $response      = isset($requestResult['response']) ? $requestResult['response'] : null;
             $totalAttempts += isset($requestResult['attempts']) ? (int) $requestResult['attempts'] : 0;
-            $lastTimeout = isset($requestResult['timeout_seconds']) ? (float) $requestResult['timeout_seconds'] : $lastTimeout;
+            $lastTimeout     = isset($requestResult['timeout_seconds']) ? (float) $requestResult['timeout_seconds'] : $lastTimeout;
             $budgetExhausted = $budgetExhausted || ! empty($requestResult['budget_exhausted']);
 
             if (is_wp_error($response)) {
@@ -516,9 +577,9 @@ class FontsGooglePreloadScanner
      */
     private static function requestStylesheetWithRetry($stylesheetUrl, $browserUserAgent, $deadline = 0.0)
     {
-        $response = null;
-        $attempts = 0;
-        $timeoutSeconds = 0;
+        $response        = null;
+        $attempts        = 0;
+        $timeoutSeconds  = 0;
         $budgetExhausted = false;
 
         for ($attempt = 1; $attempt <= self::REMOTE_REQUEST_ATTEMPTS; $attempt++) {
@@ -527,7 +588,7 @@ class FontsGooglePreloadScanner
 
                 if ($remainingTime < self::MIN_REMOTE_REQUEST_TIMEOUT + self::REQUEST_BUDGET_GRACE) {
                     $budgetExhausted = true;
-                    $response = new \WP_Error(
+                    $response        = new \WP_Error(
                         'time_budget_exhausted',
                         __('The Google Fonts resolver stopped before the PHP request timeout and returned partial results.', 'wp-asset-clean-up')
                     );
@@ -559,7 +620,7 @@ class FontsGooglePreloadScanner
 
             if ( ! $shouldRetry ) {
                 $responseCode = (int) wp_remote_retrieve_response_code($response);
-                $shouldRetry = $responseCode === 429 || ($responseCode >= 500 && $responseCode <= 599);
+                $shouldRetry  = $responseCode === 429 || ($responseCode >= 500 && $responseCode <= 599);
             }
 
             if ( ! $shouldRetry || $attempt >= self::REMOTE_REQUEST_ATTEMPTS ) {
@@ -611,7 +672,7 @@ class FontsGooglePreloadScanner
             return true;
         }
 
-        $code = isset($stylesheetResult['code']) ? (string) $stylesheetResult['code'] : '';
+        $code       = isset($stylesheetResult['code']) ? (string) $stylesheetResult['code'] : '';
         $httpStatus = isset($stylesheetResult['http_status']) ? (int) $stylesheetResult['http_status'] : 0;
 
         if (in_array($code, array(
@@ -763,13 +824,13 @@ class FontsGooglePreloadScanner
             return '';
         }
 
-        $family = self::normaliseDescriptorValue($fontFace['family']);
-        $style  = self::normaliseDescriptorValue(isset($fontFace['style']) ? $fontFace['style'] : 'normal');
-        $weight = self::normaliseDescriptorValue(isset($fontFace['weight']) ? $fontFace['weight'] : 'normal');
-        $stretch = self::normaliseDescriptorValue(isset($fontFace['stretch']) ? $fontFace['stretch'] : 'normal');
+        $family       = self::normaliseDescriptorValue($fontFace['family']);
+        $style        = self::normaliseDescriptorValue(isset($fontFace['style']) ? $fontFace['style'] : 'normal');
+        $weight       = self::normaliseDescriptorValue(isset($fontFace['weight']) ? $fontFace['weight'] : 'normal');
+        $stretch      = self::normaliseDescriptorValue(isset($fontFace['stretch']) ? $fontFace['stretch'] : 'normal');
         $unicodeRange = self::normaliseDescriptorValue(isset($fontFace['unicodeRange']) ? $fontFace['unicodeRange'] : '', true);
-        $variation = self::normaliseDescriptorValue(isset($fontFace['variationSettings']) ? $fontFace['variationSettings'] : '', true);
-        $features = self::normaliseDescriptorValue(isset($fontFace['featureSettings']) ? $fontFace['featureSettings'] : '', true);
+        $variation    = self::normaliseDescriptorValue(isset($fontFace['variationSettings']) ? $fontFace['variationSettings'] : '', true);
+        $features     = self::normaliseDescriptorValue(isset($fontFace['featureSettings']) ? $fontFace['featureSettings'] : '', true);
 
         if ($weight === 'normal' || $weight === 'regular') {
             $weight = '400';
@@ -1104,8 +1165,8 @@ class FontsGooglePreloadScanner
             return $empty;
         }
 
-        $stylesheetUrls = array_values(array_unique($stylesheetUrls));
-        $currentFontFaces = is_array($currentFontFaces) ? $currentFontFaces : array();
+        $stylesheetUrls              = array_values(array_unique($stylesheetUrls));
+        $currentFontFaces            = is_array($currentFontFaces) ? $currentFontFaces : array();
         $currentFailedStylesheetUrls = is_array($currentFailedStylesheetUrls)
             ? array_values(array_unique($currentFailedStylesheetUrls))
             : array();
@@ -1117,7 +1178,8 @@ class FontsGooglePreloadScanner
         // Heebo or Playfair, while a failed Heebo stylesheet remains relevant and
         // keeps the diagnostic conservative.
         $fontStylesheetsByUrl = array();
-        $fontFamiliesByUrl = array();
+        $fontFamiliesByUrl    = array();
+
         foreach ($configuredFontUrls as $fontUrl) {
             $fontStylesheetsByUrl[$fontUrl] = array();
             $fontFamiliesByUrl[$fontUrl] = array();
@@ -1139,6 +1201,7 @@ class FontsGooglePreloadScanner
 
                 if ( ! empty($face['family']) ) {
                     $family = self::normaliseGoogleFontFamilyName($face['family']);
+
                     if ($family !== '') {
                         $fontFamiliesByUrl[$fontUrl][$family] = true;
                     }
@@ -1147,16 +1210,17 @@ class FontsGooglePreloadScanner
         }
 
         $requestedFamiliesByStylesheet = array();
+
         foreach ($stylesheetUrls as $stylesheetUrl) {
             $requestedFamiliesByStylesheet[$stylesheetUrl] = self::getRequestedGoogleFontFamilies($stylesheetUrl);
         }
 
         $fontRelevantStylesheetsByUrl = array();
-        $priorityStylesheets = array();
+        $priorityStylesheets          = array();
 
         foreach ($configuredFontUrls as $fontUrl) {
-            $exactStylesheets = array_keys($fontStylesheetsByUrl[$fontUrl]);
-            $knownFamilies = array_keys($fontFamiliesByUrl[$fontUrl]);
+            $exactStylesheets    = array_keys($fontStylesheetsByUrl[$fontUrl]);
+            $knownFamilies       = array_keys($fontFamiliesByUrl[$fontUrl]);
             $relevantStylesheets = array();
 
             foreach ($stylesheetUrls as $stylesheetUrl) {
@@ -1189,19 +1253,21 @@ class FontsGooglePreloadScanner
 
         // Probe relevant stylesheets first, then use any remaining small
         // comparison budget for diagnostics that could not be semantically scoped.
-        $probeStylesheets = array_values(array_unique(array_merge($priorityStylesheets, $stylesheetUrls)));
-        $probeStylesheets = array_slice($probeStylesheets, 0, self::MAX_COMPARISON_STYLESHEETS);
+        $probeStylesheets      = array_values(array_unique(array_merge($priorityStylesheets, $stylesheetUrls)));
+        $probeStylesheets      = array_slice($probeStylesheets, 0, self::MAX_COMPARISON_STYLESHEETS);
         $probeStylesheetLookup = array_fill_keys($probeStylesheets, true);
-        $currentFailedLookup = array_fill_keys($currentFailedStylesheetUrls, true);
-        $budgetExhausted = false;
+        $currentFailedLookup   = array_fill_keys($currentFailedStylesheetUrls, true);
+        $budgetExhausted       = false;
 
         $currentFacesByStylesheet = array();
+
         foreach ($currentFontFaces as $face) {
             if (empty($face['sourceStylesheet'])) {
                 continue;
             }
 
             $sourceStylesheet = (string) $face['sourceStylesheet'];
+
             if ( ! isset($probeStylesheetLookup[$sourceStylesheet]) ) {
                 continue;
             }
@@ -1213,7 +1279,7 @@ class FontsGooglePreloadScanner
         }
 
         $currentProbeFailures = count(array_intersect($probeStylesheets, $currentFailedStylesheetUrls));
-        $profileData = array(
+        $profileData          = array(
             'current' => array(
                 'facesByStylesheet' => $currentFacesByStylesheet,
                 'failedStylesheets' => $currentFailedLookup
@@ -1231,10 +1297,10 @@ class FontsGooglePreloadScanner
         );
 
         foreach ($profiles as $profile) {
-            $facesByStylesheet = array();
+            $facesByStylesheet      = array();
             $failedStylesheetLookup = array();
-            $resolvedCount = 0;
-            $failedCount = 0;
+            $resolvedCount          = 0;
+            $failedCount            = 0;
 
             foreach ($probeStylesheets as $stylesheetUrl) {
                 $result = self::resolveStylesheet($stylesheetUrl, $profile['userAgent'], $deadline);
@@ -1273,11 +1339,12 @@ class FontsGooglePreloadScanner
             $allRelevantStylesheets = isset($fontRelevantStylesheetsByUrl[$fontUrl])
                 ? $fontRelevantStylesheetsByUrl[$fontUrl]
                 : $stylesheetUrls;
-            $scopeKnown = ! empty($fontStylesheetsByUrl[$fontUrl]) && ! empty($fontFamiliesByUrl[$fontUrl]);
+            $scopeKnown          = ! empty($fontStylesheetsByUrl[$fontUrl]) && ! empty($fontFamiliesByUrl[$fontUrl]);
             $relevantStylesheets = array_values(array_intersect($probeStylesheets, $allRelevantStylesheets));
-            $scopeComplete = count($relevantStylesheets) === count($allRelevantStylesheets);
+            $scopeComplete       = count($relevantStylesheets) === count($allRelevantStylesheets);
 
             $descriptorKeys = array();
+
             foreach ($profileData as $profile) {
                 foreach ($relevantStylesheets as $stylesheetUrl) {
                     $profileFaces = isset($profile['facesByStylesheet'][$stylesheetUrl])
@@ -1291,6 +1358,7 @@ class FontsGooglePreloadScanner
                         }
 
                         $descriptorKey = self::getFontFaceDescriptorKey($face);
+
                         if ($descriptorKey !== '') {
                             $descriptorKeys[$descriptorKey] = true;
                         }
@@ -1298,18 +1366,18 @@ class FontsGooglePreloadScanner
                 }
             }
 
-            $profileResults = array();
-            $exactProfileCount = 0;
-            $reliableProfileCount = 0;
+            $profileResults          = array();
+            $exactProfileCount       = 0;
+            $reliableProfileCount    = 0;
             $alternativeProfileCount = 0;
-            $descriptorKeys = array_keys($descriptorKeys);
+            $descriptorKeys          = array_keys($descriptorKeys);
 
             foreach ($profileData as $profileId => $profile) {
-                $exactReturned = false;
-                $alternatives = array();
-                $matchingLabels = array();
+                $exactReturned             = false;
+                $alternatives              = array();
+                $matchingLabels            = array();
                 $failedRelevantStylesheets = array();
-                $profileFaces = array();
+                $profileFaces              = array();
 
                 foreach ($relevantStylesheets as $stylesheetUrl) {
                     if ( ! empty($profile['failedStylesheets'][$stylesheetUrl]) ) {
@@ -1338,11 +1406,13 @@ class FontsGooglePreloadScanner
                     }
 
                     $descriptorKey = self::getFontFaceDescriptorKey($face);
+
                     if ($descriptorKey === '' || ! in_array($descriptorKey, $descriptorKeys, true)) {
                         continue;
                     }
 
                     $matchingLabels[] = self::getCompatibilityFaceLabel($face);
+
                     foreach ($sourceUrls as $sourceUrl) {
                         if ($sourceUrl !== $fontUrl && FontPreloadScanner::isAllowedGoogleFontFileUrl($sourceUrl)) {
                             $alternatives[$sourceUrl] = true;
@@ -1362,7 +1432,7 @@ class FontsGooglePreloadScanner
                         $exactProfileCount++;
                     }
                 }
-                if ( ! empty($alternatives)) {
+                if ( ! empty($alternatives) ) {
                     $alternativeProfileCount++;
                 }
 
@@ -1422,7 +1492,7 @@ class FontsGooglePreloadScanner
 
         foreach (explode('&', $query) as $queryPart) {
             $keyValue = explode('=', $queryPart, 2);
-            $key = isset($keyValue[0]) ? strtolower(urldecode($keyValue[0])) : '';
+            $key      = isset($keyValue[0]) ? strtolower(urldecode($keyValue[0])) : '';
 
             if ($key !== 'family' || ! isset($keyValue[1])) {
                 continue;
@@ -1434,11 +1504,13 @@ class FontsGooglePreloadScanner
                 // Both APIs append descriptors after the family name, e.g.
                 // Roboto:400,700 or Roboto:wght@400;700.
                 $colonPosition = strpos($familySpec, ':');
+
                 if ($colonPosition !== false) {
                     $familySpec = substr($familySpec, 0, $colonPosition);
                 }
 
                 $family = self::normaliseGoogleFontFamilyName($familySpec);
+
                 if ($family !== '') {
                     $families[$family] = true;
                 }
@@ -1473,7 +1545,7 @@ class FontsGooglePreloadScanner
     private static function getRepresentativeBrowserProfiles($currentUserAgent)
     {
         $currentFamily = self::detectBrowserFamily($currentUserAgent);
-        $profiles = array(
+        $profiles      = array(
             array(
                 'id' => 'chrome',
                 'label' => __('Representative Chrome', 'wp-asset-clean-up'),
@@ -1495,11 +1567,13 @@ class FontsGooglePreloadScanner
         );
 
         $output = array();
+
         foreach ($profiles as $profile) {
             if ($profile['family'] === $currentFamily) {
                 continue;
             }
             $output[] = $profile;
+
             if (count($output) >= 2) {
                 break;
             }
@@ -1516,6 +1590,7 @@ class FontsGooglePreloadScanner
     private static function detectBrowserFamily($userAgent)
     {
         $userAgent = strtolower((string) $userAgent);
+
         if (strpos($userAgent, 'firefox/') !== false) {
             return 'firefox';
         }
@@ -1536,6 +1611,7 @@ class FontsGooglePreloadScanner
     private static function getCompatibilityFaceLabel($face)
     {
         $parts = array();
+
         foreach (array('family', 'style', 'weight', 'stretch', 'subset') as $key) {
             if (isset($face[$key]) && trim((string) $face[$key]) !== '') {
                 $parts[] = trim((string) $face[$key]);

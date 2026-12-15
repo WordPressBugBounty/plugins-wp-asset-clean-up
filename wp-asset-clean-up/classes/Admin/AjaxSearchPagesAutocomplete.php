@@ -29,65 +29,65 @@ class AjaxSearchPagesAutocomplete
 	/**
 	 * AjaxSearchAutocomplete constructor.
 	 */
-	public function __construct()
+    public function __construct()
 	{
-		add_action('admin_enqueue_scripts',                               array($this, 'adminEnqueueScripts'));
-		add_action('wp_ajax_' . WPACU_PLUGIN_ID . '_autocomplete_search', array($this, 'wpAdminAjaxSearch'));
+        add_action('admin_enqueue_scripts',                               array($this, 'adminEnqueueScripts'));
+        add_action('wp_ajax_' . WPACU_PLUGIN_ID . '_autocomplete_search', array($this, 'wpAdminAjaxSearch'));
 
-		self::maybePreventWpmlPluginFromFiltering();
+        self::maybePreventWpmlPluginFromFiltering();
 	}
 
 	/**
 	 * @return array
 	 */
-	private static function getRawSearchRequest()
+    private static function getRawSearchRequest()
 	{
-		$rawSearch = isset($_REQUEST['wpacu_search']) ? wp_unslash($_REQUEST['wpacu_search']) : array();
+        $rawSearch = isset($_REQUEST['wpacu_search']) ? wp_unslash($_REQUEST['wpacu_search']) : array();
 
-		if (is_string($rawSearch)) {
-			$decodedSearch = json_decode($rawSearch, true);
-			$rawSearch     = is_array($decodedSearch) ? $decodedSearch : array();
+        if (is_string($rawSearch)) {
+            $decodedSearch = json_decode($rawSearch, true);
+            $rawSearch     = is_array($decodedSearch) ? $decodedSearch : array();
 		}
 
-		if (! is_array($rawSearch)) {
-			$rawSearch = array();
+        if ( ! is_array($rawSearch) ) {
+            $rawSearch = array();
 		}
 
-		return $rawSearch;
+        return $rawSearch;
 	}
 
 	/**
 	 * @return array
 	 */
-	private static function getSanitizedSearchRequest()
+    private static function getSanitizedSearchRequest()
 	{
-		$rawSearch = self::getRawSearchRequest();
+        $rawSearch = self::getRawSearchRequest();
 
 		// Backward compatibility in case an old cached JS file still sends the previous flat request format.
-		$legacyContextType = '';
-		$legacyContextValue = '';
+        $legacyContextType  = '';
+        $legacyContextValue = '';
 
-		if (isset($_REQUEST['wpacu_search_mode'])) {
-			$legacySearchMode = sanitize_text_field(wp_unslash($_REQUEST['wpacu_search_mode']));
+        if (isset($_REQUEST['wpacu_search_mode'])) {
+            $legacySearchMode = sanitize_text_field(wp_unslash($_REQUEST['wpacu_search_mode']));
 
-			if ($legacySearchMode === 'term') {
-				$legacyContextType  = 'taxonomy';
-				$legacyContextValue = isset($_REQUEST['wpacu_taxonomy']) ? sanitize_key(wp_unslash($_REQUEST['wpacu_taxonomy'])) : '';
+            if ($legacySearchMode === 'term') {
+                $legacyContextType  = 'taxonomy';
+                $legacyContextValue = isset($_REQUEST['wpacu_taxonomy']) ? sanitize_key(wp_unslash($_REQUEST['wpacu_taxonomy'])) : '';
 			} elseif ($legacySearchMode === 'user') {
-				$legacyContextType  = 'user';
-				$legacyContextValue = 'author';
+                $legacyContextType  = 'user';
+                $legacyContextValue = 'author';
 			} else {
-				$legacyContextType  = 'post_type';
-				$legacyContextValue = isset($_REQUEST['wpacu_post_type']) ? sanitize_key(wp_unslash($_REQUEST['wpacu_post_type'])) : '';
+                $legacyContextType  = 'post_type';
+                $legacyContextValue = isset($_REQUEST['wpacu_post_type']) ? sanitize_key(wp_unslash($_REQUEST['wpacu_post_type'])) : '';
 			}
 		}
 
-		$contextType  = isset($rawSearch['context_type'])  ? sanitize_key($rawSearch['context_type'])  : $legacyContextType;
-		$contextValue = isset($rawSearch['context_value']) ? sanitize_key($rawSearch['context_value']) : $legacyContextValue;
-		$keyword      = isset($rawSearch['keyword'])       ? sanitize_text_field($rawSearch['keyword']) : (isset($_REQUEST['wpacu_term']) ? sanitize_text_field(wp_unslash($_REQUEST['wpacu_term'])) : '');
-		$showAll      = isset($rawSearch['show_all'])      ? ((int) $rawSearch['show_all'] === 1)       : (isset($_REQUEST['wpacu_show_all']) && (int) $_REQUEST['wpacu_show_all'] === 1);
+        $contextType  = isset($rawSearch['context_type'])  ? sanitize_key($rawSearch['context_type'])  : $legacyContextType;
+        $contextValue = isset($rawSearch['context_value']) ? sanitize_key($rawSearch['context_value']) : $legacyContextValue;
+        $keyword      = isset($rawSearch['keyword'])       ? sanitize_text_field($rawSearch['keyword']) : (isset($_REQUEST['wpacu_term']) ? sanitize_text_field(wp_unslash($_REQUEST['wpacu_term'])) : '');
+        $showAll      = isset($rawSearch['show_all'])      ? ((int) $rawSearch['show_all'] === 1)       : (isset($_REQUEST['wpacu_show_all']) && (int) $_REQUEST['wpacu_show_all'] === 1);
 
-		return array(
+        return array(
 			'context_type'  => $contextType,
 			'context_value' => $contextValue,
 			'keyword'       => $keyword,
@@ -101,39 +101,40 @@ class AjaxSearchPagesAutocomplete
 	 *
 	 * @return void
 	 */
-	public static function maybePreventWpmlPluginFromFiltering()
+    public static function maybePreventWpmlPluginFromFiltering()
 	{
-		$searchRequest = self::getSanitizedSearchRequest();
-		$searchKeyword = $searchRequest['keyword'];
-		$isShowAll     = $searchRequest['show_all'];
+        $searchRequest = self::getSanitizedSearchRequest();
+        $searchKeyword = $searchRequest['keyword'];
+        $isShowAll     = $searchRequest['show_all'];
 
-		if ( ! ( isset($_REQUEST['action'], $GLOBALS['sitepress']) &&
+        if ( ! ( isset($_REQUEST['action'], $GLOBALS['sitepress']) &&
 		    $_REQUEST['action'] === WPACU_PLUGIN_ID . '_autocomplete_search' &&
 		    ($searchKeyword !== '' || $isShowAll) &&
 		    wpacuIsPluginActive('sitepress-multilingual-cms/sitepress.php') &&
             class_exists('\WPML_URL_Filters') ) ) {
-			return;
+            return;
 		}
 
 		// This is called before "WPML Multilingual CMS" loads as we need to avoid any filtering of the search results
 		// to avoid confusing the admin when managing CSS/JS assets or object-level Critical CSS
 
 		// Avoid retrieving the wrong (language related) post ID and title
-		global $sitepress;
-		remove_action( 'parse_query', array( $sitepress, 'parse_query' ) );
+        global $sitepress;
+
+        remove_action( 'parse_query', array( $sitepress, 'parse_query' ) );
 
 		// Avoid retrieving the wrong (language related) permalink
-		global $wp_filter;
+        global $wp_filter;
 
-		if ( ! isset( $wp_filter['page_link']->callbacks ) ) {
-			return;
+        if ( ! isset( $wp_filter['page_link']->callbacks ) ) {
+            return;
 		}
 
-		foreach ( $wp_filter['page_link']->callbacks as $key => $values ) {
-			if ( ! empty( $wp_filter['page_link']->callbacks ) ) {
-				foreach ( $values as $values2 ) {
-					if ( isset( $values2['function'][0] ) && $values2['function'][0] instanceof \WPML_URL_Filters ) {
-						unset( $wp_filter['page_link']->callbacks[ $key ] );
+        foreach ( $wp_filter['page_link']->callbacks as $key => $values ) {
+            if ( ! empty( $wp_filter['page_link']->callbacks ) ) {
+                foreach ( $values as $values2 ) {
+                    if ( isset( $values2['function'][0] ) && $values2['function'][0] instanceof \WPML_URL_Filters ) {
+                        unset( $wp_filter['page_link']->callbacks[ $key ] );
 					}
 				}
 			}
@@ -145,27 +146,27 @@ class AjaxSearchPagesAutocomplete
      *
      * @return void
      */
-	public function adminEnqueueScripts()
+    public function adminEnqueueScripts()
     {
-	    if ( ! isset($_REQUEST['wpacu_for']) ) {
-			return;
+        if ( ! isset($_REQUEST['wpacu_for']) ) {
+            return;
 	    }
 
-		$isAssetsManagerDash = isset($_GET['page']) && $_GET['page'] === WPACU_PLUGIN_ID . '_assets_manager';
-		$subPage            = isset($_GET['wpacu_sub_page']) ? $_GET['wpacu_sub_page'] : 'manage_css_js';
-		$isSupportedSubPage = in_array($subPage, array('manage_css_js', 'manage_critical_css'), true);
-		$wpacuFor           = sanitize_text_field($_REQUEST['wpacu_for']);
+        $isAssetsManagerDash = isset($_GET['page']) && $_GET['page'] === WPACU_PLUGIN_ID . '_assets_manager';
+        $subPage             = isset($_GET['wpacu_sub_page']) ? $_GET['wpacu_sub_page'] : 'manage_css_js';
+        $isSupportedSubPage  = in_array($subPage, array('manage_css_js', 'manage_critical_css'), true);
+        $wpacuFor            = sanitize_text_field($_REQUEST['wpacu_for']);
 
-		if ( ! ($isAssetsManagerDash && $isSupportedSubPage)
+        if ( ! ($isAssetsManagerDash && $isSupportedSubPage)
 		     || ! in_array($wpacuFor, array('posts', 'pages', 'media_attachment', 'custom_post_types', 'category', 'tag', 'custom_taxonomies', 'author'), true) ) {
-			return;
+            return;
 		}
 
         if ($wpacuFor === 'media_attachment' && MetaBoxes::isMediaWithPermalinkDeactivated()) {
             return;
         }
 
-	    $contextType       = 'post_type';
+        $contextType       = 'post_type';
         $contextValue      = '';
         $isCriticalCssPage = ($subPage === 'manage_critical_css');
 
@@ -206,23 +207,23 @@ class AjaxSearchPagesAutocomplete
             ));
         }
 
-	    switch ($wpacuFor) {
-		    case 'posts':
-			    $contextValue = 'post';
-			    break;
-		    case 'pages':
-			    $contextValue = 'page';
-			    break;
-		    case 'media_attachment':
-		    	$contextValue = 'attachment';
-		    	break;
-		    case 'custom_post_types':
+        switch ($wpacuFor) {
+            case 'posts':
+                $contextValue = 'post';
+                break;
+            case 'pages':
+                $contextValue = 'page';
+                break;
+            case 'media_attachment':
+                $contextValue = 'attachment';
+                break;
+            case 'custom_post_types':
                 $contextValue = sanitize_key(Misc::getVar('get', $isCriticalCssPage ? 'wpacu_current_post_type' : 'wpacu_post_type', ''));
 
                 if ($contextValue === '') {
                     if ($isCriticalCssPage) {
                         $customPostTypesList = MiscAdmin::getCustomPostTypesList();
-                        $contextValue = ! empty($customPostTypesList) ? Misc::arrayKeyFirst($customPostTypesList) : '';
+                        $contextValue        = ! empty($customPostTypesList) ? Misc::arrayKeyFirst($customPostTypesList) : '';
                     } else {
                         $contextValue = AssetsManagerAdmin::getDefaultCustomPostTypeWithPosts();
                     }
@@ -273,7 +274,7 @@ class AjaxSearchPagesAutocomplete
                 if ($contextValue === '') {
                     if ($isCriticalCssPage) {
                         $customTaxonomiesList = MiscAdmin::getCustomTaxonomyList();
-                        $contextValue = ! empty($customTaxonomiesList) ? Misc::arrayKeyFirst($customTaxonomiesList) : '';
+                        $contextValue         = ! empty($customTaxonomiesList) ? Misc::arrayKeyFirst($customTaxonomiesList) : '';
                     } else {
                         $contextValue = AssetsManagerAdmin::getDefaultCustomTaxonomyWithTerms();
                     }
@@ -305,8 +306,8 @@ class AjaxSearchPagesAutocomplete
                 break;
 	    }
 
-	    if ( ! $contextValue ) {
-	    	return;
+        if ( ! $contextValue ) {
+            return;
 	    }
 
         if ($contextType === 'taxonomy' && ! taxonomy_exists($contextValue)) {
@@ -324,7 +325,7 @@ class AjaxSearchPagesAutocomplete
             OwnAssets::assetVer(OwnAssets::$ownAssets['scripts']['autocomplete_search']['rel_path'])
         );
 
-	    wp_localize_script(OwnAssets::$ownAssets['scripts']['autocomplete_search']['handle'], 'wpacu_autocomplete_search_obj', array(
+        wp_localize_script(OwnAssets::$ownAssets['scripts']['autocomplete_search']['handle'], 'wpacu_autocomplete_search_obj', array(
 		    'ajax_url'                 => esc_url(admin_url('admin-ajax.php')),
 		    'ajax_nonce'               => wp_create_nonce('wpacu_autocomplete_search_nonce'),
 		    'ajax_action'              => WPACU_PLUGIN_ID . '_autocomplete_search',
@@ -333,13 +334,13 @@ class AjaxSearchPagesAutocomplete
 		    'redirect_to'              => $redirectTo
 	    ));
 
-	    wp_enqueue_style(
+        wp_enqueue_style(
 			OwnAssets::$ownAssets['styles']['autocomplete_search_jquery_ui_custom']['handle'],
 		    plugins_url(OwnAssets::$ownAssets['styles']['autocomplete_search_jquery_ui_custom']['rel_path'], WPACU_PLUGIN_FILE),
 		    false, null, false
 	    );
 
-	    $jqueryUiCustom = <<<CSS
+        $jqueryUiCustom = <<<CSS
 #wpacu-search-form-assets-manager input[type=text].ui-autocomplete-loading {
 	background-position: 99% 6px;
 }
@@ -349,15 +350,15 @@ body.asset-cleanup-pro_page_wpassetcleanup_assets_manager .ui-autocomplete {
 	z-index: 1000001;
 }
 CSS;
-	    wp_add_inline_style(OwnAssets::$ownAssets['styles']['autocomplete_search_jquery_ui_custom']['handle'], $jqueryUiCustom);
+        wp_add_inline_style(OwnAssets::$ownAssets['styles']['autocomplete_search_jquery_ui_custom']['handle'], $jqueryUiCustom);
     }
 
 	/**
      * @noinspection NestedAssignmentsUsageInspection
      */
-	public function wpAdminAjaxSearch()
+    public function wpAdminAjaxSearch()
     {
-		check_ajax_referer('wpacu_autocomplete_search_nonce', 'wpacu_security');
+        check_ajax_referer('wpacu_autocomplete_search_nonce', 'wpacu_security');
 
         if ( ! Menu::userCanAccessPlugin() ) {
             wp_send_json_error(array('message' => 'You are not allowed to access this area.'));
@@ -403,7 +404,7 @@ CSS;
         $showAll    = $search['show_all'];
         $results    = array();
 
-        if (! taxonomy_exists($taxonomy)) {
+        if ( ! taxonomy_exists($taxonomy) ) {
             echo 'no_results';
             wp_die();
         }
@@ -419,7 +420,7 @@ CSS;
         if ($searchTerm !== '') {
             $termsArgs['search'] = $searchTerm;
         } else {
-            if (! $showAll) {
+            if ( ! $showAll ) {
                 echo 'no_results';
                 wp_die();
             }
@@ -456,7 +457,7 @@ CSS;
             }
         }
 
-        if (! empty($terms)) {
+        if ( ! empty($terms) ) {
             $seenTermIds = array();
 
             foreach ($terms as $term) {
@@ -506,7 +507,7 @@ CSS;
             $usersArgs['search']         = '*' . $searchTerm . '*';
             $usersArgs['search_columns'] = array('user_login', 'user_nicename', 'display_name', 'user_email');
         } else {
-            if (! $showAll) {
+            if ( ! $showAll ) {
                 echo 'no_results';
                 wp_die();
             }
@@ -538,7 +539,7 @@ CSS;
             }
         }
 
-        if (! empty($users)) {
+        if ( ! empty($users) ) {
             $seenUserIds = array();
 
             foreach ($users as $user) {
@@ -579,7 +580,7 @@ CSS;
         $showAll    = $search['show_all'];
         $results    = array();
 
-        if (! post_type_exists($postType)) {
+        if ( ! post_type_exists($postType) ) {
             echo 'no_results';
             wp_die();
         }
@@ -616,7 +617,7 @@ CSS;
                 $queryDataByKeyword['order']   = 'DESC';
             }
         } else {
-            if ( ! $showAll) {
+            if ( ! $showAll ) {
                 echo 'no_results';
                 wp_die();
             }
@@ -650,12 +651,12 @@ CSS;
         }
 
 		// Standard search
-		$query = new \WP_Query($queryDataByKeyword);
+        $query = new \WP_Query($queryDataByKeyword);
 
 		// No results? Search by ID in case the admin put the post/page ID in the search box
-	    if ($searchTerm !== '' && (int) $searchTerm > 0 && ! $query->have_posts()) {
+        if ($searchTerm !== '' && (int) $searchTerm > 0 && ! $query->have_posts()) {
 	    	// This one works for any post type, including 'attachment'
-		    $queryDataByID = array(
+            $queryDataByID = array(
 			    'post_type'        => $postType,
 			    'post_status'      => array( 'publish', 'private' ),
 			    'posts_per_page'   => -1,
@@ -663,55 +664,55 @@ CSS;
 			    'suppress_filters' => true
 		    );
 
-		    $query = new \WP_Query($queryDataByID);
+            $query = new \WP_Query($queryDataByID);
 	    }
 
-		if ($query->have_posts()) {
-			$pageOnFront = $pageForPosts = false;
+        if ($query->have_posts()) {
+            $pageOnFront = $pageForPosts = false;
 
-			if ($postType === 'page' && get_option('show_on_front') === 'page') {
-				$pageOnFront  = (int)get_option('page_on_front');
-				$pageForPosts = (int)get_option('page_for_posts');
+            if ($postType === 'page' && get_option('show_on_front') === 'page') {
+                $pageOnFront  = (int)get_option('page_on_front');
+                $pageForPosts = (int)get_option('page_for_posts');
 			}
 
-			while ($query->have_posts()) {
-				$query->the_post();
-				$resultPostId = get_the_ID();
-				$resultPostStatus = get_post_status($resultPostId);
+            while ($query->have_posts()) {
+                $query->the_post();
+                $resultPostId     = get_the_ID();
+                $resultPostStatus = get_post_status($resultPostId);
 
-				$resultToShow = get_the_title() . ' / ID: '.$resultPostId;
+                $resultToShow = get_the_title() . ' / ID: ' . $resultPostId;
 
-				if ($resultPostStatus === 'private') {
-					$iconPrivate = '<span class="dashicons dashicons-lock"></span>';
-					$resultToShow .= ' / '.$iconPrivate.' Private';
+                if ($resultPostStatus === 'private') {
+                    $iconPrivate = '<span class="dashicons dashicons-lock"></span>';
+                    $resultToShow .= ' / ' . $iconPrivate . ' Private';
 				}
 
 				// This is a page, and it was set as the homepage (point this out)
-				if ($pageOnFront === $resultPostId) {
-					$iconHome = '<span class="dashicons dashicons-admin-home"></span>';
-					$resultToShow .= ' / '.$iconHome.' Homepage';
+                if ($pageOnFront === $resultPostId) {
+                    $iconHome = '<span class="dashicons dashicons-admin-home"></span>';
+                    $resultToShow .= ' / ' . $iconHome . ' Homepage';
 				}
 
-				if ($pageForPosts === $resultPostId) {
-					$iconPost = '<span class="dashicons dashicons-admin-post"></span>';
-					$resultToShow .= ' / '.$iconPost.' Posts page';
+                if ($pageForPosts === $resultPostId) {
+                    $iconPost = '<span class="dashicons dashicons-admin-post"></span>';
+                    $resultToShow .= ' / ' . $iconPost . ' Posts page';
 				}
 
-				$results[] = array(
+                $results[] = array(
 					'id'    => $resultPostId,
 					'label' => $resultToShow,
 					'link'  => get_the_permalink()
                 );
 			}
-			wp_reset_postdata();
+            wp_reset_postdata();
 		}
 
-		if (empty($results)) {
-			echo 'no_results';
-			wp_die();
+        if (empty($results)) {
+            echo 'no_results';
+            wp_die();
 		}
 
-		echo wp_json_encode($results);
-		wp_die();
+        echo wp_json_encode($results);
+        wp_die();
     }
 }

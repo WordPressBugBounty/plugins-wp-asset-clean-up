@@ -11,6 +11,11 @@ use WpAssetCleanUp\OptimiseAssets\CriticalCss;
  */
 class StoredProDataTransfer
 {
+    /**
+     * Map the import/export section keys to their stored option suffixes.
+     *
+     * @return array
+     */
     private static function optionMap()
     {
         return array(
@@ -22,10 +27,17 @@ class StoredProDataTransfer
         );
     }
 
-    /** Validate recognized sections before any part of the import is written. */
+    /**
+     * Validate recognized sections before any part of the import is written.
+     *
+     * @param array $valuesArray
+     *
+     * @return string Error message, or an empty string when valid.
+     */
     public static function validateImport($valuesArray)
     {
         $error = __('The stored Pro configuration in the import file is invalid. No data was imported.', 'wp-asset-clean-up');
+
         foreach (self::optionMap() as $key => $suffix) {
             if (array_key_exists($key, $valuesArray) && ! is_array($valuesArray[$key])
                 && ! in_array($valuesArray[$key], array(null, false, ''), true)) {
@@ -33,13 +45,14 @@ class StoredProDataTransfer
             }
         }
         foreach (array('terms_metas' => 'term', 'users_metas' => 'user') as $key => $type) {
-            if ( ! array_key_exists($key, $valuesArray) || in_array($valuesArray[$key], array(null, false, ''), true)) {
+            if ( ! array_key_exists($key, $valuesArray) || in_array($valuesArray[$key], array(null, false, ''), true) ) {
                 continue;
             }
-            if ( ! is_array($valuesArray[$key])) {
+            if ( ! is_array($valuesArray[$key]) ) {
                 return $error;
             }
             $idKey = $type . '_id';
+
             foreach ($valuesArray[$key] as $row) {
                 if ( ! is_array($row) || ! isset($row[$idKey], $row['meta_key']) || ! array_key_exists('meta_value', $row)
                     || ! (is_int($row[$idKey]) || (is_string($row[$idKey]) && ctype_digit($row[$idKey])))
@@ -168,7 +181,14 @@ class StoredProDataTransfer
         return $valuesArray;
     }
 
-    /** Compatibility entry point; validation belongs to the shared importer. */
+    /**
+     * Compatibility entry point; validation belongs to the shared importer.
+     *
+     * @param string $error
+     * @param array  $valuesArray
+     *
+     * @return string
+     */
     public static function validateAlternativeAssetsImport($error, $valuesArray)
     {
         return \WpAssetCleanUp\Admin\AlternativeAssetsTransfer::validateImport($error, $valuesArray);
@@ -182,8 +202,11 @@ class StoredProDataTransfer
      */
     public static function filterImportAfterPostTypeExceptions($importedList, $valuesArray)
     {
-        if (self::validateImport($valuesArray) !== '') { return $importedList; }
+        if (self::validateImport($valuesArray) !== '') {
+            return $importedList;
+        }
         $stored = false;
+
         foreach (self::optionMap() as $key => $suffix) {
             if (isset($valuesArray[$key]) && is_array($valuesArray[$key])) {
                 Misc::addUpdateOption(WPACU_PLUGIN_ID . '_' . $suffix, wp_json_encode($valuesArray[$key]));
@@ -240,14 +263,21 @@ class StoredProDataTransfer
      */
     public static function filterImportAfterCommonMetas($importedList, $valuesArray)
     {
-        if (self::validateImport($valuesArray) !== '') { return $importedList; }
-        $criticalCssMetaKey = CriticalCss::getMetaKey();
+        if (self::validateImport($valuesArray) !== '') {
+            return $importedList;
+        }
+        $criticalCssMetaKey           = CriticalCss::getMetaKey();
         $hasDedicatedCriticalCssMetas = ! empty($valuesArray['critical_css_metas']) && is_array($valuesArray['critical_css_metas']);
-        $stored = false;
+        $stored                       = false;
+
         foreach (array('terms_metas' => 'term', 'users_metas' => 'user') as $key => $type) {
-            if (empty($valuesArray[$key])) { continue; }
+            if (empty($valuesArray[$key])) {
+                continue;
+            }
             foreach ($valuesArray[$key] as $row) {
-                if ($hasDedicatedCriticalCssMetas && $row['meta_key'] === $criticalCssMetaKey) { continue; }
+                if ($hasDedicatedCriticalCssMetas && $row['meta_key'] === $criticalCssMetaKey) {
+                    continue;
+                }
                 // WordPress removes one slash layer when saving metadata.
                 update_metadata($type, (int)$row[$type . '_id'], $row['meta_key'], wp_slash((string)$row['meta_value']));
             }

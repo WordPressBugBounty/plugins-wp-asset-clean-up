@@ -10,11 +10,34 @@ use WpAssetCleanUp\Main;
  */
 class FontsGoogleLocal
 {
+    /**
+     *
+     */
     const AUTOMATIC_CRON_HOOK = 'wpassetcleanup_google_fonts_local_process_queue_common';
+
+    /**
+     *
+     */
     const AUTOMATIC_LOCK_OPTION = 'wpassetcleanup_google_fonts_local_common_lock';
+
+    /**
+     *
+     */
     const AUTOMATIC_LOCK_TTL = 1800;
+
+    /**
+     *
+     */
     const AUTOMATIC_BATCH_SIZE = 3;
+
+    /**
+     *
+     */
     const AUTOMATIC_MAINTENANCE_TRANSIENT = 'wpacu_google_fonts_local_common_maintenance';
+
+    /**
+     *
+     */
     const AUTOMATIC_MAINTENANCE_INTERVAL = 21600; // Six hours.
 
     /** @var bool */
@@ -38,7 +61,7 @@ class FontsGoogleLocal
             return false;
         }
 
-        if (! class_exists('WpAssetCleanUp\\Main')) {
+        if ( ! class_exists('WpAssetCleanUp\\Main') ) {
             return false;
         }
 
@@ -84,7 +107,7 @@ class FontsGoogleLocal
 
         add_action('wpacu_google_fonts_local_stylesheet_discovered', array(__CLASS__, 'onStylesheetDiscovered'), 20, 4);
         add_action(self::AUTOMATIC_CRON_HOOK, array(__CLASS__, 'processAutomaticQueue'));
-        add_action('init', array(__CLASS__, 'maybeScheduleAutomaticMaintenance'), 100);
+        add_action('init',     array(__CLASS__, 'maybeScheduleAutomaticMaintenance'), 100);
         add_action('shutdown', array(__CLASS__, 'spawnAutomaticQueueIfNeeded'), PHP_INT_MAX);
         add_filter('wpacu_internal_remove_all_data_for_uninstall_errors', array(__CLASS__, 'cleanupAutomaticQueueForUninstall'));
     }
@@ -94,7 +117,7 @@ class FontsGoogleLocal
      */
     public static function isCommonAutomaticProcessingEnabled()
     {
-        if (! self::isEnabled()) {
+        if ( ! self::isEnabled() ) {
             return false;
         }
 
@@ -133,14 +156,14 @@ class FontsGoogleLocal
      */
     public static function maybeScheduleAutomaticQueue($delay = 5)
     {
-        if (! self::isCommonAutomaticProcessingEnabled()) {
+        if ( ! self::isCommonAutomaticProcessingEnabled() ) {
             return false;
         }
 
-        $delay = max(0, min(86400, (int) $delay));
-        $now = self::now();
+        $delay           = max(0, min(86400, (int) $delay));
+        $now             = self::now();
         $targetTimestamp = $now + $delay;
-        $nextTimestamp = wp_next_scheduled(self::AUTOMATIC_CRON_HOOK);
+        $nextTimestamp   = wp_next_scheduled(self::AUTOMATIC_CRON_HOOK);
 
         if ($nextTimestamp !== false) {
             $nextTimestamp = (int) $nextTimestamp;
@@ -162,6 +185,7 @@ class FontsGoogleLocal
             }
 
             $remainingTimestamp = wp_next_scheduled(self::AUTOMATIC_CRON_HOOK);
+
             if ($remainingTimestamp !== false && (int) $remainingTimestamp > $targetTimestamp) {
                 return false;
             }
@@ -260,11 +284,12 @@ class FontsGoogleLocal
      */
     public static function processAutomaticQueue()
     {
-        if (! self::isCommonAutomaticProcessingEnabled()) {
+        if ( ! self::isCommonAutomaticProcessingEnabled() ) {
             return false;
         }
 
         $lockToken = self::acquireAutomaticLock();
+
         if ($lockToken === '') {
             return false;
         }
@@ -276,6 +301,7 @@ class FontsGoogleLocal
 
             foreach ($candidateKeys as $key) {
                 $entry = FontsGoogleLocalRegistry::getEntry($key);
+
                 if (empty($entry) || empty($entry['url'])) {
                     continue;
                 }
@@ -298,7 +324,7 @@ class FontsGoogleLocal
 
             $followUpDelay = 0;
 
-            if (! empty(FontsGoogleLocalRegistry::getProcessCandidates(1, 0))) {
+            if ( ! empty(FontsGoogleLocalRegistry::getProcessCandidates(1, 0)) ) {
                 $followUpDelay = 15;
             }
 
@@ -309,6 +335,7 @@ class FontsGoogleLocal
             }
 
             $deferredDelay = self::getNextDeferredAutomaticDelay();
+
             if ($deferredDelay > 0) {
                 $followUpDelay = $followUpDelay === 0
                     ? $deferredDelay
@@ -344,12 +371,13 @@ class FontsGoogleLocal
      */
     public static function filterStyleLoaderSrc($src)
     {
-        if (! is_string($src) || stripos($src, 'fonts.googleapis.com') === false || self::preventRuntimeChange()) {
+        if ( ! is_string($src) || stripos($src, 'fonts.googleapis.com') === false || self::preventRuntimeChange() ) {
             return $src;
         }
 
         $settings = Main::instance()->settings;
-        if (! empty($settings['google_fonts_combine'])) {
+
+        if ( ! empty($settings['google_fonts_combine']) ) {
             return $src;
         }
 
@@ -360,28 +388,36 @@ class FontsGoogleLocal
      * Record canonical Google stylesheet references without changing delivery.
      * This remains active when Local Hosting is disabled so Remove Specific can
      * build an inventory from remote Google requests.
+     *
+     * @param string $content
+     * @param string $context "html" or another source context such as "style_loader_src"
+     *
+     * @return string The unchanged content
      */
     public static function discoverContent($content, $context = 'html')
     {
-        if (! is_string($content) || $content === '' || stripos($content, 'fonts.googleapis.com') === false) {
+        if ( ! is_string($content) || $content === '' || stripos($content, 'fonts.googleapis.com') === false ) {
             return $content;
         }
 
         $references = FontsGoogleLocalUrl::extractStylesheetReferences($content, $context === 'html');
+
         foreach ($references as $reference) {
             $stylesheetUrl = $reference['url'];
-            $discovery = FontsGoogleLocalRegistry::discover(
+            $discovery     = FontsGoogleLocalRegistry::discover(
                 $stylesheetUrl,
                 self::getCurrentUserAgent(),
                 self::getCurrentRequestPath(),
                 'php'
             );
+
             if (empty($discovery['key'])) {
                 continue;
             }
 
             $requestedVariants = FontsGoogleRemove::extractVariantsFromStylesheetUrl($stylesheetUrl);
-            if (! empty($requestedVariants)) {
+
+            if ( ! empty($requestedVariants) ) {
                 FontsGoogleLocalRegistry::storeValidatedVariants($discovery['key'], $requestedVariants, 'remote');
             }
         }
@@ -417,7 +453,7 @@ class FontsGoogleLocal
             return $content;
         }
 
-        $userAgent = self::getCurrentUserAgent();
+        $userAgent   = self::getCurrentUserAgent();
         $requestPath = self::getCurrentRequestPath();
 
         foreach (array_reverse($references) as $reference) {
@@ -469,6 +505,7 @@ class FontsGoogleLocal
 
             if ($localCssUrl !== '') {
                 $content = FontsGoogleLocalUrl::replaceReference($content, $reference, $localCssUrl);
+
                 if (isset($_GET['wpacu_debug'])) {
                     \WpAssetCleanUp\DebugOptimizationDetails::recordDebug(
                         'css',
@@ -514,7 +551,7 @@ class FontsGoogleLocal
      */
     public static function mapReadyFontFileUrl($fontUrl)
     {
-        if (! self::isEnabled() || ! class_exists(__NAMESPACE__ . '\\FontsGoogleLocalCache')) {
+        if ( ! self::isEnabled() || ! class_exists(__NAMESPACE__ . '\\FontsGoogleLocalCache') ) {
             return $fontUrl;
         }
 
@@ -527,7 +564,7 @@ class FontsGoogleLocal
      */
     public static function getAssetOptimizationCacheSuffix()
     {
-        if (! self::isEnabled()) {
+        if ( ! self::isEnabled() ) {
             return '';
         }
 
@@ -597,11 +634,11 @@ class FontsGoogleLocal
      */
     private static function getNextDeferredAutomaticDelay()
     {
-        $now = self::now();
+        $now           = self::now();
         $nextTimestamp = 0;
 
         foreach (FontsGoogleLocalRegistry::getEntries() as $entry) {
-            if (! is_array($entry) || empty($entry['status'])) {
+            if ( ! is_array($entry) || empty($entry['status']) ) {
                 continue;
             }
 
@@ -609,12 +646,13 @@ class FontsGoogleLocal
 
             if ($entry['status'] === 'error') {
                 $retryAt = isset($entry['next_retry_at']) ? (int) $entry['next_retry_at'] : 0;
+
                 if ($retryAt > $now) {
                     $candidateTimestamp = $retryAt;
                 }
             } elseif ($entry['status'] === 'processing') {
                 $processingAt = isset($entry['processing_at']) ? (int) $entry['processing_at'] : 0;
-                $staleAt = $processingAt > 0
+                $staleAt      = $processingAt > 0
                     ? $processingAt + FontsGoogleLocalRegistry::PROCESSING_STALE_AFTER
                     : 0;
 
@@ -649,7 +687,7 @@ class FontsGoogleLocal
      */
     private static function acquireAutomaticLock()
     {
-        $now = self::now();
+        $now     = self::now();
         $current = get_option(self::AUTOMATIC_LOCK_OPTION, false);
 
         if ($current !== false) {
@@ -665,7 +703,7 @@ class FontsGoogleLocal
         }
 
         $token = hash('sha256', $now . '|' . uniqid('', true) . '|' . mt_rand());
-        $lock = array('created_at' => $now, 'token' => $token);
+        $lock  = array('created_at' => $now, 'token' => $token);
 
         return add_option(self::AUTOMATIC_LOCK_OPTION, $lock, '', 'no') ? $token : '';
     }

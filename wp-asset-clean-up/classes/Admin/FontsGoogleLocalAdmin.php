@@ -14,9 +14,24 @@ use WpAssetCleanUp\OptimiseAssets\FontsGoogleRemove;
  */
 class FontsGoogleLocalAdmin
 {
+    /**
+     *
+     */
     const MAX_KEY_PAGE_SCAN_URLS = 30;
+
+    /**
+     *
+     */
     const AJAX_ACTION = 'wpassetcleanup_google_fonts_local_manage';
+
+    /**
+     *
+     */
     const NONCE_ACTION = 'wpacu_google_fonts_local_manage';
+
+    /**
+     *
+     */
     const MANUAL_RETRY_AFTER = 3600;
 
     /**
@@ -36,9 +51,9 @@ class FontsGoogleLocalAdmin
      */
     public static function getAdminConfig()
     {
-        $entries = array();
+        $entries      = array();
         $entriesByKey = array();
-        $keys = array(
+        $keys         = array(
             'pending'    => array(),
             'processing' => array(),
             'error'      => array(),
@@ -47,7 +62,7 @@ class FontsGoogleLocalAdmin
         );
 
         foreach (FontsGoogleLocalRegistry::getEntries() as $key => $entry) {
-            if (! is_string($key) || ! preg_match('/^[a-f0-9]{64}$/', $key) || ! is_array($entry)) {
+            if ( ! is_string($key) || ! preg_match('/^[a-f0-9]{64}$/', $key) || ! is_array($entry) ) {
                 continue;
             }
 
@@ -56,13 +71,15 @@ class FontsGoogleLocalAdmin
                 : 'pending';
 
             $paths = array();
-            if (! empty($entry['paths']) && is_array($entry['paths'])) {
+
+            if ( ! empty($entry['paths']) && is_array($entry['paths']) ) {
                 foreach (array_slice($entry['paths'], 0, FontsGoogleLocalRegistry::MAX_PATH_SAMPLES) as $path) {
-                    if (! is_scalar($path)) {
+                    if ( ! is_scalar($path) ) {
                         continue;
                     }
 
                     $path = self::cleanPathForDisplay((string) $path);
+
                     if ($path !== '' && ! in_array($path, $paths, true)) {
                         $paths[] = $path;
                     }
@@ -152,6 +169,7 @@ class FontsGoogleLocalAdmin
         if (get_option('show_on_front') === 'page') {
             foreach (array('page_on_front', 'page_for_posts') as $pageOption) {
                 $pageId = (int) get_option($pageOption);
+
                 if ($pageId > 0) {
                     $urls[] = get_permalink($pageId);
                 }
@@ -159,7 +177,7 @@ class FontsGoogleLocalAdmin
         }
 
         foreach (array('page', 'post', 'product') as $postType) {
-            if (! post_type_exists($postType)) {
+            if ( ! post_type_exists($postType) ) {
                 continue;
             }
 
@@ -176,7 +194,7 @@ class FontsGoogleLocalAdmin
                 'update_post_term_cache' => false,
             ));
 
-            if (! empty($postIds[0])) {
+            if ( ! empty($postIds[0]) ) {
                 $urls[] = get_permalink($postIds[0]);
             }
 
@@ -200,13 +218,13 @@ class FontsGoogleLocalAdmin
      */
     public static function ajaxManage()
     {
-        if (! Menu::userCanAccessPlugin()) {
+        if ( ! Menu::userCanAccessPlugin() ) {
             wp_send_json_error(array(
                 'message' => __('You are not allowed to manage the local Google Fonts cache.', 'wp-asset-clean-up'),
             ), 403);
         }
 
-        if (! check_ajax_referer(self::NONCE_ACTION, 'nonce', false)) {
+        if ( ! check_ajax_referer(self::NONCE_ACTION, 'nonce', false) ) {
             wp_send_json_error(array(
                 'message' => __('The security check failed. Refresh the Settings page and try again.', 'wp-asset-clean-up'),
             ), 403);
@@ -316,7 +334,7 @@ class FontsGoogleLocalAdmin
      */
     private static function getKeysByStatus($status, $limit)
     {
-        $keys = array();
+        $keys  = array();
         $limit = max(1, min(FontsGoogleLocalRegistry::MAX_ITEMS, (int) $limit));
 
         foreach (FontsGoogleLocalRegistry::getEntries() as $key => $entry) {
@@ -340,13 +358,14 @@ class FontsGoogleLocalAdmin
      */
     private static function getValidEntryForOperation($key, $requiredStatus)
     {
-        if (! preg_match('/^[a-f0-9]{64}$/', (string) $key)) {
+        if ( ! preg_match('/^[a-f0-9]{64}$/', (string) $key) ) {
             wp_send_json_error(array(
                 'message' => __('The selected Google Fonts configuration is not valid.', 'wp-asset-clean-up'),
             ), 400);
         }
 
         $entry = FontsGoogleLocalRegistry::getEntry($key);
+
         if (empty($entry) || ! isset($entry['status']) || $entry['status'] !== $requiredStatus) {
             wp_send_json_error(array(
                 'message' => __('The selected Google Fonts configuration is no longer in the expected state.', 'wp-asset-clean-up'),
@@ -364,7 +383,7 @@ class FontsGoogleLocalAdmin
      */
     private static function buildOperationPayload($extra, $retryAttempted = false)
     {
-        $config = self::getAdminConfig();
+        $config  = self::getAdminConfig();
         $payload = array(
             'summary'           => $config['summary'],
             'keys'              => $config['keys'],
@@ -386,8 +405,9 @@ class FontsGoogleLocalAdmin
      */
     private static function buildSpecificInventoryPayload($retryAttempted = false)
     {
-        $inventory = FontsGoogleRemove::getSpecificVariantInventoryByStatus();
+        $inventory       = FontsGoogleRemove::getSpecificVariantInventoryByStatus();
         $selectedRuleMap = array();
+
         foreach (FontsGoogleRemove::getSpecificRules() as $selectedRule) {
             $selectedRuleMap[strtolower($selectedRule)] = true;
         }
@@ -408,7 +428,7 @@ class FontsGoogleLocalAdmin
                 'italic'              => __('Italic', 'wp-asset-clean-up'),
                 'deliveredByGoogle'   => __('Delivered by Google', 'wp-asset-clean-up'),
                 'localCopy'           => __('Local copy', 'wp-asset-clean-up'),
-                'previouslyDiscovered'=> __('Previously discovered', 'wp-asset-clean-up'),
+                'previouslyDiscovered' => __('Previously discovered', 'wp-asset-clean-up'),
                 'emptyTitle'          => __('No Google Fonts variants have been discovered yet.', 'wp-asset-clean-up'),
                 'emptyDescription'    => __('Visit the front-end pages that use Google Fonts, then return here. Detected stylesheet configurations are used to build this list.', 'wp-asset-clean-up'),
                 'selectionCount'      => __('variants selected for removal', 'wp-asset-clean-up'),
@@ -427,24 +447,27 @@ class FontsGoogleLocalAdmin
             }
 
             foreach ($inventory[$status] as $family => $variants) {
-                if (! is_scalar($family) || ! is_array($variants)) {
+                if ( ! is_scalar($family) || ! is_array($variants) ) {
                     continue;
                 }
 
                 $family = self::cleanSingleLine((string) $family, 1000);
+
                 if ($family === '') {
                     continue;
                 }
 
-                $sources = array();
+                $sources        = array();
                 $stylesheetUrls = array();
+
                 if ($status === 'failed' && ! empty($inventory['failed_urls'][$family]) && is_array($inventory['failed_urls'][$family])) {
                     foreach ($inventory['failed_urls'][$family] as $stylesheetUrl) {
-                        if (! is_string($stylesheetUrl)) {
+                        if ( ! is_string($stylesheetUrl) ) {
                             continue;
                         }
-                        $stylesheetUrl = trim($stylesheetUrl);
+                        $stylesheetUrl      = trim($stylesheetUrl);
                         $stylesheetUrlParts = wp_parse_url($stylesheetUrl);
+
                         if (is_array($stylesheetUrlParts)
                             && isset($stylesheetUrlParts['scheme'], $stylesheetUrlParts['host'])
                             && strtolower($stylesheetUrlParts['scheme']) === 'https'
@@ -456,23 +479,26 @@ class FontsGoogleLocalAdmin
                     }
                 }
                 $normalizedVariants = array();
+
                 foreach ($variants as $token => $variant) {
-                    if (! is_string($token) || ! is_array($variant)) {
+                    if ( ! is_string($token) || ! is_array($variant) ) {
                         continue;
                     }
 
                     $decodedToken = FontsGoogleRemove::decodeSpecificRule($token);
+
                     if (empty($decodedToken)) {
                         continue;
                     }
 
                     $weight = self::cleanSingleLine($decodedToken['weight'], 20);
-                    $style = $decodedToken['style'] === 'italic' ? 'italic' : 'normal';
+                    $style  = $decodedToken['style'] === 'italic' ? 'italic' : 'normal';
+
                     if ($weight === '') {
                         continue;
                     }
 
-                    if (! empty($variant['sources']) && is_array($variant['sources'])) {
+                    if ( ! empty($variant['sources']) && is_array($variant['sources']) ) {
                         foreach ($variant['sources'] as $source) {
                             if ($source === 'local' || $source === 'remote') {
                                 $sources[$source] = true;
@@ -491,7 +517,7 @@ class FontsGoogleLocalAdmin
                     );
                 }
 
-                if (! empty($normalizedVariants)) {
+                if ( ! empty($normalizedVariants) ) {
                     $payload[$status][] = array(
                         'family'   => $family,
                         'sources'  => array_values(array_keys($sources)),
@@ -556,7 +582,7 @@ class FontsGoogleLocalAdmin
      */
     private static function cleanPathForDisplay($path)
     {
-        $path = self::cleanSingleLine($path, 1000);
+        $path                 = self::cleanSingleLine($path, 1000);
         $questionMarkPosition = strpos($path, '?');
 
         if ($questionMarkPosition !== false) {

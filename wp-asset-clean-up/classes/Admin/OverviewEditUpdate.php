@@ -73,7 +73,7 @@ class OverviewEditUpdate
             )
         );
 
-        if ( ! empty($dataToClear['handle']) && is_array($dataToClear['handle'])) {
+        if ( ! empty($dataToClear['handle']) && is_array($dataToClear['handle']) ) {
             $updatedRules['cleared'] = $this->processHandlesDataToClear($dataToClear['handle'], $updatedRules['cleared']);
         }
 
@@ -463,7 +463,7 @@ class OverviewEditUpdate
             return false;
         }
 
-        if ( ! in_array($clearFor, array('front', 'dash'), true)) {
+        if ( ! in_array($clearFor, array('front', 'dash'), true) ) {
             return false;
         }
 
@@ -472,7 +472,7 @@ class OverviewEditUpdate
 
         $isTextareaRule = in_array($ruleKey, array('unload_via_regex', 'load_via_regex'), true);
 
-        if ( ! is_array($valuesToClear)) {
+        if ( ! is_array($valuesToClear) ) {
             $valuesToClear = array($valuesToClear);
         }
 
@@ -529,7 +529,7 @@ class OverviewEditUpdate
          *
          * the rule might only exist in "status".
          */
-        if ( ! empty($pluginRuleData['status']) && is_array($pluginRuleData['status'])) {
+        if ( ! empty($pluginRuleData['status']) && is_array($pluginRuleData['status']) ) {
             foreach ($pluginRuleData['status'] as $statusIndex => $statusValue) {
                 if ($statusValue === $ruleKey && in_array('1', $valuesToClearClean, true)) {
                     unset($pluginRuleData['status'][$statusIndex]);
@@ -571,7 +571,7 @@ class OverviewEditUpdate
             if (empty($pluginRuleData[$ruleKey]['values'])) {
                 unset($pluginRuleData[$ruleKey]);
 
-                if ( ! empty($pluginRuleData['status']) && is_array($pluginRuleData['status'])) {
+                if ( ! empty($pluginRuleData['status']) && is_array($pluginRuleData['status']) ) {
                     $pluginRuleData['status'] = array_values(array_diff($pluginRuleData['status'], array($ruleKey)));
 
                     if (empty($pluginRuleData['status'])) {
@@ -593,7 +593,7 @@ class OverviewEditUpdate
         if ($clearWholeValueRule) {
             unset($pluginRuleData[$ruleKey]);
 
-            if ( ! empty($pluginRuleData['status']) && is_array($pluginRuleData['status'])) {
+            if ( ! empty($pluginRuleData['status']) && is_array($pluginRuleData['status']) ) {
                 $pluginRuleData['status'] = array_values(array_diff($pluginRuleData['status'], array($ruleKey)));
 
                 if (empty($pluginRuleData['status'])) {
@@ -612,7 +612,7 @@ class OverviewEditUpdate
          *
          * In DB they are stored in ['value'] as a newline-separated string.
          */
-        if ( ! $clearWholeValueRule && isset($pluginRuleData[$ruleKey]['value']) && is_string($pluginRuleData[$ruleKey]['value'])) {
+        if ( ! $clearWholeValueRule && isset($pluginRuleData[$ruleKey]['value']) && is_string($pluginRuleData[$ruleKey]['value']) ) {
             $oldTextareaValue = $pluginRuleData[$ruleKey]['value'];
 
             $existingLines = preg_split('/\r\n|\r|\n/', $oldTextareaValue);
@@ -636,7 +636,7 @@ class OverviewEditUpdate
             if (empty($newLines)) {
                 unset($pluginRuleData[$ruleKey]);
 
-                if ( ! empty($pluginRuleData['status']) && is_array($pluginRuleData['status'])) {
+                if ( ! empty($pluginRuleData['status']) && is_array($pluginRuleData['status']) ) {
                     $pluginRuleData['status'] = array_values(array_diff($pluginRuleData['status'], array($ruleKey)));
 
                     if (empty($pluginRuleData['status'])) {
@@ -668,7 +668,7 @@ class OverviewEditUpdate
             $changed = true;
         }
 
-        if ( ! $changed) {
+        if ( ! $changed ) {
             return false;
         }
 
@@ -760,7 +760,7 @@ class OverviewEditUpdate
             $criticalCssDataToClear
         );
 
-        if ( ! empty($clearedCriticalCssRules)) {
+        if ( ! empty($clearedCriticalCssRules) ) {
             $clearedRules['critical_css'] = array_merge(
                 $clearedRules['critical_css'],
                 $clearedCriticalCssRules
@@ -1089,14 +1089,15 @@ class OverviewEditUpdate
         $ruleParentValue = sanitize_text_field(wp_unslash($ruleParentValue));
 
         if ($ruleKey === 'alternative_asset') {
-            if ( ! \WpAssetCleanUp\Menu::userCanManageAlternativeAssets()) {
+            if ( ! \WpAssetCleanUp\Menu::userCanManageAlternativeAssets() ) {
                 return false;
             }
-            if ( ! preg_match('/^[1-9][0-9]*$/D', $value)) {
+            if ( ! preg_match('/^[1-9][0-9]*$/D', $value) ) {
                 return false;
             }
-            $alternative = \WpAssetCleanUp\OptimiseAssets\AlternativeAssets::getRule((int)$value);
+            $alternative     = \WpAssetCleanUp\OptimiseAssets\AlternativeAssets::getRule((int)$value);
             $alternativeType = $assetType === 'styles' ? 'css' : 'js';
+
             if ( ! $alternative || ! \WpAssetCleanUp\OptimiseAssets\AlternativeAssets::supportsAssetType($alternativeType)
                 || $alternative['type'] !== $alternativeType || $alternative['handle'] !== $handle) {
                 return false;
@@ -1222,7 +1223,7 @@ class OverviewEditUpdate
         $optionName = WPACU_PLUGIN_ID . '_post_type_via_tax_load_exceptions';
         $json       = get_option($optionName);
 
-        if (! $json) {
+        if ( ! $json ) {
             return false;
         }
 
@@ -1275,7 +1276,7 @@ class OverviewEditUpdate
         $optionName = WPACU_PLUGIN_ID . '_bulk_unload';
         $json       = get_option($optionName);
 
-        if (! $json) {
+        if ( ! $json ) {
             return false;
         }
 
@@ -1328,7 +1329,7 @@ class OverviewEditUpdate
     {
         $json = get_option($optionName);
 
-        if (! $json) {
+        if ( ! $json ) {
             return false;
         }
 
@@ -1362,7 +1363,7 @@ class OverviewEditUpdate
     {
         $json = get_option($optionName);
 
-        if (! $json) {
+        if ( ! $json ) {
             return false;
         }
 
@@ -1375,7 +1376,7 @@ class OverviewEditUpdate
         $target =& $list;
 
         foreach ($path as $pathPart) {
-            if (! isset($target[$pathPart]) || ! is_array($target[$pathPart])) {
+            if ( ! isset($target[$pathPart]) || ! is_array($target[$pathPart]) ) {
                 return false;
             }
 
@@ -1406,7 +1407,7 @@ class OverviewEditUpdate
     {
         $json = get_option($optionName);
 
-        if (! $json) {
+        if ( ! $json ) {
             return false;
         }
 
@@ -1419,14 +1420,14 @@ class OverviewEditUpdate
         $target =& $list;
 
         foreach ($path as $pathPart) {
-            if (! isset($target[$pathPart]) || ! is_array($target[$pathPart])) {
+            if ( ! isset($target[$pathPart]) || ! is_array($target[$pathPart]) ) {
                 return false;
             }
 
             $target =& $target[$pathPart];
         }
 
-        if (! array_key_exists($handle, $target)) {
+        if ( ! array_key_exists($handle, $target) ) {
             return false;
         }
 
@@ -1498,7 +1499,7 @@ class OverviewEditUpdate
      */
     private function removeHandleFromMetaList($json, $assetType, $handle, $updateCallback)
     {
-        if (! $json) {
+        if ( ! $json ) {
             return false;
         }
 
@@ -1532,7 +1533,7 @@ class OverviewEditUpdate
         $optionName = WPACU_PLUGIN_ID . '_global_data';
         $json       = get_option($optionName);
 
-        if (! $json) {
+        if ( ! $json ) {
             return false;
         }
 
@@ -1546,7 +1547,7 @@ class OverviewEditUpdate
             return false;
         }
 
-        if (! array_key_exists($handle, $list[$assetType][$globalKey])) {
+        if ( ! array_key_exists($handle, $list[$assetType][$globalKey]) ) {
             return false;
         }
 
@@ -1621,7 +1622,7 @@ class OverviewEditUpdate
      */
     private function removeScriptAttributeFromJson($json, $handle, $attribute, $updateCallback, $bulkType = '')
     {
-        if (! $json) {
+        if ( ! $json ) {
             return false;
         }
 
@@ -1716,7 +1717,7 @@ class OverviewEditUpdate
      */
     private function removeScriptAttributeNoLoadFromJson($json, $handle, $attribute, $updateCallback)
     {
-        if (! $json) {
+        if ( ! $json ) {
             return false;
         }
 
@@ -1768,7 +1769,7 @@ class OverviewEditUpdate
         $optionName = WPACU_PLUGIN_ID . '_global_data';
         $json       = get_option($optionName);
 
-        if (! $json) {
+        if ( ! $json ) {
             return false;
         }
 
@@ -1924,7 +1925,7 @@ class OverviewEditUpdate
         $details     = array();
         $appendItems = function ($items, $type, $for) use (&$details) {
             foreach ($items as $item) {
-                if ( ! is_array($item)) {
+                if ( ! is_array($item) ) {
                     continue;
                 }
 
@@ -1968,6 +1969,7 @@ class OverviewEditUpdate
         $summaryLines = array();
 
         $totalClearedHandles = count($clearedHandles);
+
         if ($totalClearedHandles > 0) {
             $summaryLines[] = sprintf(
                 _n('%d CSS/JS handle rule was cleared.', '%d CSS/JS handle rules were cleared.', $totalClearedHandles, 'wp-asset-clean-up'),
@@ -1976,6 +1978,7 @@ class OverviewEditUpdate
         }
 
         $totalClearedPlugins = count($clearedPlugins);
+
         if ($totalClearedPlugins > 0) {
             $summaryLines[] = sprintf(
                 _n('%d plugin rule was cleared.', '%d plugin rules were cleared.', $totalClearedPlugins, 'wp-asset-clean-up'),
@@ -1984,6 +1987,7 @@ class OverviewEditUpdate
         }
 
         $totalClearedPageOptions = count($clearedPageOptions);
+
         if ($totalClearedPageOptions > 0) {
             $summaryLines[] = sprintf(
                 _n('%d page option rule was cleared.', '%d page option rules were cleared.', $totalClearedPageOptions, 'wp-asset-clean-up'),
@@ -1992,6 +1996,7 @@ class OverviewEditUpdate
         }
 
         $totalClearedCriticalCss = count($clearedCriticalCss);
+
         if ($totalClearedCriticalCss > 0) {
             $summaryLines[] = sprintf(
                 _n('%d Critical CSS rule was cleared.', '%d Critical CSS rules were cleared.', $totalClearedCriticalCss, 'wp-asset-clean-up'),
@@ -2000,6 +2005,7 @@ class OverviewEditUpdate
         }
 
         $totalEditedHandles = count($editedHandles);
+
         if ($totalEditedHandles > 0) {
             $summaryLines[] = sprintf(
                 _n('%d CSS/JS handle setting was updated.', '%d CSS/JS handle settings were updated.', $totalEditedHandles, 'wp-asset-clean-up'),
@@ -2141,10 +2147,10 @@ class OverviewEditUpdate
 
                         $parentValueOutput = 'Archive page for the following post type: <strong>' . esc_html($archivePostType) . '</strong>';
                     } else {
-                        $parentValueOutput = '<strong>'.esc_html($parentValueOutput).'</strong>';
+                        $parentValueOutput = '<strong>' . esc_html($parentValueOutput) . '</strong>';
                     }
 
-                    $outputHandleProcess .= ': '.$parentValueOutput;
+                    $outputHandleProcess .= ': ' . $parentValueOutput;
                 }
 
                 if ( ! in_array($ruleKey, self::getRuleKeysNoValuePrint()) ) {
@@ -2455,7 +2461,8 @@ class OverviewEditUpdate
     }
 
     /**
-     * @param mixed $value
+     * @param mixed  $value
+     * @param string $ruleKey
      *
      * @return string
      */
@@ -2469,7 +2476,7 @@ class OverviewEditUpdate
             $postIds    = array_values(array_unique(array_filter(array_map('absint', $postIds))));
             $postLabels = Overview::getPostLabelsByIds($postIds);
 
-            if ( ! empty($postLabels)) {
+            if ( ! empty($postLabels) ) {
                 $postValues = array();
 
                 foreach ($postIds as $postId) {
@@ -2487,7 +2494,7 @@ class OverviewEditUpdate
 
             $termLabels = Overview::getTaxonomyTermLabelsByTermTaxonomyIds($termTaxonomyIds);
 
-            if ( ! empty($termLabels)) {
+            if ( ! empty($termLabels) ) {
                 $value = implode("\n", $termLabels);
             }
         } elseif (is_array($value)) {
@@ -2508,7 +2515,7 @@ class OverviewEditUpdate
 
         if (in_array($ruleKey, array('unload_via_tax', 'load_via_tax')) && substr($value, -4) === '_all') {
             $replaceThis = substr($value, 0, -4);
-            $replaceWith = '<strong>'.$replaceThis.'</strong>';
+            $replaceWith = '<strong>' . $replaceThis . '</strong>';
 
             $value = str_replace($replaceThis, $replaceWith, $value);
         }

@@ -4,14 +4,44 @@ namespace WpAssetCleanUp\Admin;
 /** Mutual exclusion for a site's read-modify-write operations. */
 class SiteOptionLock
 {
+    /**
+     * @var array
+     */
     private static $held = array();
+
+    /**
+     * @var string
+     */
     private static $resetDomain = '';
 
+    /**
+     * @var string|null
+     */
     private $name;
+
+    /**
+     * @var \wpdb|null
+     */
     private $database;
+
+    /**
+     * @var resource|null
+     */
     private $file;
+
+    /**
+     * @var SiteOptionRowLock|null
+     */
     private $rowLock;
+
+    /**
+     * @var \wpdb|false|null
+     */
     private $namedPeer;
+
+    /**
+     * @var string|false|null
+     */
     private $namedPeerId;
 
     /**
@@ -29,20 +59,24 @@ class SiteOptionLock
         global $wpdb;
 
         self::$resetDomain = '';
+
         if (isset(self::$held[$name])) {
             return false;
         }
 
         $guard = new self();
+
         if (defined('DB_ENGINE') && DB_ENGINE === 'sqlite' && defined('FQDB')) {
             if ( ! $allowFallback || ! function_exists('fopen') || ! function_exists('flock') || ! function_exists('fclose') ) {
                 return false;
             }
             $guard->file = @fopen(FQDB . '.' . $name . '.lock', 'c');
+
             if ( ! $guard->file ) {
                 return false;
             }
             $deadline = microtime(true) + $timeout;
+
             while ( ! flock($guard->file, LOCK_EX | LOCK_NB) ) {
                 if (microtime(true) >= $deadline) {
                     return false;
@@ -57,6 +91,7 @@ class SiteOptionLock
                 $wpdb->send_reads_to_masters();
             }
             $guard->name = $name;
+
             if ( ! $guard->acquireDatabaseLock($wpdb, $timeout, $allowFallback, $forUninstall) ) {
                 return false;
             }
@@ -83,14 +118,17 @@ class SiteOptionLock
         $previous = $wpdb->suppress_errors(true);
         try {
             $namedDb = $wpdb;
+
             if ($forUninstall && strpos($this->name, 'wpacu_license_') === 0 && in_array(true, self::$held, true)) {
                 $version = $wpdb->get_var('SELECT VERSION()');
+
                 if ($version === null) {
                     return false;
                 }
                 // Before MySQL 5.7.5 a second named lock silently releases the first.
                 if (stripos($version, 'MariaDB') === false && version_compare($version, '5.7.5', '<')) {
                     $this->namedPeer = SiteOptionRowLock::openPeer($wpdb);
+
                     if ( ! $this->namedPeer ) {
                         self::stopForSingleLockServer();
                     }
@@ -103,8 +141,10 @@ class SiteOptionLock
                 $this->namedPeerId = self::verifyNamedPeer($wpdb, $namedDb);
             }
             $result = $namedDb->get_var($namedDb->prepare('SELECT GET_LOCK(%s, %d)', $this->name, $timeout));
+
             if ((string)$result === '1') {
                 $this->database = $namedDb;
+
                 if ($namedDb !== $wpdb && $this->namedPeerId === false) {
                     self::stopForSingleLockServer();
                 }
@@ -116,6 +156,7 @@ class SiteOptionLock
             $key    = '_' . WPACU_PLUGIN_ID . '_mutex_backend_' . $domain;
             $query  = $wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $key);
             $mode   = $wpdb->get_var($query);
+
             if ($wpdb->last_error !== '') {
                 return false;
             }
@@ -143,6 +184,7 @@ class SiteOptionLock
             }
             if ($mode === 'row' || ! $this->database) {
                 $this->rowLock = SiteOptionRowLock::connect($wpdb);
+
                 if ( ! $this->rowLock ) {
                     return false;
                 }
@@ -154,11 +196,13 @@ class SiteOptionLock
                      ON DUPLICATE KEY UPDATE option_name = option_name",
                     $key, $proposed
                 ));
+
                 if ($inserted === false) {
                     return false;
                 }
                 wp_cache_delete('notoptions', 'options');
                 $mode = $wpdb->get_var($query);
+
                 if ($mode !== $proposed) {
                     // A concurrent first user won the election. Retry using the committed backend.
                     return false;
@@ -185,6 +229,7 @@ class SiteOptionLock
     private static function verifyNamedPeer($writer, $peer)
     {
         $probe = 'wpacu_' . wp_generate_uuid4();
+
         if ((string)$peer->get_var($peer->prepare('SELECT GET_LOCK(%s, 0)', $probe)) !== '1') {
             return false;
         }
@@ -228,6 +273,7 @@ class SiteOptionLock
         $prefix = '_' . WPACU_PLUGIN_ID . '_mutex_backend_';
         $keys   = $wpdb->prepare('option_name IN (%s, %s)', $prefix . 'manager', $prefix . 'license');
         $count  = $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->options} WHERE $keys");
+
         if ($count === null || $wpdb->last_error !== '') {
             return false;
         }
@@ -243,6 +289,7 @@ class SiteOptionLock
                 $wpdb->suppress_errors($previous);
             }
             $connection = $wpdb->get_var('SELECT CONNECTION_ID()');
+
             if ( ! $connection || (int)$count !== 2 ) {
                 return false;
             }
@@ -266,6 +313,7 @@ class SiteOptionLock
             return false;
         }
         $deleted = $wpdb->query("DELETE FROM {$wpdb->options} WHERE $keys");
+
         if ($deleted === false || (int)$deleted !== (int)$count) {
             return false;
         }
@@ -292,6 +340,7 @@ class SiteOptionLock
         }
 
         $point = 'wpacu_' . str_replace('-', '', wp_generate_uuid4());
+
         if ($wpdb->query('SAVEPOINT ' . $point) === false) {
             return false;
         }
@@ -318,6 +367,7 @@ class SiteOptionLock
         }
 
         $handle = $wpdb->dbh;
+
         if ($handle instanceof \mysqli) {
             try {
                 return $handle->error === $wpdb->last_error ? (int)$handle->errno : 0;
@@ -343,6 +393,7 @@ class SiteOptionLock
     private static function unsupportedFunction($wpdb)
     {
         $errno = self::lastErrorNumber($wpdb);
+
         if ($errno === 1305) {
             return true;
         }
@@ -350,6 +401,7 @@ class SiteOptionLock
             return false;
         }
         $error = $wpdb->last_error;
+
         if (preg_match('/denied|permission|privilege|not allowed|timeout|connection/i', $error)) {
             return false;
         }
@@ -437,6 +489,7 @@ class SiteOptionLock
         }
         if ($this->database !== null) {
             $query = $this->database->prepare('SELECT IS_USED_LOCK(%s) = CONNECTION_ID()', $this->name);
+
             if ($this->namedPeer !== null) {
                 $query .= $this->database->prepare(' AND CONNECTION_ID() = %d', $this->namedPeerId);
             }

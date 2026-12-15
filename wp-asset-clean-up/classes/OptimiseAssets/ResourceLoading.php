@@ -171,7 +171,7 @@ REGEXP;
      */
     public static function applyChangesToMatchedImgTag($imgTag, $imageIndex, $allChanges, $extraReferences = array())
     {
-        if ( ! is_array($allChanges)) {
+        if ( ! is_array($allChanges) ) {
             return $imgTag;
         }
 
@@ -180,7 +180,7 @@ REGEXP;
              * [START] "Image Attributes" sub-tab changes
             */
             if ($mainRuleKey === 'attr') {
-                if ( ! is_array($rules)) {
+                if ( ! is_array($rules) ) {
                     continue;
                 }
 
@@ -189,7 +189,7 @@ REGEXP;
                 // then loading="lazy" will be replaced by loading="eager"
                 // The granular control in "Image Attributes" will always be priorital over any automatic rule
                 foreach ($rules as $rule) {
-                    if ( ! is_array($rule)) {
+                    if ( ! is_array($rule) ) {
                         continue;
                     }
 
@@ -219,7 +219,7 @@ REGEXP;
             * [START] "Lazy Load" sub-tab changes
             */
             if ($mainRuleKey === 'lazy_load') {
-                if ( ! is_array($rules)) {
+                if ( ! is_array($rules) ) {
                     continue;
                 }
 
@@ -317,7 +317,7 @@ REGEXP;
      */
     public static function imageAttributeRuleMatchesImgTag($imgTag, $rule)
     {
-        if ( ! is_array($rule)) {
+        if ( ! is_array($rule) ) {
             return false;
         }
 
@@ -483,7 +483,7 @@ REGEXP;
             return false;
         }
 
-        $delimiter = $pattern[0];
+        $delimiter        = $pattern[0];
         $lastDelimiterPos = self::findLastUnescapedDelimiter($pattern, $delimiter);
 
         if ($lastDelimiterPos === false || $lastDelimiterPos === 0) {
@@ -541,16 +541,16 @@ REGEXP;
     public static function normalizeResourceLoadingImagesSettings($settings)
     {
         // No values yet
-        if (MiscArray::isEmpty($settings, self::$settingKey.'.images', true)) {
+        if (MiscArray::isEmpty($settings, self::$settingKey . '.images', true)) {
             return $settings;
         }
 
         // Already migrated
-        if ( MiscArray::isValid($settings, self::$settingKey.'.images.attr', true) ) {
+        if ( MiscArray::isValid($settings, self::$settingKey . '.images.attr', true) ) {
             return $settings;
         }
 
-        $maybeOldImagesEnabled = MiscArray::getValue($settings, self::$settingKey.'._enabled', true);
+        $maybeOldImagesEnabled = MiscArray::getValue($settings, self::$settingKey . '._enabled', true);
 
         $oldImagesData = array();
 
@@ -609,7 +609,7 @@ REGEXP;
      */
     public static function alterHtmlSource($htmlSource)
     {
-        if (! $htmlSource || stripos($htmlSource, '<img') === false) {
+        if ( ! $htmlSource || stripos($htmlSource, '<img') === false ) {
             return $htmlSource;
         }
 

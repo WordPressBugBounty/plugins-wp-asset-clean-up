@@ -258,11 +258,14 @@ SQL;
     }
 
     /**
+     * @param bool $respectWorkspace When true, also require the CSS/JS Manager to be the active front-end workspace
+     *
      * @return bool
      */
     public static function showAssetsManagerInFrontend($respectWorkspace = true)
     {
         $automatic = ! empty(self::instance()->settings['frontend_show']);
+
         if ((! $automatic && ! apply_filters('wpacu_internal_open_assets_on_request', false)) || !self::canShowFrontendManager()
             || !AssetsManager::currentUserCanViewAssetsList()) {
             return false;
@@ -356,24 +359,34 @@ SQL;
     {
         // Remove any assets from the list in case there are any load exceptions detected
         if ($ruleType === 'load_exception') {
-            $this->loadExceptionsPageLevel      = $this->getLoadExceptionsPageLevel(self::$vars['for_type'], self::$vars['current_post_id']);
-            $this->loadExceptionsLoggedInGlobal = is_user_logged_in() ? $this->getHandleLoadLoggedIn() : $this->loadExceptionsLoggedInGlobal;
-            $this->loadExceptionsPostType       = $this->getLoadExceptionsPostType(self::$vars['current_post_type']);
+            $this->loadExceptionsPageLevel = $this->getLoadExceptionsPageLevel(self::$vars['for_type'], self::$vars['current_post_id']);
+            $this->loadExceptionsPostType  = $this->getLoadExceptionsPostType(self::$vars['current_post_type']);
 
-            $anyAssetsLoadExceptions = ( ! empty( $this->loadExceptionsPageLevel[ $assetType ] )
-                || ( ! empty( $this->loadExceptionsLoggedInGlobal[ $assetType ] ) )
-                || ( ! empty( $this->loadExceptionsPostType[$assetType] ) )
+            $exceptionLists = array(
+                $this->loadExceptionsPageLevel[$assetType],
+                $this->loadExceptionsPostType[$assetType]
             );
 
-            if ( $anyAssetsLoadExceptions ) {
-               foreach ( $list as $handleKey => $handle ) {
-                  $loadAssetAsException = in_array( $handle, $this->loadExceptionsPageLevel[ $assetType ] )  // 1) per page, per group pages OR
-                        || in_array( $handle, $this->loadExceptionsPostType[ $assetType ] ) // 2) On all pages belonging to a specific post type
-                        || ( in_array( $handle, $this->loadExceptionsLoggedInGlobal[ $assetType ] ) && is_user_logged_in() ); // 3) site-wide if the user is logged-in
-                  if ( $loadAssetAsException ) {
-                     unset( $list[ $handleKey ] );
-                  }
-               }
+            if (is_user_logged_in()) {
+                $this->loadExceptionsLoggedInGlobal = $this->getHandleLoadLoggedIn();
+                $exceptionLists[]                   = $this->loadExceptionsLoggedInGlobal[$assetType];
+            }
+
+            // A stored integer 1 matches "1", while "01" is a separate handle.
+            $exceptionHandles = array();
+
+            foreach ($exceptionLists as $handles) {
+                if ( is_array($handles) && ! empty($handles) ) {
+                    $exceptionHandles += array_fill_keys($handles, true);
+                }
+            }
+
+            if ( ! empty($exceptionHandles) ) {
+                foreach ($list as $handleKey => $handle) {
+                    if (isset($exceptionHandles[$handle])) {
+                        unset($list[$handleKey]);
+                    }
+                }
             }
         }
 
@@ -643,7 +656,7 @@ SQL;
 
         $existingListAllJson = get_option( WPACU_PLUGIN_ID . '_bulk_unload');
 
-        if (! $existingListAllJson) {
+        if ( ! $existingListAllJson ) {
             return $existingListEmpty;
         }
 
@@ -765,12 +778,12 @@ SQL;
 
            if (is_array($assetsInfoTransientArray) && ! empty($assetsInfoTransientArray)) {
               foreach ($assetsInfoTransientArray as $assetKeyTransient => $handlesList) {
-                 if (! in_array($assetKeyTransient, array('styles', 'scripts'))) {
+                 if ( ! in_array($assetKeyTransient, array('styles', 'scripts')) ) {
                     continue;
                  }
 
                  foreach ($handlesList as $handleName => $handleData) {
-                    if (! isset($assetsInfo[$assetKeyTransient][$handleName])) {
+                    if ( ! isset($assetsInfo[$assetKeyTransient][$handleName]) ) {
                        $assetsInfo[$assetKeyTransient][$handleName] = $handleData;
                     }
                  }
@@ -873,7 +886,7 @@ SQL;
         // Backward compatibility with the old signature: ($postId, $returnAsArray).
         if (is_bool($fetchFrom)) {
             $returnAsArray = $fetchFrom;
-            $fetchFrom = 'front';
+            $fetchFrom     = 'front';
         }
 
         $fetchFrom = in_array($fetchFrom, array('front', 'dash'), true) ? $fetchFrom : 'front';
@@ -1020,7 +1033,7 @@ SQL;
                 }
             }
 
-            if ( ! empty($assetsUnloadedOnTheFly['styles']) || ! empty($assetsUnloadedOnTheFly['scripts'])) {
+            if ( ! empty($assetsUnloadedOnTheFly['styles']) || ! empty($assetsUnloadedOnTheFly['scripts']) ) {
                 ObjectCache::wpacu_cache_add('wpacu_assets_unloaded_list_page_request', $assetsUnloadedOnTheFly);
             }
             /* [END] Unload CSS/JS on page request for debugging purposes */
@@ -1106,6 +1119,7 @@ SQL;
         // It has to be a single page (no "Posts page")
         if (($this->currentPostId < 1) && MainFront::isSingularPage()) {
             global $post;
+
             $this->currentPostId = isset($post->ID) ? $post->ID : 0;
         }
 
@@ -1131,7 +1145,7 @@ SQL;
 
         $currentPost = get_post($currentPostId);
 
-        if (! $currentPost instanceof \WP_Post) {
+        if ( ! $currentPost instanceof \WP_Post ) {
             return null;
         }
 
@@ -1161,16 +1175,16 @@ SQL;
     {
        $validJson = $notEmpty = true;
 
-       if (! $existingListJson) {
+       if ( ! $existingListJson ) {
           $existingList = $existingListEmpty;
-          $notEmpty = false;
+          $notEmpty     = false;
        } elseif (is_array($existingListJson)) {
           $existingList = $existingListJson;
        } else {
           $existingList = is_string($existingListJson) ? json_decode($existingListJson, true) : null;
 
           if (wpacuJsonLastError() !== JSON_ERROR_NONE || ! is_array($existingList)) {
-             $validJson = false;
+             $validJson    = false;
              $existingList = $existingListEmpty;
           }
        }
@@ -1216,10 +1230,10 @@ SQL;
      */
     public function preventAssetsSettings($ignoreList = array())
     {
-        if (!is_admin() && !empty($GLOBALS['wpacu_debug_page_options']['no_assets_settings'])) {
+        if ( ! is_admin() && !empty($GLOBALS['wpacu_debug_page_options']['no_assets_settings']) ) {
             return true;
         }
-       $keyToCheck = 'wpacu_prevent_assets_settings_'.implode('_', $ignoreList);
+       $keyToCheck = 'wpacu_prevent_assets_settings_' . implode('_', $ignoreList);
 
        if ( isset($GLOBALS[$keyToCheck]) ) {
           return $GLOBALS[$keyToCheck];
@@ -1272,7 +1286,7 @@ SQL;
             return WPACU_IS_TEST_MODE_ACTIVE;
         }
 
-        if (! $settings) {
+        if ( ! $settings ) {
             $settings = self::instance()->settings;
         }
 
@@ -1413,11 +1427,13 @@ SQL;
             // Signed base64 cannot contain the prefix. A nested start means
             // the preceding block was incomplete and this end belongs to the last start.
             $nestedStart = strrpos($candidate, $prefix);
+
             if ($nestedStart !== false) {
                 $candidate = substr($candidate, $nestedStart + $prefixLength);
             }
 
             $parts = explode('.', $candidate, 2);
+
             if (count($parts) === 2 && strlen($parts[0]) === 64
                 && hash_equals(self::fetchListSignature($startDelimiter, $challenge, $parts[1]), $parts[0])) {
                 return $parts[1];

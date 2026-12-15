@@ -19,61 +19,61 @@ class Sorting
 	 *
 	 * @return mixed
 	 */
-	public static function sortListByAlpha($list)
+    public static function sortListByAlpha($list)
 	{
-		if ( ! empty($list['styles']) ) {
-			$newStyles = array();
+        if ( ! empty($list['styles']) ) {
+            $newStyles = array();
 
-			foreach ($list['styles'] as $styleObj) {
-				if (! isset($styleObj->handle)) {
-					continue;
+            foreach ($list['styles'] as $styleObj) {
+                if ( ! isset($styleObj->handle) ) {
+                    continue;
 				}
 
-				if ($assetAlt = self::matchesWpCoreCriteria($styleObj, 'styles')) {
-					if (isset($assetAlt->wp)) {
-						$styleObj->wp = true;
+                if ($assetAlt = self::matchesWpCoreCriteria($styleObj, 'styles')) {
+                    if (isset($assetAlt->wp)) {
+                        $styleObj->wp = true;
 					}
 
-					if (isset($assetAlt->ver)) {
-						$styleObj->ver = $assetAlt->ver;
+                    if (isset($assetAlt->ver)) {
+                        $styleObj->ver = $assetAlt->ver;
 					}
 				}
 
-				$newStyles[$styleObj->handle] = $styleObj;
+                $newStyles[$styleObj->handle] = $styleObj;
 			}
 
-			$list['styles'] = $newStyles;
+            $list['styles'] = $newStyles;
 
-			sort($list['styles']);
+            sort($list['styles']);
 		}
 
-		if ( ! empty($list['scripts']) ) {
-			$newScripts = array();
+        if ( ! empty($list['scripts']) ) {
+            $newScripts = array();
 
-			foreach ($list['scripts'] as $scriptObj) {
-				if (! isset($scriptObj->handle)) {
-					continue;
+            foreach ($list['scripts'] as $scriptObj) {
+                if ( ! isset($scriptObj->handle) ) {
+                    continue;
 				}
 
-				if ($assetAlt = self::matchesWpCoreCriteria($scriptObj, 'scripts')) {
-					if (isset($assetAlt->wp)) {
-						$scriptObj->wp = true;
+                if ($assetAlt = self::matchesWpCoreCriteria($scriptObj, 'scripts')) {
+                    if (isset($assetAlt->wp)) {
+                        $scriptObj->wp = true;
 					}
 
-					if (isset($assetAlt->ver)) {
-						$scriptObj->ver = $assetAlt->ver;
+                    if (isset($assetAlt->ver)) {
+                        $scriptObj->ver = $assetAlt->ver;
 					}
 				}
 
-				$newScripts[$scriptObj->handle] = $scriptObj;
+                $newScripts[$scriptObj->handle] = $scriptObj;
 			}
 
-			$list['scripts'] = $newScripts;
+            $list['scripts'] = $newScripts;
 
-			sort($list['scripts']);
+            sort($list['scripts']);
 		}
 
-		return $list;
+        return $list;
 	}
 
 	/**
@@ -83,20 +83,20 @@ class Sorting
 	 *
 	 * @return mixed
 	 */
-	public static function appendLocation($list)
+    public static function appendLocation($list)
 	{
 		foreach (array('styles', 'scripts') as $assetType) {
-			if ( empty( $list[ $assetType ] ) ) {
-				continue;
+            if ( empty( $list[ $assetType ] ) ) {
+                continue;
 			}
 
-			foreach ( $list[$assetType] as $indexNo => $asset ) {
-				$asset = self::appendLocationToAsset($asset, $assetType);
-				$list[$assetType][$indexNo] = $asset;
+            foreach ( $list[$assetType] as $indexNo => $asset ) {
+                $asset = self::appendLocationToAsset($asset, $assetType);
+                $list[$assetType][$indexNo] = $asset;
 			}
 		}
 
-		return $list;
+        return $list;
 	}
 
     /**
@@ -108,7 +108,7 @@ class Sorting
      */
     public static function appendLocationToAsset($asset, $assetType, $forType = 'enqueued')
     {
-        $src = isset($asset->src) ? $asset->src : '';
+        $src          = isset($asset->src) ? $asset->src : '';
         $miscLocalSrc = Misc::getLocalSrcIfExist($src);
 
         if ($assetAlt = self::matchesWpCoreCriteria($asset, $assetType)) {
@@ -126,8 +126,8 @@ class Sorting
         } elseif ($pluginDir = self::matchesPluginCriteria($asset)) {
             // From plugins directory (usually /wp-content/plugins/)
             if ($pluginDir === 'n/a' && $src) {
-                if (strpos($src, '/'.Misc::getPluginsDir().'/') !== false) {
-                    $srcParts = explode('/'.Misc::getPluginsDir().'/', $src);
+                if (strpos($src, '/' . Misc::getPluginsDir() . '/') !== false) {
+                    $srcParts = explode('/' . Misc::getPluginsDir() . '/', $src);
                     list ($pluginDir) = explode('/', $srcParts[1]);
                 } else {
                     $relSrc = str_replace(plugins_url(), '', $src);
@@ -198,28 +198,28 @@ class Sorting
 	 *
 	 * @return bool|object
 	 */
-	public static function matchesWpCoreCriteria($asset, $assetType)
+    public static function matchesWpCoreCriteria($asset, $assetType)
 	{
 		global $wp_version;
 
-		$src = isset($asset->src) ? $asset->src : '';
+        $src = isset($asset->src) ? $asset->src : '';
 
-		$localSrc = $src ? Misc::getLocalSrcIfExist($src) : '';
+        $localSrc = $src ? Misc::getLocalSrcIfExist($src) : '';
 
-		$srcToUse = $src;
+        $srcToUse = $src;
 
-		if (! empty($localSrc) && isset($localSrc['rel_src']) && $localSrc['rel_src']) {
-			$srcToUse = $localSrc['rel_src']; // the relative path
+        if ( ! empty($localSrc) && isset($localSrc['rel_src']) && $localSrc['rel_src'] ) {
+            $srcToUse = $localSrc['rel_src']; // the relative path
 		}
 
-		$isJQueryHandle       = ($assetType === 'scripts') && in_array($asset->handle, array('jquery', 'jquery-core', 'jquery-migrate'));
-		$isJQueryUpdater      = ($assetType === 'scripts' && $src !== '') && strpos($src, '/' . Misc::getPluginsDir( 'dir_name' ) . '/jquery-updater/js/jquery-') !== false;
+        $isJQueryHandle       = ($assetType === 'scripts') && in_array($asset->handle, array('jquery', 'jquery-core', 'jquery-migrate'));
+        $isJQueryUpdater      = ($assetType === 'scripts' && $src !== '') && strpos($src, '/' . Misc::getPluginsDir( 'dir_name' ) . '/jquery-updater/js/jquery-') !== false;
 
-		$startsWithWpIncludes = strncmp($srcToUse, 'wp-includes/', 12) === 0;
-		$startsWithWpAdmin    = strncmp($srcToUse, 'wp-admin/', 9) === 0;
-		$wpCoreOnJetpackCdn   = strpos($src, '.wp.com/c/'.$wp_version.'/wp-includes/') !== false;
+        $startsWithWpIncludes = strncmp($srcToUse, 'wp-includes/', 12) === 0;
+        $startsWithWpAdmin    = strncmp($srcToUse, 'wp-admin/', 9) === 0;
+        $wpCoreOnJetpackCdn   = strpos($src, '.wp.com/c/' . $wp_version . '/wp-includes/') !== false;
 
-		$coreCssHandlesList = <<<LIST
+        $coreCssHandlesList = <<<LIST
 classic-theme-styles
 core-block-supports
 core-block-supports-duotone
@@ -234,33 +234,33 @@ wp-webfonts
 wp-block-post-date
 wp-emoji-styles
 LIST;
-		$cssCoreHandles = array_merge(
+        $cssCoreHandles = array_merge(
 			explode("\n", $coreCssHandlesList),
 			Misc::getWpCoreCssHandlesFromWpIncludesBlocks() // Source: /wp-includes/blocks/
 		);
 
-		$coreJsHandlesList = <<<LIST
+        $coreJsHandlesList = <<<LIST
 admin-bar
 code-editor
 jquery-ui-datepicker
 LIST;
-		$jsCoreHandles = explode("\n", $coreJsHandlesList);
+        $jsCoreHandles = explode("\n", $coreJsHandlesList);
 
-		$isCssCoreHandleFromWpIncludesBlocks = ($assetType === 'styles')  && in_array($asset->handle, $cssCoreHandles);
-		$isJsCoreHandleFromWpIncludesBlocks  = ($assetType === 'scripts') && in_array($asset->handle, $jsCoreHandles);
+        $isCssCoreHandleFromWpIncludesBlocks = ($assetType === 'styles')  && in_array($asset->handle, $cssCoreHandles);
+        $isJsCoreHandleFromWpIncludesBlocks  = ($assetType === 'scripts') && in_array($asset->handle, $jsCoreHandles);
 
 		if ( ! ($isJQueryHandle || $isJQueryUpdater || $startsWithWpIncludes || $startsWithWpAdmin || $isCssCoreHandleFromWpIncludesBlocks || $isJsCoreHandleFromWpIncludesBlocks || $wpCoreOnJetpackCdn) ) {
-			return false; // none of the above conditions matched, thus, this is not a WP core file
+            return false; // none of the above conditions matched, thus, this is not a WP core file
 		}
 
-		$assetAlt = $asset;
+        $assetAlt = $asset;
 
-		if ($wpCoreOnJetpackCdn) {
-			$assetAlt->wp  = true;
-			$assetAlt->ver = $wp_version;
+        if ($wpCoreOnJetpackCdn) {
+            $assetAlt->wp  = true;
+            $assetAlt->ver = $wp_version;
 		}
 
-		return $assetAlt;
+        return $assetAlt;
 	}
 
 	/**
@@ -268,41 +268,41 @@ LIST;
 	 *
 	 * @return bool|string
 	 */
-	public static function matchesPluginCriteria($asset)
+    public static function matchesPluginCriteria($asset)
 	{
-		$src = isset($asset->src) ? $asset->src : '';
+        $src = isset($asset->src) ? $asset->src : '';
 
         // Hardcoded without "src"? It could match a specific pattern
-        if (! $src && (isset($asset->tag_output) && $tagBelongsToArray = HardcodedAssets::belongsTo($asset->tag_output))) {
+        if ( ! $src && (isset($asset->tag_output) && $tagBelongsToArray = HardcodedAssets::belongsTo($asset->tag_output)) ) {
             return $tagBelongsToArray['dir'];
         }
 
-		$isOxygenBuilderPlugin = strpos( $src, '/wp-content/uploads/oxygen/css/' ) !== false;
-		$isElementorPlugin     = strpos( $src, '/wp-content/uploads/elementor/css/' ) !== false;
-		$isWooCommerceInline   = $asset->handle === 'woocommerce-inline';
-		$miscLocalSrc          = Misc::getLocalSrcIfExist($src);
+        $isOxygenBuilderPlugin = strpos( $src, '/wp-content/uploads/oxygen/css/' ) !== false;
+        $isElementorPlugin     = strpos( $src, '/wp-content/uploads/elementor/css/' ) !== false;
+        $isWooCommerceInline   = $asset->handle === 'woocommerce-inline';
+        $miscLocalSrc          = Misc::getLocalSrcIfExist($src);
 
-		$isPlugin = $isOxygenBuilderPlugin ||
+        $isPlugin = $isOxygenBuilderPlugin ||
 		            $isElementorPlugin     ||
 		            $isWooCommerceInline   ||
 		            strpos( $src, plugins_url() ) !== false ||
-		            ((! empty($miscLocalSrc) && strpos($src, '/'.Misc::getPluginsDir().'/') !== false) || strpos($src, '/'.Misc::getPluginsDir().'/') === 0);
+		            ((! empty($miscLocalSrc) && strpos($src, '/' . Misc::getPluginsDir() . '/') !== false) || strpos($src, '/' . Misc::getPluginsDir() . '/') === 0);
 
-		if (! $isPlugin) {
-			return false;
+        if ( ! $isPlugin ) {
+            return false;
 		}
 
-		$pluginDir = 'n/a'; // default
+        $pluginDir = 'n/a'; // default
 
-		if ($isOxygenBuilderPlugin) {
-			$pluginDir = 'oxygen';
+        if ($isOxygenBuilderPlugin) {
+            $pluginDir = 'oxygen';
 		} elseif ($isElementorPlugin) {
-			$pluginDir = 'elementor';
+            $pluginDir = 'elementor';
 		} elseif ($isWooCommerceInline) {
-			$pluginDir = 'woocommerce';
+            $pluginDir = 'woocommerce';
 		}
 
-		return $pluginDir;
+        return $pluginDir;
 	}
 
     /**

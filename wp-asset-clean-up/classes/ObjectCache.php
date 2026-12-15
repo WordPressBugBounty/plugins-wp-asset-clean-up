@@ -90,11 +90,12 @@ class ObjectCache {
 	 *
 	 * @since 2.0.8
 	 */
-	public function __construct() {
-		self::$objNotInitErrorMsg = self::showTextDomainObjNotInitErrorMsg();
+    public function __construct()
+    {
+        self::$objNotInitErrorMsg = self::showTextDomainObjNotInitErrorMsg();
 
-		$this->multisite   = is_multisite();
-		$this->blog_prefix = $this->multisite ? get_current_blog_id() . ':' : '';
+        $this->multisite   = is_multisite();
+        $this->blog_prefix = $this->multisite ? get_current_blog_id() . ':' : '';
 	}
 
     /**
@@ -117,8 +118,9 @@ class ObjectCache {
 	 * @param string $name Property to get.
 	 * @return mixed Property.
 	 */
-	public function __get( $name ) {
-		return $this->$name;
+    public function __get( $name )
+    {
+        return $this->$name;
 	}
 
 	/**
@@ -130,8 +132,9 @@ class ObjectCache {
 	 * @param mixed  $value Property value.
 	 * @return mixed Newly-set property.
 	 */
-	public function __set( $name, $value ) {
-		return $this->$name = $value;
+    public function __set( $name, $value )
+    {
+        return $this->$name = $value;
 	}
 
 	/**
@@ -142,8 +145,9 @@ class ObjectCache {
 	 * @param string $name Property to check if set.
 	 * @return bool Whether the property is set.
 	 */
-	public function __isset( $name ) {
-		return isset( $this->$name );
+    public function __isset( $name )
+    {
+        return isset( $this->$name );
 	}
 
 	/**
@@ -153,8 +157,9 @@ class ObjectCache {
 	 *
 	 * @param string $name Property to unset.
 	 */
-	public function __unset( $name ) {
-		unset( $this->$name );
+    public function __unset( $name )
+    {
+        unset( $this->$name );
 	}
 
 	/**
@@ -172,25 +177,27 @@ class ObjectCache {
 	 * @param int        $expire Optional. When to expire the cache contents. Default 0 (no expiration).
 	 * @return bool True on success, false if cache key and group already exist.
 	 */
-	public function add( $key, $data, $group = 'default', $expire = 0 ) {
-		if ( wp_suspend_cache_addition() ) {
-			return false;
+    public function add( $key, $data, $group = 'default', $expire = 0 )
+    {
+        if ( wp_suspend_cache_addition() ) {
+            return false;
 		}
 
-		if ( empty( $group ) ) {
-			$group = 'default';
+        if ( empty( $group ) ) {
+            $group = 'default';
 		}
 
-		$id = $key;
-		if ( $this->multisite && ! isset( $this->global_groups[ $group ] ) ) {
-			$id = $this->blog_prefix . $key;
+        $id = $key;
+
+        if ( $this->multisite && ! isset( $this->global_groups[ $group ] ) ) {
+            $id = $this->blog_prefix . $key;
 		}
 
-		if ( $this->_exists( $id, $group ) ) {
-			return false;
+        if ( $this->_exists( $id, $group ) ) {
+            return false;
 		}
 
-		return $this->set( $key, $data, $group, (int) $expire );
+        return $this->set( $key, $data, $group, (int) $expire );
 	}
 
 	/**
@@ -200,11 +207,12 @@ class ObjectCache {
 	 *
 	 * @param array $groups List of groups that are global.
 	 */
-	public function add_global_groups( $groups ) {
-		$groups = (array) $groups;
+    public function add_global_groups( $groups )
+    {
+        $groups = (array) $groups;
 
-		$groups              = array_fill_keys( $groups, true );
-		$this->global_groups = array_merge( $this->global_groups, $groups );
+        $groups              = array_fill_keys( $groups, true );
+        $this->global_groups = array_merge( $this->global_groups, $groups );
 	}
 
 	/**
@@ -217,32 +225,33 @@ class ObjectCache {
 	 * @param string     $group  Optional. The group the key is in. Default 'default'.
 	 * @return int|false The item's new value on success, false on failure.
 	 */
-	public function decr( $key, $offset = 1, $group = 'default' ) {
-		if ( empty( $group ) ) {
-			$group = 'default';
+    public function decr( $key, $offset = 1, $group = 'default' )
+    {
+        if ( empty( $group ) ) {
+            $group = 'default';
 		}
 
-		if ( $this->multisite && ! isset( $this->global_groups[ $group ] ) ) {
-			$key = $this->blog_prefix . $key;
+        if ( $this->multisite && ! isset( $this->global_groups[ $group ] ) ) {
+            $key = $this->blog_prefix . $key;
 		}
 
-		if ( ! $this->_exists( $key, $group ) ) {
-			return false;
+        if ( ! $this->_exists( $key, $group ) ) {
+            return false;
 		}
 
-		if ( ! is_numeric( $this->cache[ $group ][ $key ] ) ) {
-			$this->cache[ $group ][ $key ] = 0;
+        if ( ! is_numeric( $this->cache[ $group ][ $key ] ) ) {
+            $this->cache[ $group ][ $key ] = 0;
 		}
 
-		$offset = (int) $offset;
+        $offset = (int) $offset;
 
-		$this->cache[ $group ][ $key ] -= $offset;
+        $this->cache[ $group ][ $key ] -= $offset;
 
-		if ( $this->cache[ $group ][ $key ] < 0 ) {
-			$this->cache[ $group ][ $key ] = 0;
+        if ( $this->cache[ $group ][ $key ] < 0 ) {
+            $this->cache[ $group ][ $key ] = 0;
 		}
 
-		return $this->cache[ $group ][ $key ];
+        return $this->cache[ $group ][ $key ];
 	}
 
 	/**
@@ -257,21 +266,22 @@ class ObjectCache {
 	 * @param bool       $deprecated Optional. Unused. Default false.
 	 * @return bool False if the contents weren't deleted and true on success.
 	 */
-	public function delete( $key, $group = 'default', $deprecated = false ) {
-		if ( empty( $group ) ) {
-			$group = 'default';
+    public function delete( $key, $group = 'default', $deprecated = false )
+    {
+        if ( empty( $group ) ) {
+            $group = 'default';
 		}
 
-		if ( $this->multisite && ! isset( $this->global_groups[ $group ] ) ) {
-			$key = $this->blog_prefix . $key;
+        if ( $this->multisite && ! isset( $this->global_groups[ $group ] ) ) {
+            $key = $this->blog_prefix . $key;
 		}
 
-		if ( ! $this->_exists( $key, $group ) ) {
-			return false;
+        if ( ! $this->_exists( $key, $group ) ) {
+            return false;
 		}
 
-		unset( $this->cache[ $group ][ $key ] );
-		return true;
+        unset( $this->cache[ $group ][ $key ] );
+        return true;
 	}
 
 	/**
@@ -281,10 +291,11 @@ class ObjectCache {
 	 *
 	 * @return true Always returns true.
 	 */
-	public function flush() {
-		$this->cache = array();
+    public function flush()
+    {
+        $this->cache = array();
 
-		return true;
+        return true;
 	}
 
 	/**
@@ -306,28 +317,30 @@ class ObjectCache {
 	 *                           Disambiguates a return of false, a storable value. Default null.
 	 * @return mixed|false The cache contents on success, false on failure to retrieve contents.
 	 */
-	public function get( $key, $group = 'default', $force = false, &$found = null ) {
-		if ( empty( $group ) ) {
-			$group = 'default';
+    public function get( $key, $group = 'default', $force = false, &$found = null )
+    {
+        if ( empty( $group ) ) {
+            $group = 'default';
 		}
 
-		if ( $this->multisite && ! isset( $this->global_groups[ $group ] ) ) {
-			$key = $this->blog_prefix . $key;
+        if ( $this->multisite && ! isset( $this->global_groups[ $group ] ) ) {
+            $key = $this->blog_prefix . $key;
 		}
 
-		if ( $this->_exists( $key, $group ) ) {
-			$found             = true;
-			$this->cache_hits += 1;
-			if ( is_object( $this->cache[ $group ][ $key ] ) ) {
-				return clone $this->cache[ $group ][ $key ];
+        if ( $this->_exists( $key, $group ) ) {
+            $found             = true;
+            $this->cache_hits += 1;
+
+            if ( is_object( $this->cache[ $group ][ $key ] ) ) {
+                return clone $this->cache[ $group ][ $key ];
 			} else {
-				return $this->cache[ $group ][ $key ];
+                return $this->cache[ $group ][ $key ];
 			}
 		}
 
-		$found               = false;
-		$this->cache_misses += 1;
-		return false;
+        $found               = false;
+        $this->cache_misses += 1;
+        return false;
 	}
 
 	/**
@@ -340,32 +353,33 @@ class ObjectCache {
 	 * @param string     $group  Optional. The group the key is in. Default 'default'.
 	 * @return int|false The item's new value on success, false on failure.
 	 */
-	public function incr( $key, $offset = 1, $group = 'default' ) {
-		if ( empty( $group ) ) {
-			$group = 'default';
+    public function incr( $key, $offset = 1, $group = 'default' )
+    {
+        if ( empty( $group ) ) {
+            $group = 'default';
 		}
 
-		if ( $this->multisite && ! isset( $this->global_groups[ $group ] ) ) {
-			$key = $this->blog_prefix . $key;
+        if ( $this->multisite && ! isset( $this->global_groups[ $group ] ) ) {
+            $key = $this->blog_prefix . $key;
 		}
 
-		if ( ! $this->_exists( $key, $group ) ) {
-			return false;
+        if ( ! $this->_exists( $key, $group ) ) {
+            return false;
 		}
 
-		if ( ! is_numeric( $this->cache[ $group ][ $key ] ) ) {
-			$this->cache[ $group ][ $key ] = 0;
+        if ( ! is_numeric( $this->cache[ $group ][ $key ] ) ) {
+            $this->cache[ $group ][ $key ] = 0;
 		}
 
-		$offset = (int) $offset;
+        $offset = (int) $offset;
 
-		$this->cache[ $group ][ $key ] += $offset;
+        $this->cache[ $group ][ $key ] += $offset;
 
-		if ( $this->cache[ $group ][ $key ] < 0 ) {
-			$this->cache[ $group ][ $key ] = 0;
+        if ( $this->cache[ $group ][ $key ] < 0 ) {
+            $this->cache[ $group ][ $key ] = 0;
 		}
 
-		return $this->cache[ $group ][ $key ];
+        return $this->cache[ $group ][ $key ];
 	}
 
 	/**
@@ -381,21 +395,23 @@ class ObjectCache {
 	 * @param int        $expire Optional. When to expire the cache contents. Default 0 (no expiration).
 	 * @return bool False if not exists, true if contents were replaced.
 	 */
-	public function replace( $key, $data, $group = 'default', $expire = 0 ) {
-		if ( empty( $group ) ) {
-			$group = 'default';
+    public function replace( $key, $data, $group = 'default', $expire = 0 )
+    {
+        if ( empty( $group ) ) {
+            $group = 'default';
 		}
 
-		$id = $key;
-		if ( $this->multisite && ! isset( $this->global_groups[ $group ] ) ) {
-			$id = $this->blog_prefix . $key;
+        $id = $key;
+
+        if ( $this->multisite && ! isset( $this->global_groups[ $group ] ) ) {
+            $id = $this->blog_prefix . $key;
 		}
 
-		if ( ! $this->_exists( $id, $group ) ) {
-			return false;
+        if ( ! $this->_exists( $id, $group ) ) {
+            return false;
 		}
 
-		return $this->set( $key, $data, $group, (int) $expire );
+        return $this->set( $key, $data, $group, (int) $expire );
 	}
 
 	/**
@@ -406,13 +422,14 @@ class ObjectCache {
 	 * @deprecated 3.5.0 Use switch_to_blog()
 	 * @see switch_to_blog()
 	 */
-	public function reset() {
-		_deprecated_function( __FUNCTION__, '3.5.0', 'switch_to_blog()' );
+    public function reset()
+    {
+        _deprecated_function( __FUNCTION__, '3.5.0', 'switch_to_blog()' );
 
 		// Clear out non-global caches since the blog ID has changed.
-		foreach ( array_keys( $this->cache ) as $group ) {
-			if ( ! isset( $this->global_groups[ $group ] ) ) {
-				unset( $this->cache[ $group ] );
+        foreach ( array_keys( $this->cache ) as $group ) {
+            if ( ! isset( $this->global_groups[ $group ] ) ) {
+                unset( $this->cache[ $group ] );
 			}
 		}
 	}
@@ -437,21 +454,22 @@ class ObjectCache {
 	 * @param int        $expire Not Used.
 	 * @return true Always returns true.
 	 */
-	public function set( $key, $data, $group = 'default', $expire = 0 ) {
-		if ( empty( $group ) ) {
-			$group = 'default';
+    public function set( $key, $data, $group = 'default', $expire = 0 )
+    {
+        if ( empty( $group ) ) {
+            $group = 'default';
 		}
 
-		if ( $this->multisite && ! isset( $this->global_groups[ $group ] ) ) {
-			$key = $this->blog_prefix . $key;
+        if ( $this->multisite && ! isset( $this->global_groups[ $group ] ) ) {
+            $key = $this->blog_prefix . $key;
 		}
 
-		if ( is_object( $data ) ) {
-			$data = clone $data;
+        if ( is_object( $data ) ) {
+            $data = clone $data;
 		}
 
-		$this->cache[ $group ][ $key ] = $data;
-		return true;
+        $this->cache[ $group ][ $key ] = $data;
+        return true;
 	}
 
 	/**
@@ -462,16 +480,17 @@ class ObjectCache {
 	 *
 	 * @since 2.0.0
 	 */
-	public function stats() {
-		echo '<p>';
-		echo "<strong>Cache Hits:</strong> {$this->cache_hits}<br />";
-		echo "<strong>Cache Misses:</strong> {$this->cache_misses}<br />";
-		echo '</p>';
-		echo '<ul>';
-		foreach ( $this->cache as $group => $cache ) {
-			echo "<li><strong>Group:</strong> $group - ( " . number_format( strlen( serialize( $cache ) ) / KB_IN_BYTES, 2 ) . 'k )</li>';
+    public function stats()
+    {
+        echo '<p>';
+        echo "<strong>Cache Hits:</strong> {$this->cache_hits}<br />";
+        echo "<strong>Cache Misses:</strong> {$this->cache_misses}<br />";
+        echo '</p>';
+        echo '<ul>';
+        foreach ( $this->cache as $group => $cache ) {
+            echo "<li><strong>Group:</strong> $group - ( " . number_format( strlen( serialize( $cache ) ) / KB_IN_BYTES, 2 ) . 'k )</li>';
 		}
-		echo '</ul>';
+        echo '</ul>';
 	}
 
 	/**
@@ -483,9 +502,10 @@ class ObjectCache {
 	 *
 	 * @param int $blog_id Blog ID.
 	 */
-	public function switch_to_blog( $blog_id ) {
-		$blog_id           = (int) $blog_id;
-		$this->blog_prefix = $this->multisite ? $blog_id . ':' : '';
+    public function switch_to_blog( $blog_id )
+    {
+        $blog_id           = (int) $blog_id;
+        $this->blog_prefix = $this->multisite ? $blog_id . ':' : '';
 	}
 
 	/**
@@ -497,8 +517,9 @@ class ObjectCache {
 	 * @param string     $group Cache group for the key existence check.
 	 * @return bool Whether the key exists in the cache for the given group.
 	 */
-	protected function _exists( $key, $group ) {
-		return isset( $this->cache[ $group ] ) && ( isset( $this->cache[ $group ][ $key ] ) || array_key_exists( $key, $this->cache[ $group ] ) );
+    protected function _exists( $key, $group )
+    {
+        return isset( $this->cache[ $group ] ) && ( isset( $this->cache[ $group ][ $key ] ) || array_key_exists( $key, $this->cache[ $group ] ) );
 	}
 
 	/**
@@ -520,10 +541,11 @@ class ObjectCache {
 		 *                           Default 0 (no expiration).
 		 * @return bool True on success, false if cache key and group already exist.
 		 */
-		public static function wpacu_cache_add( $key, $data, $group = '', $expire = 0 ) {
-			global $wpacu_object_cache;
+        public static function wpacu_cache_add( $key, $data, $group = '', $expire = 0 )
+        {
+            global $wpacu_object_cache;
 
-			return $wpacu_object_cache->add( $key, $data, $group, (int) $expire );
+            return $wpacu_object_cache->add( $key, $data, $group, (int) $expire );
 		}
 
 		/**
@@ -539,8 +561,9 @@ class ObjectCache {
 		 *
 		 * @return true Always returns true.
 		 */
-		public static function wpacu_cache_close() {
-			return true;
+        public static function wpacu_cache_close()
+        {
+            return true;
 		}
 
 		/**
@@ -556,12 +579,15 @@ class ObjectCache {
 		 * @param string     $group  Optional. The group the key is in. Default empty.
 		 * @return int|false The item's new value on success, false on failure.
 		 */
-		public static function wpacu_cache_decr( $key, $offset = 1, $group = '' ) {
-            if ( ! self::ensureInitialized(__METHOD__) ) { return; }
+        public static function wpacu_cache_decr( $key, $offset = 1, $group = '' )
+        {
+            if ( ! self::ensureInitialized(__METHOD__) ) {
+                return;
+            }
 
-			global $wpacu_object_cache;
+            global $wpacu_object_cache;
 
-			return $wpacu_object_cache->decr( $key, $offset, $group );
+            return $wpacu_object_cache->decr( $key, $offset, $group );
 		}
 
 		/**
@@ -576,12 +602,15 @@ class ObjectCache {
 		 * @param string     $group Optional. Where the cache contents are grouped. Default empty.
 		 * @return bool True on successful removal, false on failure.
 		 */
-		public static function wpacu_cache_delete( $key, $group = '' ) {
-            if ( ! self::ensureInitialized(__METHOD__) ) { return; }
+        public static function wpacu_cache_delete( $key, $group = '' )
+        {
+            if ( ! self::ensureInitialized(__METHOD__) ) {
+                return;
+            }
 
-			global $wpacu_object_cache;
+            global $wpacu_object_cache;
 
-			return $wpacu_object_cache->delete( $key, $group );
+            return $wpacu_object_cache->delete( $key, $group );
 		}
 
 		/**
@@ -594,12 +623,15 @@ class ObjectCache {
 		 *
 		 * @return bool True on success, false on failure.
 		 */
-		public static function wpacu_cache_flush() {
-            if ( ! self::ensureInitialized(__METHOD__) ) { return; }
+        public static function wpacu_cache_flush()
+        {
+            if ( ! self::ensureInitialized(__METHOD__) ) {
+                return;
+            }
 
-			global $wpacu_object_cache;
+            global $wpacu_object_cache;
 
-			return $wpacu_object_cache->flush();
+            return $wpacu_object_cache->flush();
 		}
 
 		/**
@@ -619,12 +651,15 @@ class ObjectCache {
 		 * @return bool|mixed False on failure to retrieve contents or the cache
 		 *                    contents on success
 		 */
-		public static function wpacu_cache_get( $key, $group = '', $force = false, &$found = null ) {
-            if ( ! self::ensureInitialized(__METHOD__) ) { return; }
+        public static function wpacu_cache_get( $key, $group = '', $force = false, &$found = null )
+        {
+            if ( ! self::ensureInitialized(__METHOD__) ) {
+                return;
+            }
 
-			global $wpacu_object_cache;
+            global $wpacu_object_cache;
 
-			return $wpacu_object_cache->get( $key, $group, $force, $found );
+            return $wpacu_object_cache->get( $key, $group, $force, $found );
 		}
 
 		/**
@@ -640,10 +675,13 @@ class ObjectCache {
 		 * @param string     $group  Optional. The group the key is in. Default empty.
 		 * @return int|false The item's new value on success, false on failure.
 		 */
-		public static function wpacu_cache_incr( $key, $offset = 1, $group = '' ) {
-            if ( ! self::ensureInitialized(__METHOD__) ) { return; }
+        public static function wpacu_cache_incr( $key, $offset = 1, $group = '' )
+        {
+            if ( ! self::ensureInitialized(__METHOD__) ) {
+                return;
+            }
 
-			global $wpacu_object_cache;
+            global $wpacu_object_cache;
 
 			return $wpacu_object_cache->incr( $key, $offset, $group );
 		}
@@ -653,7 +691,8 @@ class ObjectCache {
          *
          * @return bool
          */
-        private static function ensureInitialized( $callingMethod = '' ) {
+        private static function ensureInitialized( $callingMethod = '' )
+        {
             if ( self::isValidObjectCache() ) {
                 return true;
             }
@@ -676,8 +715,9 @@ class ObjectCache {
 		 *
 		 * @global ObjectCache $wpacu_object_cache
 		 */
-		public static function wpacu_cache_init() {
-			$GLOBALS['wpacu_object_cache'] = new self();
+        public static function wpacu_cache_init()
+        {
+            $GLOBALS['wpacu_object_cache'] = new self();
 		}
 
 		/**
@@ -696,12 +736,15 @@ class ObjectCache {
 		 *                           Default 0 (no expiration).
 		 * @return bool False if original value does not exist, true if contents were replaced
 		 */
-		public static function wpacu_cache_replace( $key, $data, $group = '', $expire = 0 ) {
-            if ( ! self::ensureInitialized(__METHOD__) ) { return; }
+        public static function wpacu_cache_replace( $key, $data, $group = '', $expire = 0 )
+        {
+            if ( ! self::ensureInitialized(__METHOD__) ) {
+                return;
+            }
 
-			global $wpacu_object_cache;
+            global $wpacu_object_cache;
 
-			return $wpacu_object_cache->replace( $key, $data, $group, (int) $expire );
+            return $wpacu_object_cache->replace( $key, $data, $group, (int) $expire );
 		}
 
 		/**
@@ -722,10 +765,11 @@ class ObjectCache {
 		 *                           Default 0 (no expiration).
 		 * @return bool True on success, false on failure.
 		 */
-		public static function wpacu_cache_set( $key, $data, $group = '', $expire = 0 ) {
-			global $wpacu_object_cache;
+        public static function wpacu_cache_set( $key, $data, $group = '', $expire = 0 )
+        {
+            global $wpacu_object_cache;
 
-			return $wpacu_object_cache->set( $key, $data, $group, (int) $expire );
+            return $wpacu_object_cache->set( $key, $data, $group, (int) $expire );
 		}
 
 		/**
@@ -740,10 +784,11 @@ class ObjectCache {
 		 *
 		 * @param int $blog_id Site ID.
 		 */
-		public static function wpacu_cache_switch_to_blog( $blog_id ) {
-			global $wpacu_object_cache;
+        public static function wpacu_cache_switch_to_blog( $blog_id )
+        {
+            global $wpacu_object_cache;
 
-			$wpacu_object_cache->switch_to_blog( $blog_id );
+            $wpacu_object_cache->switch_to_blog( $blog_id );
 		}
 
 		/**
@@ -756,10 +801,11 @@ class ObjectCache {
 		 *
 		 * @param string|array $groups A group or an array of groups to add.
 		 */
-		public static function wpacu_cache_add_global_groups( $groups ) {
-			global $wpacu_object_cache;
+        public static function wpacu_cache_add_global_groups( $groups )
+        {
+            global $wpacu_object_cache;
 
-			$wpacu_object_cache->add_global_groups( $groups );
+            $wpacu_object_cache->add_global_groups( $groups );
 		}
 
 		/**
@@ -769,7 +815,8 @@ class ObjectCache {
 		 *
 		 * @param string|array $groups A group or an array of groups to add.
 		 */
-		public static function wpacu_cache_add_non_persistent_groups( $groups ) {
+        public static function wpacu_cache_add_non_persistent_groups( $groups )
+        {
 			// Default cache doesn't persist so nothing to do here.
 		}
 
@@ -792,14 +839,17 @@ class ObjectCache {
 		 *
 		 * @global ObjectCache $wpacu_object_cache Object cache global instance.
 		 */
-		public static function wpacu_cache_reset() {
-			_deprecated_function( __FUNCTION__, '3.5.0', 'ObjectCache::reset()' );
+        public static function wpacu_cache_reset()
+        {
+            _deprecated_function( __FUNCTION__, '3.5.0', 'ObjectCache::reset()' );
 
-            if ( ! self::ensureInitialized(__METHOD__) ) { return; }
+            if ( ! self::ensureInitialized(__METHOD__) ) {
+                return;
+            }
 
-			global $wpacu_object_cache;
+            global $wpacu_object_cache;
 
-			$wpacu_object_cache->reset();
+            $wpacu_object_cache->reset();
 		}
 
 	/**
@@ -807,10 +857,11 @@ class ObjectCache {
 	 *
 	 * @return bool
 	 */
-	public static function isValidObjectCache()
+    public static function isValidObjectCache()
 	{
-		global $wpacu_object_cache;
-		return isset( $wpacu_object_cache ) && ! is_null( $wpacu_object_cache );
+        global $wpacu_object_cache;
+
+        return isset( $wpacu_object_cache ) && ! is_null( $wpacu_object_cache );
 	}
 	/**
 	 * [END] Functions to call (reference: /wp-includes/cache.php)

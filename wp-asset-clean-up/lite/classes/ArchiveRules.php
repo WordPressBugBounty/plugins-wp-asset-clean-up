@@ -23,7 +23,9 @@ class ArchiveRules
         add_filter('wpacu_internal_data_for_non_singular_asset_management', array(__CLASS__, 'managerData'), 30);
         add_filter('wpacu_internal_data_var_template', array(__CLASS__, 'managerData'), 30);
         add_filter('wpacu_internal_assets_manager_text_rules_to_show_in_css_js_manager', array(__CLASS__, 'ruleLabels'));
-        add_filter('wpacu_internal_object_data', array(__CLASS__, 'objectData'), 30);
+        if ( ! is_admin() ) {
+            add_filter('wpacu_internal_object_data', array(__CLASS__, 'objectData'), 30);
+        }
         add_action('wpacu_internal_dashboard_archive_page_update', array(__CLASS__, 'saveDashboard'), 10, 2);
         add_action('wpacu_internal_frontend_update_before_common_updates', array(__CLASS__, 'saveFrontend'));
         add_action('wpacu_pro_frontend_before_asset_list', array(__CLASS__, 'frontendContextNote'));
@@ -191,7 +193,8 @@ class ArchiveRules
         }
 
         $bulk    = Main::instance()->getBulkUnload('taxonomy', $term->taxonomy);
-        $handles = self::handles(isset($bulk[$assetType]) ? $bulk[$assetType] : array());
+        $stored  = self::storedHandles(isset($bulk[$assetType]) ? $bulk[$assetType] : array());
+        $handles = self::handles($stored);
 
         foreach ($handles as $handle) {
             Main::addAssetToUnloadReasonList($handle, $assetType, array(
@@ -247,11 +250,11 @@ class ArchiveRules
             return $data;
         }
 
-        $data['lite_pro_preview_mode']    = false;
-        $data['tax_name']                 = $term->taxonomy;
+        $data['lite_pro_preview_mode']     = false;
+        $data['tax_name']                  = $term->taxonomy;
         $data['is_bulk_unloadable']        = true;
-        $data['bulk_unloaded_type']       = 'taxonomy';
-        $data['bulk_unloaded']['taxonomy'] = Main::instance()->getBulkUnload('taxonomy', $term->taxonomy);
+        $data['bulk_unloaded_type']        = 'taxonomy';
+        $data['bulk_unloaded']['taxonomy'] = self::assetLists(Main::instance()->getBulkUnload('taxonomy', $term->taxonomy));
 
         return $data;
     }
@@ -429,14 +432,16 @@ class ArchiveRules
         $update = new Update();
         $update->updateEverywhereUnloads();
 
+        $unloads    = array();
         $exceptions = array();
         $form       = isset($_POST[WPACU_FORM_ASSETS_POST_KEY]) && is_array($_POST[WPACU_FORM_ASSETS_POST_KEY]) ? $_POST[WPACU_FORM_ASSETS_POST_KEY] : array();
 
         foreach (array('styles', 'scripts') as $type) {
+            $unloads[$type]    = self::handles(isset($assets[$type]) ? $assets[$type] : array());
             $exceptions[$type] = self::handles(isset($_POST['wpacu_' . $type . '_load_it']) ? $_POST['wpacu_' . $type . '_load_it'] : array());
         }
 
-        $lists   = array('_no_load' => self::assetLists($assets), '_load_exceptions' => $exceptions);
+        $lists   = array('_no_load' => $unloads, '_load_exceptions' => $exceptions);
         $termIds = array($term->term_id);
 
         if (wpacuIsPluginActive('sitepress-multilingual-cms/sitepress.php')
@@ -453,8 +458,10 @@ class ArchiveRules
                 foreach (array('styles', 'scripts') as $type) {
                     $represented = self::representedHandles($form, $type, $suffix === '_no_load');
 
-                    foreach (isset($stored[$type]) && is_array($stored[$type]) ? $stored[$type] : array() as $handle) {
-                        if ( is_string($handle) && (strpos($handle, 'wpacu_hardcoded_') === 0 || ! in_array($handle, $represented, true)) ) {
+                    $existing = self::storedHandles(isset($stored[$type]) ? $stored[$type] : array());
+
+                    foreach ($existing as $handle) {
+                        if ( strpos($handle, 'wpacu_hardcoded_') === 0 || ! in_array($handle, $represented, true) ) {
                             $list[$type][] = $handle;
                         }
                     }
@@ -486,8 +493,7 @@ class ArchiveRules
                 $allExceptions[$term->taxonomy] = array();
             }
 
-            $existing = isset($bulk[$type]['taxonomy'][$term->taxonomy]) && is_array($bulk[$type]['taxonomy'][$term->taxonomy])
-                ? array_values(array_filter($bulk[$type]['taxonomy'][$term->taxonomy], 'is_string')) : array();
+            $existing = self::storedHandles(isset($bulk[$type]['taxonomy'][$term->taxonomy]) ? $bulk[$type]['taxonomy'][$term->taxonomy] : array());
             $added    = isset($_POST['wpacu_bulk_unload_' . $type]['taxonomy'][$term->taxonomy]) ? $_POST['wpacu_bulk_unload_' . $type]['taxonomy'][$term->taxonomy] : array();
             $existing = array_unique(array_merge($existing, self::handles($added)));
             $options  = isset($_POST['wpacu_options_taxonomy_' . $type]) && is_array($_POST['wpacu_options_taxonomy_' . $type]) ? $_POST['wpacu_options_taxonomy_' . $type] : array();
@@ -503,8 +509,10 @@ class ArchiveRules
             $savedExceptions = self::handles(isset($form['load_it_tax_type'][$type]) ? $form['load_it_tax_type'][$type] : array());
             $represented     = self::representedHandles($form, $type);
 
-            foreach (isset($allExceptions[$term->taxonomy][$type]) && is_array($allExceptions[$term->taxonomy][$type]) ? $allExceptions[$term->taxonomy][$type] : array() as $handle) {
-                if ( is_string($handle) && (strpos($handle, 'wpacu_hardcoded_') === 0 || ! in_array($handle, $represented, true)) ) {
+            $storedExceptions = self::storedHandles(isset($allExceptions[$term->taxonomy][$type]) ? $allExceptions[$term->taxonomy][$type] : array());
+
+            foreach ($storedExceptions as $handle) {
+                if ( strpos($handle, 'wpacu_hardcoded_') === 0 || ! in_array($handle, $represented, true) ) {
                     $savedExceptions[] = $handle;
                 }
             }
@@ -573,7 +581,28 @@ class ArchiveRules
     }
 
     /**
+     * Older rules can store a numeric handle as an integer. Keep "01" distinct from "1".
+     * Preserve hidden handles on save without accepting them from the form.
+     *
      * @param mixed $value
+     *
+     * @return string[]
+     */
+    private static function storedHandles($value)
+    {
+        $handles = array();
+
+        foreach (is_array($value) ? $value : array() as $handle) {
+            if (is_string($handle) || is_int($handle)) {
+                $handles[] = (string)$handle;
+            }
+        }
+
+        return $handles;
+    }
+
+    /**
+     * @param mixed $value Stored archive rules.
      *
      * @return array
      */
@@ -582,7 +611,8 @@ class ArchiveRules
         $result = array();
 
         foreach (array('styles', 'scripts') as $type) {
-            $result[$type] = self::handles(isset($value[$type]) ? $value[$type] : array());
+            $stored        = self::storedHandles(isset($value[$type]) ? $value[$type] : array());
+            $result[$type] = self::handles($stored);
         }
 
         return $result;
@@ -617,6 +647,8 @@ class ArchiveRules
 
         if ($term) {
             $allExceptions = self::decode(get_option(WPACU_PLUGIN_ID . '_tax_type_load_exceptions'));
+            $type          = $assetTypeS === 'style' ? 'styles' : 'scripts';
+            $exceptions    = self::storedHandles(isset($allExceptions[$term->taxonomy][$type]) ? $allExceptions[$term->taxonomy][$type] : array());
 
             include WPACU_PLUGIN_DIR . '/lite/templates/archive-bulk-load.php';
         }

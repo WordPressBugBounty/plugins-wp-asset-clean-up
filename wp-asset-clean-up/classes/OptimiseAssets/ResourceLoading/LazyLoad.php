@@ -45,6 +45,10 @@ class LazyLoad
      * - alt="loading=eager"
      * - data-info="loading=auto"
      * - data-loading="eager"
+     *
+     * @param string $imgTag
+     *
+     * @return bool
      */
     public static function imgTagHasLoadingAttribute($imgTag)
     {
@@ -64,6 +68,10 @@ class LazyLoad
      * - alt="loading=eager"
      * - data-info="loading=auto"
      * - data-loading="eager"
+     *
+     * @param string $imgTag
+     *
+     * @return string
      */
     public static function setImgTagLoadingLazy($imgTag)
     {
@@ -117,7 +125,7 @@ class LazyLoad
             // It avoids matching alt="loading=lazy", data-info="loading=lazy", data-loading="lazy", etc.
             $hasLoadingLazy = preg_match(self::LOADING_LAZY_SET_IN_TAG_REGEX, $imgTag);
 
-            if ( ! $hasLoadingLazy) {
+            if ( ! $hasLoadingLazy ) {
                 return $imgTag;
             }
         }

@@ -2,7 +2,7 @@
 /*
  * Plugin Name: Asset CleanUp: Page Speed Booster
  * Plugin URI: https://wordpress.org/plugins/wp-asset-clean-up/
- * Version: 1.4.1.0
+ * Version: 1.4.1.1
  * Requires at least: 4.7
  * Requires PHP: 5.6
  * Description: Unload Chosen Scripts & Styles from Posts/Pages to reduce HTTP Requests, Combine/Minify CSS/JS files
@@ -15,7 +15,7 @@
 // On Multisite, a network-active Lite can load before a site-active Pro and
 // must be allowed to become dormant without leaving its version behind.
 if ( ! defined('WPACU_LITE_PLUGIN_VERSION') ) {
-    define('WPACU_LITE_PLUGIN_VERSION', '1.4.1.0');
+    define('WPACU_LITE_PLUGIN_VERSION', '1.4.1.1');
 }
 
 // Exit if accessed directly
@@ -134,6 +134,9 @@ if ( ! defined('WPACU_PLUGIN_ID') ) {
 
 if ( ! defined('WPACU_PLUGIN_SLUG') ) {
     define('WPACU_PLUGIN_SLUG', 'wp-asset-clean-up'); // useful to detect which functions to trigger (e.g. JS files)
+}
+if ( ! defined('WPACU_ANNOUNCEMENTS_FEED_URL') ) {
+    define('WPACU_ANNOUNCEMENTS_FEED_URL', 'https://drm6aghn7w1h8.cloudfront.net/_wpacu-lite-announcements.json');
 }
 
 if ( ! defined('WPACU_PLUGIN_FILE') ) {
@@ -261,6 +264,13 @@ if (WPACU_GET_LOADED_ASSETS_ACTION === true ||
 	add_action('init', static function() {
 		// "Smart Slider 3" & "WP Rocket" compatibility fix | triggered ONLY when the assets are fetched
 		if ( ! function_exists('get_rocket_option') && class_exists( 'NextendSmartSliderWPRocket' ) ) {
+			/**
+			 * Stub for the WP Rocket function expected by Smart Slider 3; always returns an empty string.
+			 *
+			 * @param string $option
+			 *
+			 * @return string
+			 */
 			function get_rocket_option($option) { return ''; }
 		}
 	});

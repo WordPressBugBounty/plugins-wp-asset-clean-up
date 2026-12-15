@@ -97,8 +97,11 @@ if ($data['row']['global_unloaded']) {
                 ?>
                 <?php require WPACU_PLUGIN_DIR . '/templates/_common/asset-manager/load-exception-regex.php'; ?>
                 <?php
-                $isLoadItLoggedIn = in_array($data['row']['obj']->handle, $data['handle_load_logged_in'][$assetType]);
-                if ($isLoadItLoggedIn) { $data['row']['at_least_one_rule_set'] = true; }
+                $isLoadItLoggedIn = $data['row']['is_load_exception_logged_in'];
+
+                if ($isLoadItLoggedIn) {
+                    $data['row']['at_least_one_rule_set'] = true;
+                }
                 ?>
                 <li id="wpacu_load_it_user_logged_in_option_<?php echo $assetTypeS; ?>_<?php echo htmlentities(esc_attr($data['row']['obj']->handle), ENT_QUOTES); ?>">
                     <label><input data-handle="<?php echo htmlentities(esc_attr($data['row']['obj']->handle), ENT_QUOTES); ?>"

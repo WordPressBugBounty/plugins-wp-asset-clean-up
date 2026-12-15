@@ -4,6 +4,9 @@ namespace WpAssetCleanUpLite;
 use WpAssetCleanUp\Menu;
 use WpAssetCleanUpLite\Admin\UpgradeNotices;
 
+/**
+ * Lite-only Dashboard menu changes: the Go Pro page and links, and redirects away from the Pro-only License page.
+ */
 class MenuLite
 {
     /**
@@ -78,6 +81,13 @@ class MenuLite
         return $topAreaLinks;
     }
 
+    /**
+     * Label and Dashicon for the Go Pro link, mentioning the current upgrade discount when one applies.
+     *
+     * @param string $defaultLabel
+     *
+     * @return array The label and the Dashicon class.
+     */
     private static function getUpgradeMenuDetails($defaultLabel)
     {
         $discount = UpgradeNotices::getUpgradeDiscount();

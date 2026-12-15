@@ -4,11 +4,34 @@ namespace WpAssetCleanUp\Admin;
 /** Hold an InnoDB row on a separate connection while wpdb performs ordinary committed option writes. */
 class SiteOptionRowLock
 {
+    /**
+     * @var \wpdb|null
+     */
     private $writer;
+
+    /**
+     * @var string|null
+     */
     private $writerId;
+
+    /**
+     * @var \wpdb|null
+     */
     private $peer;
+
+    /**
+     * @var string|null
+     */
     private $peerId;
+
+    /**
+     * @var string|null
+     */
     private $savepoint;
+
+    /**
+     * @var bool
+     */
     private $stoppedWriter = false;
 
     /**
@@ -38,16 +61,19 @@ class SiteOptionRowLock
             'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s',
             $writer->options
         ));
+
         if (strtolower((string)$engine) !== 'innodb') {
             return false;
         }
 
         $writerIdentity = self::identity($writer);
+
         if ( ! $writerIdentity ) {
             return false;
         }
 
         $peer = self::openPeer($writer);
+
         if ( ! $peer || ! ($peer->dbh instanceof \mysqli) ) {
             return false;
         }
@@ -57,6 +83,7 @@ class SiteOptionRowLock
         $guard->writerId = (string)$writer->dbh->thread_id;
         $guard->peer     = $peer;
         $guard->peerId   = (string)$peer->dbh->thread_id;
+
         if ($guard->writerId === $guard->peerId || self::identity($peer) !== $writerIdentity) {
             return false;
         }
@@ -82,6 +109,7 @@ class SiteOptionRowLock
         $peer        = clone $writer;
         $peer->dbh   = null;
         $peer->ready = false;
+
         if ( ! $peer->db_connect(false) || $peer->dbh === $writer->dbh ) {
             return false;
         }
@@ -99,11 +127,13 @@ class SiteOptionRowLock
     private static function identity($connection)
     {
         $identity = $connection->get_row('SELECT DATABASE() AS db_name, CURRENT_USER() AS account, @@global.read_only AS read_only', ARRAY_A);
+
         if ( ! $identity || empty($identity['db_name']) || (string)$identity['read_only'] !== '0' ) {
             return false;
         }
 
         $server = $connection->get_row("SHOW GLOBAL VARIABLES WHERE Variable_name IN ('server_uuid', 'server_uid')", ARRAY_N);
+
         if ( ! $server || empty($server[1]) ) {
             return false;
         }
@@ -126,11 +156,13 @@ class SiteOptionRowLock
     {
         $peer    = $this->peer;
         $timeout = max(1, (int)$timeout);
+
         if ( ! $this->query('SET SESSION innodb_lock_wait_timeout = ' . $timeout) || ! $this->query('START TRANSACTION') ) {
             return false;
         }
 
         $sql = $peer->prepare("INSERT INTO {$peer->options} (option_name, option_value, autoload) VALUES (%s, '', 'no')", $key . '_held');
+
         if ( ! $this->query($sql) || $peer->dbh->affected_rows !== 1 ) {
             return false;
         }
@@ -139,6 +171,7 @@ class SiteOptionRowLock
         // Normal writers keep the election row until release, even if an uninstall peer disconnects.
         $sql    = $peer->prepare("SELECT option_id, option_value FROM {$peer->options} WHERE option_name = %s", $key);
         $result = $this->query($sql);
+
         if ( ! $result ) {
             return false;
         }
@@ -152,6 +185,7 @@ class SiteOptionRowLock
             // block unrelated WordPress options inserted into an adjacent index gap.
             $sql    = $peer->prepare("SELECT option_name, option_value FROM {$peer->options} WHERE option_id = %d LOCK IN SHARE MODE", $election[0]);
             $result = $this->query($sql);
+
             if ( ! $result ) {
                 return false;
             }
@@ -165,6 +199,7 @@ class SiteOptionRowLock
         // A savepoint after the insert proves both the original transaction
         // and connection still exist. Nothing else uses this private connection.
         $this->savepoint = 'wpacu_' . str_replace('-', '', wp_generate_uuid4());
+
         if ( ! $this->query('SAVEPOINT ' . $this->savepoint) || ! $this->isOwned() ) {
             return false;
         }

@@ -22,11 +22,12 @@ class MinifyCss
      * *
 	 * @return string
      * @noinspection PhpUnusedParameterInspection*/
-	public static function applyMinification($cssContent, $forInlineStyle = false
+    public static function applyMinification($cssContent, $forInlineStyle = false
 		)
 	{
         // The bundled minifier hoists imports and loses conditional clauses.
-        if (OptimizeCss::hasImportRule($cssContent)) {
+        // It also hoists "@import" text found inside comments, e.g. in a license block.
+        if (stripos($cssContent, '@import') !== false || OptimizeCss::hasImportRule($cssContent)) {
             return $cssContent;
         }
 
@@ -34,48 +35,48 @@ class MinifyCss
                 require_once WPACU_PLUGIN_DIR . '/vendor/autoload.php';
             }
 
-			if (class_exists('\MatthiasMullieWpacu\Minify\CSS')) {
-				$sha1OriginalContent = sha1($cssContent);
-				$checkForAlreadyMinifiedShaOne = mb_strlen($cssContent) > 40000;
+            if (class_exists('\MatthiasMullieWpacu\Minify\CSS')) {
+                $sha1OriginalContent           = sha1($cssContent);
+                $checkForAlreadyMinifiedShaOne = mb_strlen($cssContent) > 40000;
 
 				// Let's check if the content is already minified
 				// Save resources as the minifying process can take time if the content is very large
 				// Limit the total number of entries tp 100: if it's more than that, it's likely because there's dynamic JS altering on every page load
-				if ($checkForAlreadyMinifiedShaOne && OptimizeCommon::originalContentIsAlreadyMarkedAsMinified($sha1OriginalContent, 'styles')) {
-						if (isset($_GET['wpacu_debug'])) {
-							if (\WpAssetCleanUp\DebugOptimizationDetails::enabled()) {
-								\WpAssetCleanUp\DebugOptimizationDetails::markCachedMinification();
+                if ($checkForAlreadyMinifiedShaOne && OptimizeCommon::originalContentIsAlreadyMarkedAsMinified($sha1OriginalContent, 'styles')) {
+                        if (isset($_GET['wpacu_debug'])) {
+                            if (\WpAssetCleanUp\DebugOptimizationDetails::enabled()) {
+                                \WpAssetCleanUp\DebugOptimizationDetails::markCachedMinification();
 							}
 						}
-					return $cssContent;
+                    return $cssContent;
 				}
 
 				$cssContentBeforeAnyBugChanges = $cssContent;
 
 				// [CUSTOM BUG FIX]
 				// Encode the special matched content to avoid any wrong minification from the minifier
-				$hasVarWithZeroUnit = false;
+                $hasVarWithZeroUnit = false;
 
-				preg_match_all('#--([a-zA-Z0-9_-]+):(\s+)0(em|ex|%|px|cm|mm|in|pt|pc|ch|rem|vh|vw|vmin|vmax|vm)#', $cssContent, $cssVariablesMatches);
+                preg_match_all('#--([a-zA-Z0-9_-]+):(\s+)0(em|ex|%|px|cm|mm|in|pt|pc|ch|rem|vh|vw|vmin|vmax|vm)#', $cssContent, $cssVariablesMatches);
 
-				if ( ! empty($cssVariablesMatches[0]) ) {
-					$hasVarWithZeroUnit = true;
+                if ( ! empty($cssVariablesMatches[0]) ) {
+                    $hasVarWithZeroUnit = true;
 
-					foreach ($cssVariablesMatches[0] as $zeroUnitMatch) {
-						$cssContent = str_replace( $zeroUnitMatch, '[wpacu]' . base64_encode( $zeroUnitMatch ) . '[/wpacu]', $cssContent );
+                    foreach ($cssVariablesMatches[0] as $zeroUnitMatch) {
+                        $cssContent = str_replace( $zeroUnitMatch, '[wpacu]' . base64_encode( $zeroUnitMatch ) . '[/wpacu]', $cssContent );
 					}
 				}
 
 				// Fix: If the content is something like "calc(50% - 22px) calc(50% - 22px);" then leave it as it is
-				preg_match_all('#calc(|\s+)\((.*?)(;|})#si', $cssContent, $cssCalcMatches);
+                preg_match_all('#calc(|\s+)\((.*?)(;|})#si', $cssContent, $cssCalcMatches);
 
 				$multipleOrSpecificCalcMatches = array(); // with multiple calc() or with at least one calc() that contains new lines
 
-				if ( ! empty($cssCalcMatches[0]) ) {
-					foreach ($cssCalcMatches[0] as $cssCalcMatch) {
-						if (substr_count($cssCalcMatch, 'calc') > 1 || strpos($cssCalcMatch, "\n") !== false) {
-							$cssContent = str_replace( $cssCalcMatch, '[wpacu]' . base64_encode( $cssCalcMatch ) . '[/wpacu]', $cssContent );
-							$multipleOrSpecificCalcMatches[] = $cssCalcMatch;
+                if ( ! empty($cssCalcMatches[0]) ) {
+                    foreach ($cssCalcMatches[0] as $cssCalcMatch) {
+                        if (substr_count($cssCalcMatch, 'calc') > 1 || strpos($cssCalcMatch, "\n") !== false) {
+                            $cssContent = str_replace( $cssCalcMatch, '[wpacu]' . base64_encode( $cssCalcMatch ) . '[/wpacu]', $cssContent );
+                            $multipleOrSpecificCalcMatches[] = $cssCalcMatch;
 						}
 					}
 				}
@@ -86,7 +87,7 @@ class MinifyCss
                 $minifier->setParamType('content');
                 $minifier->add($cssContent);
 
-				if ( $forInlineStyle ) {
+                if ( $forInlineStyle ) {
                     // If the minification is applied for inlined CSS (within STYLE) leave the background URLs unchanged as it sometimes lead to issues
                     $minifier->setImportExtensions(array());
                 }
@@ -95,46 +96,46 @@ class MinifyCss
 
 				// [CUSTOM BUG FIX]
 				// Restore the original content
-				if ($hasVarWithZeroUnit) {
-					foreach ( $cssVariablesMatches[0] as $zeroUnitMatch ) {
-						$zeroUnitMatchAlt = str_replace(': 0', ':0', $zeroUnitMatch); // remove the space
-						$minifiedContent = str_replace( '[wpacu]' . base64_encode( $zeroUnitMatch ) . '[/wpacu]', $zeroUnitMatchAlt, $minifiedContent );
+                if ($hasVarWithZeroUnit) {
+                    foreach ( $cssVariablesMatches[0] as $zeroUnitMatch ) {
+                        $zeroUnitMatchAlt = str_replace(': 0', ':0', $zeroUnitMatch); // remove the space
+                        $minifiedContent = str_replace( '[wpacu]' . base64_encode( $zeroUnitMatch ) . '[/wpacu]', $zeroUnitMatchAlt, $minifiedContent );
 					}
 				}
 
-				if ( ! empty($multipleOrSpecificCalcMatches) ) {
-					foreach ( $multipleOrSpecificCalcMatches as $cssCalcMatch ) {
-						$originalCssCalcMatch = $cssCalcMatch;
-						$cssCalcMatch = preg_replace(array('#calc\(\s+#', '#\s+\);#'), array('calc(', ');'), $originalCssCalcMatch);
-						$cssCalcMatch = str_replace(' ) calc(', ') calc(', $cssCalcMatch);
-						$minifiedContent = str_replace( '[wpacu]' . base64_encode( $originalCssCalcMatch ) . '[/wpacu]', $cssCalcMatch, $minifiedContent );
+                if ( ! empty($multipleOrSpecificCalcMatches) ) {
+                    foreach ( $multipleOrSpecificCalcMatches as $cssCalcMatch ) {
+                        $originalCssCalcMatch = $cssCalcMatch;
+                        $cssCalcMatch         = preg_replace(array('#calc\(\s+#', '#\s+\);#'), array('calc(', ');'), $originalCssCalcMatch);
+                        $cssCalcMatch         = str_replace(' ) calc(', ') calc(', $cssCalcMatch);
+                        $minifiedContent      = str_replace( '[wpacu]' . base64_encode( $originalCssCalcMatch ) . '[/wpacu]', $cssCalcMatch, $minifiedContent );
 					}
 				}
 				// [/CUSTOM BUG FIX]
 
 				// Is there any [wpacu] left? Hmm, the replacement wasn't alright. Make sure to use the original minified version
-				if (strpos($minifiedContent, '[wpacu]') !== false && strpos($minifiedContent, '[/wpacu]') !== false) {
-					$minifier = new \MatthiasMullieWpacu\Minify\CSS();
+                if (strpos($minifiedContent, '[wpacu]') !== false && strpos($minifiedContent, '[/wpacu]') !== false) {
+                    $minifier = new \MatthiasMullieWpacu\Minify\CSS();
                     $minifier->setParamType('content');
                     $minifier->add($cssContentBeforeAnyBugChanges);
 
-					if ( $forInlineStyle ) {
+                    if ( $forInlineStyle ) {
 						// If the minification is applied for inlined CSS (within STYLE) leave the background URLs unchanged as it sometimes leads to issues
-						$minifier->setImportExtensions( array() );
+                        $minifier->setImportExtensions( array() );
 					}
 
-					$minifiedContent = trim( $minifier->minify() );
+                    $minifiedContent = trim( $minifier->minify() );
 				}
 
 				if ($checkForAlreadyMinifiedShaOne && $minifiedContent === $cssContent) {
 					// If the resulting content is the same, mark it as minified to avoid the minify process next time
-					OptimizeCommon::originalContentMarkAsAlreadyMinified( $sha1OriginalContent, 'styles' );
+                    OptimizeCommon::originalContentMarkAsAlreadyMinified( $sha1OriginalContent, 'styles' );
 				}
 
 				return $minifiedContent;
 			}
 
-			return $cssContent;
+            return $cssContent;
 
 		}
 
@@ -212,13 +213,13 @@ class MinifyCss
 	 *
 	 * @return mixed|string
 	 */
-	public static function minifyInlineStyleTags($htmlSource)
+    public static function minifyInlineStyleTags($htmlSource)
 	{
-		if (stripos($htmlSource, '<style') === false) {
-			return $htmlSource; // no STYLE tags
+        if (stripos($htmlSource, '<style') === false) {
+            return $htmlSource; // no STYLE tags
 		}
 
-		$skipTagsContaining = apply_filters('wpacu_internal_minify_css_inline_style_skip_tags_containing', array(
+        $skipTagsContaining = apply_filters('wpacu_internal_minify_css_inline_style_skip_tags_containing', array(
 			'data-wpacu-skip',
 			'astra-theme-css-inline-css',
 			'astra-edd-inline-css',
@@ -232,55 +233,55 @@ class MinifyCss
 			// already minified/optimized since the INLINE was generated from the cached file
 		));
 
-		$fetchType = 'regex';
+        $fetchType = 'regex';
 
 		if ( $fetchType === 'regex' ) {
 			preg_match_all( '@(<style[^>]*?>).*?</style>@si', $htmlSource, $matchesStyleTags, PREG_SET_ORDER );
 			if ( $matchesStyleTags === null ) {
-				return $htmlSource;
+                return $htmlSource;
 			}
 
-			foreach ($matchesStyleTags as $matchedStyle) {
-				if ( ! (isset($matchedStyle[0]) && $matchedStyle[0]) ) {
-					continue;
+            foreach ($matchesStyleTags as $matchedStyle) {
+                if ( ! (isset($matchedStyle[0]) && $matchedStyle[0]) ) {
+                    continue;
 				}
 
-				$originalTag = $matchedStyle[0];
+                $originalTag = $matchedStyle[0];
 
-				if (substr($originalTag, -strlen('></style>')) === strtolower('></style>')) {
+                if (substr($originalTag, -strlen('></style>')) === strtolower('></style>')) {
 					// No empty STYLE tags
-					continue;
+                    continue;
 				}
 
 				// No need to use extra resources as the tag is already minified
-				if ( preg_match( '(' . implode( '|', $skipTagsContaining ) . ')', $originalTag ) ) {
-					continue;
+                if ( preg_match( '(' . implode( '|', $skipTagsContaining ) . ')', $originalTag ) ) {
+                    continue;
 				}
 
-				$tagOpen = $matchedStyle[1];
+                $tagOpen = $matchedStyle[1];
 
-				$withTagOpenStripped = substr($originalTag, strlen($tagOpen));
-				$originalTagContents = substr($withTagOpenStripped, 0, -strlen('</style>'));
+                $withTagOpenStripped = substr($originalTag, strlen($tagOpen));
+                $originalTagContents = substr($withTagOpenStripped, 0, -strlen('</style>'));
 
-				if ( $originalTagContents ) {
-					$newTagContents = OptimizeCss::maybeAlterContentForInlineStyleTag( $originalTagContents, true, array( 'just_minify' ) );
+                if ( $originalTagContents ) {
+                    $newTagContents = OptimizeCss::maybeAlterContentForInlineStyleTag( $originalTagContents, true, array( 'just_minify' ) );
 
 					// Only comments or no content added to the inline STYLE tag? Strip it completely to reduce the number of DOM elements
-					if ( $newTagContents === '/**/' || ! $newTagContents ) {
-						$htmlSource = str_replace( '>' . $originalTagContents . '</', '></', $htmlSource );
+                    if ( $newTagContents === '/**/' || ! $newTagContents ) {
+                        $htmlSource = str_replace( '>' . $originalTagContents . '</', '></', $htmlSource );
 
-						preg_match( '#<style.*?>#si', $originalTag, $matchFromStyle );
+                        preg_match( '#<style.*?>#si', $originalTag, $matchFromStyle );
 
-						if ( isset( $matchFromStyle[0] ) && $styleTagWithoutContent = $matchFromStyle[0] ) {
-							$styleTagWithoutContentAlt = str_ireplace( '"', '\'', $styleTagWithoutContent );
-							$htmlSource                = str_ireplace( array(
+                        if ( isset( $matchFromStyle[0] ) && $styleTagWithoutContent = $matchFromStyle[0] ) {
+                            $styleTagWithoutContentAlt = str_ireplace( '"', '\'', $styleTagWithoutContent );
+                            $htmlSource                = str_ireplace( array(
 								$styleTagWithoutContent . '</style>',
 								$styleTagWithoutContentAlt . '</style>'
 							), '', $htmlSource );
 						}
 					} else {
 						// It has content; do the replacement
-						$htmlSource = str_replace(
+                        $htmlSource = str_replace(
 							'>' . $originalTagContents . '</style>',
 							'>' . $newTagContents . '</style>',
 							$htmlSource
@@ -290,77 +291,77 @@ class MinifyCss
 			}
 		}
 
-		return $htmlSource;
+        return $htmlSource;
 	}
 
 	/**
 	 * @return bool
 	 */
-	public static function isMinifyCssEnabled()
+    public static function isMinifyCssEnabled()
 	{
-        if (!empty($GLOBALS['wpacu_debug_page_options']['no_css_minify'])) {
+        if ( ! empty($GLOBALS['wpacu_debug_page_options']['no_css_minify']) ) {
             return false;
         }
-		if (defined('WPACU_IS_MINIFY_CSS_ENABLED')) {
-			return WPACU_IS_MINIFY_CSS_ENABLED;
+        if (defined('WPACU_IS_MINIFY_CSS_ENABLED')) {
+            return WPACU_IS_MINIFY_CSS_ENABLED;
 		}
 
 		// Request Minify On The Fly
 		// It will preview the page with CSS minified
 		// Only if the admin is logged in as it uses more resources (CPU / Memory)
-		if ( isset($_GET['wpacu_css_minify']) && Menu::userCanAccessPlugin() ) {
-			self::isMinifyCssEnabledChecked('true');
-			return true;
+        if ( isset($_GET['wpacu_css_minify']) && Menu::userCanAccessPlugin() ) {
+            self::isMinifyCssEnabledChecked('true');
+            return true;
 		}
 
-		if ( isset($_REQUEST['wpacu_no_css_minify']) || // not on query string request (debugging purposes)
+        if ( isset($_REQUEST['wpacu_no_css_minify']) || // not on query string request (debugging purposes)
 		     is_admin() || // not for Dashboard view
 		     (! Main::instance()->settings['minify_loaded_css']) || // Minify CSS has to be Enabled
 		     (Main::instance()->settings['test_mode'] && ! Menu::userCanAccessPlugin()) ) { // Does not trigger if "Test Mode" is Enabled
-			self::isMinifyCssEnabledChecked('false');
-			return false;
+            self::isMinifyCssEnabledChecked('false');
+            return false;
 		}
 
-		$isSingularPage = (int)wpacuGetConstant('WPACU_CURRENT_PAGE_ID') > 0 && MainFront::isSingularPage();
+        $isSingularPage = (int)wpacuGetConstant('WPACU_CURRENT_PAGE_ID') > 0 && MainFront::isSingularPage();
 
-		if ($isSingularPage || MainFront::isHomePage()) {
+        if ($isSingularPage || MainFront::isHomePage()) {
 			// If "Do not minify CSS on this page" is checked in "Asset CleanUp: Options" side meta box
-			if ($isSingularPage) {
-				$pageOptions = MetaBoxes::getPageOptions( WPACU_CURRENT_PAGE_ID ); // Singular page
+            if ($isSingularPage) {
+                $pageOptions = MetaBoxes::getPageOptions( WPACU_CURRENT_PAGE_ID ); // Singular page
 			} else {
-				$pageOptions = MetaBoxes::getPageOptions(0, 'front_page'); // Home page
+                $pageOptions = MetaBoxes::getPageOptions(0, 'front_page'); // Home page
 			}
 
-			if ( isset( $pageOptions['no_css_minify'] ) && $pageOptions['no_css_minify'] ) {
-				self::isMinifyCssEnabledChecked('false');
-				return false;
+            if ( isset( $pageOptions['no_css_minify'] ) && $pageOptions['no_css_minify'] ) {
+                self::isMinifyCssEnabledChecked('false');
+                return false;
 			}
 		}
 
-		if (OptimizeCss::isOptimizeCssEnabledByOtherParty('if_enabled')) {
-			self::isMinifyCssEnabledChecked('false');
-			return false;
+        if (OptimizeCss::isOptimizeCssEnabledByOtherParty('if_enabled')) {
+            self::isMinifyCssEnabledChecked('false');
+            return false;
 		}
 
-		self::isMinifyCssEnabledChecked('true');
-		return true;
+        self::isMinifyCssEnabledChecked('true');
+        return true;
 	}
 
 	/**
 	 * @param $value
 	 */
-	public static function isMinifyCssEnabledChecked($value)
+    public static function isMinifyCssEnabledChecked($value)
 	{
 		// Early checks (e.g. on init) do not yet know the current page's options.
-		if ( ! defined('WPACU_CURRENT_PAGE_ID') ) {
-			return;
+        if ( ! defined('WPACU_CURRENT_PAGE_ID') ) {
+            return;
 		}
 
-		if ( ! defined('WPACU_IS_MINIFY_CSS_ENABLED') ) {
-			if ( $value === 'true' ) {
-				define( 'WPACU_IS_MINIFY_CSS_ENABLED', true );
+        if ( ! defined('WPACU_IS_MINIFY_CSS_ENABLED') ) {
+            if ( $value === 'true' ) {
+                define( 'WPACU_IS_MINIFY_CSS_ENABLED', true );
 			} elseif ( $value === 'false' ) {
-				define( 'WPACU_IS_MINIFY_CSS_ENABLED', false );
+                define( 'WPACU_IS_MINIFY_CSS_ENABLED', false );
 			}
 		}
 	}

@@ -31,16 +31,16 @@ class PluginReview
 	/**
 	 * PluginReview constructor.
 	 */
-	public function __construct()
+    public function __construct()
 	{
 		// Notice to rate plugin on WordPress.org based on specific conditions
-		add_action('admin_notices', array($this, 'ratePluginNoticeOutput'), 3);
+        add_action('admin_notices', array($this, 'ratePluginNoticeOutput'), 3);
 
 		// Close the notice when action is taken by AJAX call
-		add_action('wp_ajax_' . WPACU_PLUGIN_ID . '_close_review_notice', array($this, 'ajaxCloseReviewNoticeCallback'));
+        add_action('wp_ajax_' . WPACU_PLUGIN_ID . '_close_review_notice', array($this, 'ajaxCloseReviewNoticeCallback'));
 
 		// Close the notice when action is taken by page reload (e.g. rate it later or never show the notice again)
-		add_action('admin_post_' . WPACU_PLUGIN_ID . '_close_review_notice', array($this, 'doCloseNotice'));
+        add_action('admin_post_' . WPACU_PLUGIN_ID . '_close_review_notice', array($this, 'doCloseNotice'));
 
         // Notice styling
         add_action('admin_head', array($this, 'noticeStyles'));
@@ -49,17 +49,17 @@ class PluginReview
 	/**
 	 *
 	 */
-	public function ratePluginNoticeOutput()
+    public function ratePluginNoticeOutput()
 	{
 		// Criteria for showing up the review plugin notice
-		if ( ! $this->showReviewNotice() ) {
-		    return;
+        if ( ! $this->showReviewNotice() ) {
+            return;
 		}
 
         $goBackToCurrentUrl = '&_wp_http_referer=' . urlencode( wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
         $closeNoticeUrl = esc_url(wp_nonce_url(
-            MainAdmin::getNoticeActionUrl('admin-post.php?action='.WPACU_PLUGIN_ID.'_close_review_notice&wpacu_close_reason=_wpacu_close_reason_' . $goBackToCurrentUrl),
+            MainAdmin::getNoticeActionUrl('admin-post.php?action=' . WPACU_PLUGIN_ID . '_close_review_notice&wpacu_close_reason=_wpacu_close_reason_' . $goBackToCurrentUrl),
             self::$nonceAction,
             'wpacu_nonce'
         ));
@@ -99,7 +99,7 @@ class PluginReview
 	/**
 	 *
 	 */
-	public function noticeStyles()
+    public function noticeStyles()
     {
         if ( ! $this->showReviewNotice() ) {
             return;
@@ -116,7 +116,7 @@ class PluginReview
 	/**
 	 *
 	 */
-	public function noticeScripts()
+    public function noticeScripts()
     {
         if ( ! $this->showReviewNotice() ) {
             return;
@@ -171,21 +171,21 @@ class PluginReview
 	/**
 	 *
 	 */
-	public function ajaxCloseReviewNoticeCallback()
+    public function ajaxCloseReviewNoticeCallback()
     {
         $action = isset($_POST['action']) ? $_POST['action'] : false;
 
-	    if ($action !== WPACU_PLUGIN_ID . '_close_review_notice' || ! $action) {
-		    exit('Invalid Action');
+        if ($action !== WPACU_PLUGIN_ID . '_close_review_notice' || ! $action) {
+            exit('Invalid Action');
 	    }
 
         $closeReason = isset($_POST['wpacu_close_reason']) && in_array($_POST['wpacu_close_reason'], self::$closingReasons) ? $_POST['wpacu_close_reason'] : false;
 
-	    if (! $closeReason) {
-		    exit('Invalid Reason');
+        if ( ! $closeReason ) {
+            exit('Invalid Reason');
 	    }
 
-	    $this->doCloseNotice();
+        $this->doCloseNotice();
     }
 
 	/**
@@ -197,7 +197,7 @@ class PluginReview
      *
 	 * @return bool
 	 */
-	public function showReviewNotice()
+    public function showReviewNotice()
     {
         if ( ! Menu::userCanAccessPlugin() ) {
             // Show the review notice only to people that can access the plugin's settings
@@ -210,97 +210,85 @@ class PluginReview
 
         // On URL request (for debugging)
         if ( isset($_GET['wpacu_show_review_notice']) ) {
-	        $this->showReviewNotice = true;
+            $this->showReviewNotice = true;
             return $this->showReviewNotice;
         }
 
 	    // If another Asset CleanUp notice (e.g. for plugin tracking) is already shown
 	    // don't also show this one below/above it
-	    if (MainAdmin::instance()->isTopAdminNoticeDisplayed()) {
-		    $this->showReviewNotice = false;
-		    return $this->showReviewNotice;
+        if (MainAdmin::instance()->isTopAdminNoticeDisplayed()) {
+            $this->showReviewNotice = false;
+            return $this->showReviewNotice;
 	    }
 
-        $pluginAdminAnnouncements = new PluginAnnouncements();
+        $screen = get_current_screen();
 
-        if ($pluginAdminAnnouncements->isCurrentTimeBetweenAnyEnabledAnnouncementTime()) {
-            return false; // Announcements have priority; Show the review plugin notice when no announcements are shown
-        }
-
-	    $screen = get_current_screen();
-
-	    $doNotTriggerOnScreens = array(
+        $doNotTriggerOnScreens = array(
 		    'options-general', 'tools', 'users', 'user', 'profile', 'plugins', 'plugin-editor', 'plugin-install'
 	    );
 
-	    if (isset($screen->base) && in_array($screen->base, $doNotTriggerOnScreens)) {
-		    $this->showReviewNotice = false;
-		    return $this->showReviewNotice;
+        if (isset($screen->base) && in_array($screen->base, $doNotTriggerOnScreens)) {
+            $this->showReviewNotice = false;
+            return $this->showReviewNotice;
 	    }
 
-	    $settings = new Settings();
-	    $allSettings = $settings->getAll();
+        $settings    = new Settings();
+        $allSettings = $settings->getAll();
 
         $conditionOneToShow = ( $allSettings['wiki_read'] == 1
             || $allSettings['minify_loaded_css'] == 1 || $allSettings['combine_loaded_css'] == 1
             || $allSettings['minify_loaded_js']  == 1 || $allSettings['combine_loaded_js']  == 1 );
 
         if ( ! $conditionOneToShow ) {
-	        $this->showReviewNotice = false;
+            $this->showReviewNotice = false;
             return $this->showReviewNotice;
         }
 
-	    $noticeStatus = get_option(WPACU_PLUGIN_ID .'_review_notice_status');
+        $noticeStatus = get_option(WPACU_PLUGIN_ID . '_review_notice_status');
 
-	    if (isset($noticeStatus['status']) && $noticeStatus['status'] === 'never_show_it') {
-		    $this->showReviewNotice = false;
-		    return $this->showReviewNotice; // Never show it (user has chosen or the primary button was clicked)
+        if (isset($noticeStatus['status']) && $noticeStatus['status'] === 'never_show_it') {
+            $this->showReviewNotice = false;
+            return $this->showReviewNotice; // Never show it (user has chosen or the primary button was clicked)
 	    }
 
-	    if (isset($noticeStatus['status'], $noticeStatus['updated_at']) && $noticeStatus['status'] === 'maybe_later') {
+        if (isset($noticeStatus['status'], $noticeStatus['updated_at']) && $noticeStatus['status'] === 'maybe_later') {
 		    // Two weeks after the review notice is closed to show up later
-		    $showNoticeAfterTimestamp = ($noticeStatus['updated_at'] + (DAY_IN_SECONDS * 14));
+            $showNoticeAfterTimestamp = ($noticeStatus['updated_at'] + (DAY_IN_SECONDS * 14));
 
 		    // If two weeks haven't passed since the user has chosen "Nope, maybe later" then do not show the notice yet
-		    if (time() < $showNoticeAfterTimestamp) {
-			    $this->showReviewNotice = false;
-			    return $this->showReviewNotice;
+            if (time() < $showNoticeAfterTimestamp) {
+                $this->showReviewNotice = false;
+                return $this->showReviewNotice;
 		    }
 	    }
 
-	    // Make sure that at least {$daysPassedAfterFirstUsage} days has passed after the first usage of the plugin was recorded
-	    $firstUsageTimestamp = get_option(WPACU_PLUGIN_ID.'_first_usage');
+        $firstUsageTimestamp = get_option(WPACU_PLUGIN_ID . '_first_usage');
 
-	    if (! $firstUsageTimestamp) {
-		    $this->showReviewNotice = false;
-	        return $this->showReviewNotice;
+        // Even installations with thirty unloaded assets must be at least four days old.
+        if ( ! $firstUsageTimestamp || (time() - $firstUsageTimestamp) < 4 * DAY_IN_SECONDS ) {
+            $this->showReviewNotice = false;
+            return $this->showReviewNotice;
         }
 
-	    $unloadedTotalAssets = MiscAdmin::getTotalUnloadedAssets();
+        // Announcements take priority. Check before counting unloads, which can require a database query.
+        $pluginAdminAnnouncements = new PluginAnnouncements();
 
-	    // Show the notice after one week
-	    $daysPassedAfterFirstUsage = 7;
-
-	    // Unloaded at least thirty assets? Show the notice sooner
-	    if ($unloadedTotalAssets >= 30) {
-		    $daysPassedAfterFirstUsage = 4;
+        if ($pluginAdminAnnouncements->shouldDeferLowerPriorityNotice()) {
+            $this->showReviewNotice = false;
+            return $this->showReviewNotice;
         }
 
-	    if ( (time() - $firstUsageTimestamp) < ($daysPassedAfterFirstUsage * DAY_IN_SECONDS) ) {
-		    $this->showReviewNotice = false;
-		    return $this->showReviewNotice;
-	    }
+        $unloadedTotalAssets = MiscAdmin::getTotalUnloadedAssets();
+        $this->showReviewNotice = $unloadedTotalAssets >= 30
+            || ($unloadedTotalAssets >= 10 && (time() - $firstUsageTimestamp) >= 7 * DAY_IN_SECONDS);
 
-        $toReturn = ( $unloadedTotalAssets >= 10 ); // finally, there have to be at least 10 unloaded assets
-	    $this->showReviewNotice = $toReturn;
-
-	    return $toReturn;
+        return $this->showReviewNotice;
     }
 
 	/**
      * Either via page reload or AJAX call
 	 */
-	public function doCloseNotice()
+    public function doCloseNotice()
     {
         if ( ! Menu::userCanAccessPlugin() ) {
             echo 'Error: You do not have permission to perform this action.';
@@ -320,6 +308,7 @@ class PluginReview
         }
 
         $status = array('status' => $reason);
+
         if ($reason === 'maybe_later') {
             $status['updated_at'] = time();
         }

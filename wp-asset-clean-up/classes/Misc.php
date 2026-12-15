@@ -74,16 +74,16 @@ class Misc
 	 * @param $endsWithString
 	 * @return bool
 	 */
-	public static function endsWith($string, $endsWithString)
+    public static function endsWith($string, $endsWithString)
 	{
-		$stringLen = strlen($string);
-		$endsWithStringLen = strlen($endsWithString);
+        $stringLen         = strlen($string);
+        $endsWithStringLen = strlen($endsWithString);
 
-		if ($endsWithStringLen > $stringLen) {
-			return false;
+        if ($endsWithStringLen > $stringLen) {
+            return false;
 		}
 
-		return substr_compare(
+        return substr_compare(
 			        $string,
 			        $endsWithString,
 			        $stringLen - $endsWithStringLen, $endsWithStringLen
@@ -95,17 +95,17 @@ class Misc
 	 */
     public static function isHttpsSecure()
 	{
-		if ( isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ) {
-			return true;
+        if ( isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ) {
+            return true;
 		}
 
-		if ( ( ! empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https' )
+        if ( ( ! empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https' )
 		     || ( ! empty($_SERVER['HTTP_X_FORWARDED_SSL']) && $_SERVER['HTTP_X_FORWARDED_SSL'] === 'on' ) ) {
 			// Is it behind a load balancer?
-			return true;
+            return true;
 		}
 
-		return false;
+        return false;
 	}
 
     /**
@@ -124,7 +124,7 @@ class Misc
             return false;
         }
 
-        $possibleWpConfigFile = dirname(WP_CONTENT_DIR).'/wp-config.php';
+        $possibleWpConfigFile = dirname(WP_CONTENT_DIR) . '/wp-config.php';
 
         $hasSiteGroundSignatureInWpConfigFile = false; // default
 
@@ -150,7 +150,7 @@ class Misc
     {
         // Keep the existing front-end behavior.
         // Important: this method is also used when managing CSS/JS from the front-end.
-        if (! is_admin() && (is_404() || is_search())) {
+        if ( ! is_admin() && (is_404() || is_search()) ) {
             return false;
         }
 
@@ -187,7 +187,7 @@ class Misc
 
         // Front-end view
         // It could be: Archive page (e.g. author, category, tag, date, custom taxonomy), Search page, 404 page etc.
-        if (! is_admin()) {
+        if ( ! is_admin() ) {
             global $wp;
 
             $permalinkStructure = get_option('permalink_structure');
@@ -235,9 +235,10 @@ class Misc
 	 *
 	 * @return string
 	 */
-	public static function getPageUri($postId)
+    public static function getPageUri($postId)
     {
         $parts = parse_url((string)get_permalink($postId));
+
         if ( empty($parts) || (empty($parts['host']) && empty($parts['path'])) ) {
             return '';
         }
@@ -252,12 +253,12 @@ class Misc
      * @noinspection PhpUndefinedFunctionInspection
      * @noinspection BadExceptionsProcessingInspection
      */
-	public static function w3TotalCacheFlushObjectCache()
+    public static function w3TotalCacheFlushObjectCache()
 	{
 		// Flush "W3 Total Cache" before printing the list as sometimes the old list shows after the CSS/JS manager is reloaded
-		if (function_exists('w3tc_objectcache_flush') && wpacuIsPluginActive('w3-total-cache/w3-total-cache.php')) {
-			try {
-				w3tc_objectcache_flush();
+        if (function_exists('w3tc_objectcache_flush') && wpacuIsPluginActive('w3-total-cache/w3-total-cache.php')) {
+            try {
+                w3tc_objectcache_flush();
 			} catch(\Exception $e) {}
 		}
 	}
@@ -267,19 +268,19 @@ class Misc
      *
      * @noinspection BadExceptionsProcessingInspection
      */
-	public static function isElementorMaintenanceModeOn()
+    public static function isElementorMaintenanceModeOn()
     {
 	    // Elementor's maintenance or coming soon mode
-	    if (class_exists('\Elementor\Maintenance_Mode') && wpacuIsPluginActive('elementor/elementor.php')) {
-		    try {
-			    $elementorMaintenanceMode = \Elementor\Maintenance_Mode::get( 'mode' ); // if any
-			    if ( $elementorMaintenanceMode && in_array($elementorMaintenanceMode, array('maintenance', 'coming_soon')) ) {
-					return true;
+        if (class_exists('\Elementor\Maintenance_Mode') && wpacuIsPluginActive('elementor/elementor.php')) {
+            try {
+                $elementorMaintenanceMode = \Elementor\Maintenance_Mode::get( 'mode' ); // if any
+                if ( $elementorMaintenanceMode && in_array($elementorMaintenanceMode, array('maintenance', 'coming_soon')) ) {
+                    return true;
 				    }
 		    } catch (\Exception $err) {}
 	    }
 
-	    return false;
+        return false;
     }
 
 	/**
@@ -287,25 +288,25 @@ class Misc
      *
      * @noinspection BadExceptionsProcessingInspection
      */
-	public static function isElementorMaintenanceModeOnForCurrentAdmin()
+    public static function isElementorMaintenanceModeOnForCurrentAdmin()
     {
-    	if ( defined('WPACU_IS_ELEMENTOR_MAINTENANCE_MODE_TEMPLATE_ID') ) {
-    		return true;
+        if ( defined('WPACU_IS_ELEMENTOR_MAINTENANCE_MODE_TEMPLATE_ID') ) {
+            return true;
 	    }
 
-	    if (class_exists('\Elementor\Maintenance_Mode') && wpacuIsPluginActive('elementor/elementor.php')) {
-		    try {
+        if (class_exists('\Elementor\Maintenance_Mode') && wpacuIsPluginActive('elementor/elementor.php')) {
+            try {
 			    // Elementor Template ID (Chosen for maintenance or coming soon mode)
-			    $elementorMaintenanceModeTemplateId = \Elementor\Maintenance_Mode::get( 'template_id' );
+                $elementorMaintenanceModeTemplateId = \Elementor\Maintenance_Mode::get( 'template_id' );
 
-			    if ( isset( $GLOBALS['post']->ID ) && (int)$elementorMaintenanceModeTemplateId === (int)$GLOBALS['post']->ID ) {
-				    define( 'WPACU_IS_ELEMENTOR_MAINTENANCE_MODE_TEMPLATE_ID', $elementorMaintenanceModeTemplateId );
-				    return true;
+                if ( isset( $GLOBALS['post']->ID ) && (int)$elementorMaintenanceModeTemplateId === (int)$GLOBALS['post']->ID ) {
+                    define( 'WPACU_IS_ELEMENTOR_MAINTENANCE_MODE_TEMPLATE_ID', $elementorMaintenanceModeTemplateId );
+                    return true;
 			    }
 		    } catch (\Exception $err) {}
 	    }
 
-	    return false;
+        return false;
     }
 
     /**
@@ -316,40 +317,40 @@ class Misc
 	 *
 	 * @return array
 	 */
-	public static function getLocalSrcIfExist($src)
+    public static function getLocalSrcIfExist($src)
     {
-    	if (! $src) {
-    	    return array();
+        if ( ! $src ) {
+            return array();
 	    }
 
     	// Clean it up first
-	    if (strpos($src, '.css?') !== false) {
-	    	list($src) = explode('.css?', $src);
-		    $src .= '.css';
+        if (strpos($src, '.css?') !== false) {
+            list($src) = explode('.css?', $src);
+            $src .= '.css';
 	    }
 
-	    if (strpos($src, '.js?') !== false) {
-		    list($src) = explode('.js?', $src);
-		    $src .= '.js';
+        if (strpos($src, '.js?') !== false) {
+            list($src) = explode('.js?', $src);
+            $src .= '.js';
 	    }
 
-	    $paths = array('wp-includes/', 'wp-content/');
+        $paths = array('wp-includes/', 'wp-content/');
 
-	    foreach ($paths as $path) {
-	    	if (strpos($src, $path) !== false) {
-	    		list ($baseUrl, $relSrc) = explode($path, $src);
+        foreach ($paths as $path) {
+            if (strpos($src, $path) !== false) {
+                list ($baseUrl, $relSrc) = explode($path, $src);
 
                 $fileFullRelPath = $path . $relSrc;
 
-	    		$localPathToFile = self::getWpRootDirPathBasedOnPath($fileFullRelPath) . $fileFullRelPath;
+                $localPathToFile = self::getWpRootDirPathBasedOnPath($fileFullRelPath) . $fileFullRelPath;
 
-	    		if (is_file($localPathToFile)) {
-	    			return array('base_url' => $baseUrl, 'rel_src' => $fileFullRelPath, 'file_exists' => 1);
+                if (is_file($localPathToFile)) {
+                    return array('base_url' => $baseUrl, 'rel_src' => $fileFullRelPath, 'file_exists' => 1);
 			    }
 		    }
 	    }
 
-	    return array();
+        return array();
     }
 
     /**
@@ -388,20 +389,20 @@ class Misc
 	 *
 	 * @return mixed|string
 	 */
-	public static function getCurrentPageUrl($clean = true)
+    public static function getCurrentPageUrl($clean = true)
     {
-	    $siteUrlParts = wp_parse_url(site_url());
-	    $siteHost     = isset($siteUrlParts['host']) ? $siteUrlParts['host'] : '';
-	    $sitePort     = isset($siteUrlParts['port']) ? ':' . $siteUrlParts['port'] : '';
-	    $requestUri   = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/';
+        $siteUrlParts = wp_parse_url(site_url());
+        $siteHost     = isset($siteUrlParts['host']) ? $siteUrlParts['host'] : '';
+        $sitePort     = isset($siteUrlParts['port']) ? ':' . $siteUrlParts['port'] : '';
+        $requestUri   = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/';
 
-	    $currentPageUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http') . '://' . $siteHost . $sitePort . $requestUri;
+        $currentPageUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http') . '://' . $siteHost . $sitePort . $requestUri;
 
-	    if ($clean && strpos($currentPageUrl, '?') !== false) {
-		    list($currentPageUrl) = explode('?', $currentPageUrl);
+        if ($clean && strpos($currentPageUrl, '?') !== false) {
+            list($currentPageUrl) = explode('?', $currentPageUrl);
 	    }
 
-	    return $currentPageUrl;
+        return $currentPageUrl;
     }
 
     /**
@@ -461,26 +462,26 @@ class Misc
 	 *
 	 * @return string|string[]
 	 */
-	public static function assetFromHrefToRelativeUri($src, $assetKey)
+    public static function assetFromHrefToRelativeUri($src, $assetKey)
     {
 	    // Make the "src" relative in case the information will be imported from Staging to Live, it won't show the handle's link referencing to the staging URL in the "Overview" page and other similar pages, as it's confusing
-	    $localAssetPath = OptimizeCommon::getLocalAssetPath($src, (($assetKey === 'styles') ? 'css' : 'js'));
+        $localAssetPath = OptimizeCommon::getLocalAssetPath($src, (($assetKey === 'styles') ? 'css' : 'js'));
 
-	    $relSrc = $src;
+        $relSrc = $src;
 
-	    if ($localAssetPath) {
-		    $relSrc = str_replace(self::getWpRootDirPathBasedOnPath($relSrc), '', $relSrc);
+        if ($localAssetPath) {
+            $relSrc = str_replace(self::getWpRootDirPathBasedOnPath($relSrc), '', $relSrc);
 	    }
 
-	    $relSrc = str_replace(site_url(), '', $relSrc);
+        $relSrc = str_replace(site_url(), '', $relSrc);
 
 	    // Does it start with '//'? (protocol is missing) - the replacement above wasn't made
-	    if (strncmp($relSrc, '//', 2) === 0) {
-		    $siteUrlNoProtocol = str_replace(array('http:', 'https:'), '', site_url());
-		    $relSrc = str_replace($siteUrlNoProtocol, '', $relSrc);
+        if (strncmp($relSrc, '//', 2) === 0) {
+            $siteUrlNoProtocol = str_replace(array('http:', 'https:'), '', site_url());
+            $relSrc            = str_replace($siteUrlNoProtocol, '', $relSrc);
 	    }
 
-	    return $relSrc;
+        return $relSrc;
     }
 
     /**
@@ -499,8 +500,8 @@ class Misc
         }
 
         if ( preg_match(
-            '#<script(\s+)type=(\'|"|)text/javascript(\'|"|)(\s+|)>'.'|'.
-            '<script(\s+)id=(\'|"|)(.*?)(\s+)type=(\'|"|)text/javascript(\'|"|)(\s+|)>'.'|'.
+            '#<script(\s+)type=(\'|"|)text/javascript(\'|"|)(\s+|)>' . '|' .
+            '<script(\s+)id=(\'|"|)(.*?)(\s+)type=(\'|"|)text/javascript(\'|"|)(\s+|)>' . '|' .
             '<script(\s+)type=(\'|"|)text/javascript(\'|"|)(\s+)id=(\'|"|)(.*?)(\'|"|)(\s+|)>#Usmi',
             $tagOutput
         ) ) {
@@ -517,18 +518,19 @@ class Misc
 	/**
 	 * @param $tagOutput ('script', 'link')
 	 * @param $attribute
+	 * @param string $method 'regex' or 'dom_with_fallback'
 	 *
 	 * @return false|string
 	 */
-	public static function getValueFromTag($tagOutput, $attribute = '', $method = 'regex')
+    public static function getValueFromTag($tagOutput, $attribute = '', $method = 'regex')
 	{
-		$tagOutput = trim($tagOutput);
+        $tagOutput = trim($tagOutput);
 
-		if (strncmp($tagOutput, '<script', 7) === 0 ) {
-			$tagNameToCheck = 'script';
+        if (strncmp($tagOutput, '<script', 7) === 0 ) {
+            $tagNameToCheck = 'script';
 
-			if ($attribute === '') {
-				$attribute = 'src';
+            if ($attribute === '') {
+                $attribute = 'src';
 			}
 
             // First, do some basic check (maybe there's no attribute there, and there's no need to continue)
@@ -536,16 +538,16 @@ class Misc
                 return false;
             }
 		} elseif (strncmp($tagOutput, '<link', 5) === 0 ) {
-			$tagNameToCheck = 'link';
+            $tagNameToCheck = 'link';
 
-			if ($attribute === '') {
-				$attribute = 'href';
+            if ($attribute === '') {
+                $attribute = 'href';
 			}
 		} elseif (strncmp($tagOutput, '<style', 6) === 0 ) {
-			$tagNameToCheck = 'style';
+            $tagNameToCheck = 'style';
 
-			if ($attribute === '') {
-				$attribute = 'type';
+            if ($attribute === '') {
+                $attribute = 'type';
 			}
         } elseif (strncmp($tagOutput, '<img', 4) === 0 ) {
             $tagNameToCheck = 'img';
@@ -554,25 +556,25 @@ class Misc
                 $attribute = 'src';
             }
         } else {
-			return false; // The tag is not within the allowed tags
+            return false; // The tag is not within the allowed tags
 		}
 
-		if ($method === 'dom_with_fallback') {
-			if (self::isDOMDocumentOn()) {
-				$domForTag = self::initDOMDocument();
+        if ($method === 'dom_with_fallback') {
+            if (self::isDOMDocumentOn()) {
+                $domForTag = self::initDOMDocument();
 
-				$domForTag->loadHTML( $tagOutput );
+                $domForTag->loadHTML( $tagOutput );
 
-				$scriptTagObj = $domForTag->getElementsByTagName( $tagNameToCheck )->item( 0 );
+                $scriptTagObj = $domForTag->getElementsByTagName( $tagNameToCheck )->item( 0 );
 
-				if ( $scriptTagObj === null ) {
-					return false;
+                if ( $scriptTagObj === null ) {
+                    return false;
 				}
 
-				if ( $scriptTagObj->hasAttributes() ) {
-					foreach ( $scriptTagObj->attributes as $attrObj ) {
+                if ( $scriptTagObj->hasAttributes() ) {
+                    foreach ( $scriptTagObj->attributes as $attrObj ) {
                         if ( $attrObj->nodeName === $attribute ) {
-							return trim( $attrObj->nodeValue );
+                            return trim( $attrObj->nodeValue );
 						}
 					}
 
@@ -580,14 +582,14 @@ class Misc
 				}
 			}
 
-			return self::getValueFromTagViaRegEx($tagOutput, $attribute);
+            return self::getValueFromTagViaRegEx($tagOutput, $attribute);
 		}
 
-		if ($method === 'regex') {
-			return self::getValueFromTagViaRegEx($tagOutput, $attribute);
+        if ($method === 'regex') {
+            return self::getValueFromTagViaRegEx($tagOutput, $attribute);
 		}
 
-		return false;
+        return false;
 	}
 
 	/**
@@ -596,34 +598,34 @@ class Misc
 	 *
 	 * @return false|string
 	 */
-	public static function getValueFromTagViaRegEx($tagOutput, $attribute = '')
+    public static function getValueFromTagViaRegEx($tagOutput, $attribute = '')
 	{
-		$tagOutput = trim( $tagOutput );
+        $tagOutput = trim( $tagOutput );
 
-		if (strncmp($tagOutput, '<script', 7) === 0 ) {
-			if ( $attribute === '' ) {
-				$attribute = 'src';
+        if (strncmp($tagOutput, '<script', 7) === 0 ) {
+            if ( $attribute === '' ) {
+                $attribute = 'src';
 			}
 
 			// Perhaps the strung "src" is inside an inline JS tag which would make the source value irrelevant
 			// We only need the "src" attribute from a SCRIPT tag that loads a .js file (without any inline JS code)
-			$tagOutputNoTags = trim(strip_tags($tagOutput));
+            $tagOutputNoTags = trim(strip_tags($tagOutput));
 
-			if ($tagOutputNoTags !== '' && stripos($tagOutputNoTags, 'src') !== false) {
+            if ($tagOutputNoTags !== '' && stripos($tagOutputNoTags, 'src') !== false) {
 				// This is an inline tag such as the following:
 				// <script>j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl;</script>
-				return false;
+                return false;
 			}
 
-			preg_match_all( '#<script.*?'.$attribute.'\s*=\s*(.*?)#Usmi', $tagOutput, $outputMatches );
+            preg_match_all( '#<script.*?' . $attribute . '\s*=\s*(.*?)#Usmi', $tagOutput, $outputMatches );
 		}
 
-		if (strncmp($tagOutput, '<link', 5) === 0 ) {
-			if ( $attribute === '' ) {
-				$attribute = 'href';
+        if (strncmp($tagOutput, '<link', 5) === 0 ) {
+            if ( $attribute === '' ) {
+                $attribute = 'href';
 			}
 
-			preg_match_all( '#<link.*?'.$attribute.'\s*=\s*(.*?)#Usmi', $tagOutput, $outputMatches );
+            preg_match_all( '#<link.*?' . $attribute . '\s*=\s*(.*?)#Usmi', $tagOutput, $outputMatches );
 		}
 
         if (strncmp($tagOutput, '<img', 4) === 0 ) {
@@ -631,48 +633,48 @@ class Misc
                 $attribute = 'src';
             }
 
-            preg_match_all( '#<img.*?'.$attribute.'\s*=\s*(.*?)#Usmi', $tagOutput, $outputMatches );
+            preg_match_all( '#<img.*?' . $attribute . '\s*=\s*(.*?)#Usmi', $tagOutput, $outputMatches );
         }
 
-		if (strncmp($tagOutput, '<style', 6) === 0 ) {
-			if ( $attribute === '' ) {
-				$attribute = 'type';
+        if (strncmp($tagOutput, '<style', 6) === 0 ) {
+            if ( $attribute === '' ) {
+                $attribute = 'type';
 			}
 
-			preg_match_all( '#<style.*?'.$attribute.'\s*=\s*(.*?)#Usmi', $tagOutput, $outputMatches );
+            preg_match_all( '#<style.*?' . $attribute . '\s*=\s*(.*?)#Usmi', $tagOutput, $outputMatches );
 		}
 
-		if ( isset($outputMatches[1][0]) && $outputMatches[1][0] ) {
-			$scriptPart = trim($outputMatches[1][0]);
+        if ( isset($outputMatches[1][0]) && $outputMatches[1][0] ) {
+            $scriptPart = trim($outputMatches[1][0]);
 
 			foreach ( array('"', "'") as $quoteType ) {
-				if ( $scriptPart[0] === $quoteType ) {
-					$scriptPartTwo = ltrim( $scriptPart, $quoteType );
+                if ( $scriptPart[0] === $quoteType ) {
+                    $scriptPartTwo = ltrim( $scriptPart, $quoteType );
 
-					$posEndingQuote = strpos( $scriptPartTwo, $quoteType );
+                    $posEndingQuote = strpos( $scriptPartTwo, $quoteType );
 
-					if ( $posEndingQuote === false ) {
-						return false;
+                    if ( $posEndingQuote === false ) {
+                        return false;
 					}
 
-					return trim ( substr( $scriptPartTwo, 0, $posEndingQuote ) );
+                    return trim ( substr( $scriptPartTwo, 0, $posEndingQuote ) );
 				}
 			}
 
-			if ( ! in_array($scriptPart[0], array('"', "'") ) ) { // no quotes, just space or no wrapper
-				$scriptPartTwo = ltrim( $scriptPart );
+            if ( ! in_array($scriptPart[0], array('"', "'") ) ) { // no quotes, just space or no wrapper
+                $scriptPartTwo = ltrim( $scriptPart );
 
-				$posFirstSpace = strpos( $scriptPartTwo, ' ' );
+                $posFirstSpace = strpos( $scriptPartTwo, ' ' );
 
-				if ($posFirstSpace === false ) {
-					return false;
+                if ($posFirstSpace === false ) {
+                    return false;
 				}
 
-				return trim( substr( $scriptPartTwo, 0, $posFirstSpace ) );
+                return trim( substr( $scriptPartTwo, 0, $posFirstSpace ) );
 			}
 		}
 
-		return false;
+        return false;
 	}
 
 	/**
@@ -680,24 +682,24 @@ class Misc
 	 *
 	 * @return false[]
 	 */
-	public static function isValidPostType($postType)
+    public static function isValidPostType($postType)
 	{
-		global $wpdb;
+        global $wpdb;
 
-		$status = array('has_records' => false); // default
+        $status = array('has_records' => false); // default
 
-		$hasRecords = $wpdb->get_var(
+        $hasRecords = $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT COUNT(*) FROM `{$wpdb->posts}` WHERE post_type = %s",
 				$postType
 			)
 		);
 
-		if ($hasRecords) {
-			$status['has_records'] = $hasRecords;
+        if ($hasRecords) {
+            $status['has_records'] = $hasRecords;
 		}
 
-		return $status;
+        return $status;
 	}
 
     /**
@@ -705,7 +707,7 @@ class Misc
      */
     public static function getShowOnFront()
     {
-        if (! self::$showOnFront) {
+        if ( ! self::$showOnFront ) {
             self::$showOnFront = get_option('show_on_front');
         }
 
@@ -715,25 +717,25 @@ class Misc
 	/**
 	 * @return bool
 	 */
-	public static function isWpRocketMinifyHtmlEnabled()
+    public static function isWpRocketMinifyHtmlEnabled()
     {
     	// Only relevant if WP Rocket's version is below 3.7
-	    if (defined('WP_ROCKET_VERSION') && version_compare(WP_ROCKET_VERSION, '3.7') >= 0) {
-	    	return false;
+        if (defined('WP_ROCKET_VERSION') && version_compare(WP_ROCKET_VERSION, '3.7') >= 0) {
+            return false;
 	    }
 
-		if (wpacuIsPluginActive('wp-rocket/wp-rocket.php')) {
-			if (function_exists('get_rocket_option')) {
-				$wpRocketMinifyHtml = trim(get_rocket_option('minify_html')) ?: false;
+        if (wpacuIsPluginActive('wp-rocket/wp-rocket.php')) {
+            if (function_exists('get_rocket_option')) {
+                $wpRocketMinifyHtml = trim(get_rocket_option('minify_html')) ?: false;
 			} else {
-				$wpRocketSettings = get_option('wp_rocket_settings');
-				$wpRocketMinifyHtml = (isset($wpRocketSettings['minify_html']) && $wpRocketSettings['minify_html']);
+                $wpRocketSettings = get_option('wp_rocket_settings');
+                $wpRocketMinifyHtml = (isset($wpRocketSettings['minify_html']) && $wpRocketSettings['minify_html']);
 			}
 
-			return $wpRocketMinifyHtml;
+            return $wpRocketMinifyHtml;
 		}
 
-		return false;
+        return false;
     }
 
 	/**
@@ -742,86 +744,86 @@ class Misc
 	 *
 	 * @return bool
 	 */
-	public static function isClassicEditorUsed()
+    public static function isClassicEditorUsed()
     {
-    	if (wpacuIsPluginActive('classic-editor/classic-editor.php')) {
-    		$ceReplaceOption = get_option('classic-editor-replace');
-			$ceAllowUsersOption = get_option('classic-editor-allow-users');
+        if (wpacuIsPluginActive('classic-editor/classic-editor.php')) {
+            $ceReplaceOption    = get_option('classic-editor-replace');
+            $ceAllowUsersOption = get_option('classic-editor-allow-users');
 
-    		if ($ceReplaceOption === 'classic' && $ceAllowUsersOption === 'disallow') {
-    		    return true;
+            if ($ceReplaceOption === 'classic' && $ceAllowUsersOption === 'disallow') {
+                return true;
 		    }
 	    }
 
-    	return false;
+        return false;
     }
 
 	/**
 	 *
 	 * @return array|string|void
 	 */
-	public static function getWpCoreCssHandlesFromWpIncludesBlocks()
+    public static function getWpCoreCssHandlesFromWpIncludesBlocks()
 	{
 		$transientName = 'wpacu_wp_core_css_handles_from_wp_includes_blocks';
 
-		if ($transientValues = get_transient($transientName)) {
-			return $transientValues;
+        if ($transientValues = get_transient($transientName)) {
+            return $transientValues;
 		}
 
-		$blocksDir = ABSPATH.'wp-includes/blocks/';
+        $blocksDir = ABSPATH . 'wp-includes/blocks/';
 
-		$cssCoreHandlesList = array();
+        $cssCoreHandlesList = array();
 
-		if (is_dir($blocksDir)) {
-			$list = scandir($blocksDir);
+        if (is_dir($blocksDir)) {
+            $list = scandir($blocksDir);
 
-			if ( ! empty($list) && count($list) > 2 ) {
-				foreach ($list as $fileOrDir) {
-					$targetJsonFile = $blocksDir.$fileOrDir.'/block.json';
+            if ( ! empty($list) && count($list) > 2 ) {
+                foreach ($list as $fileOrDir) {
+                    $targetJsonFile = $blocksDir . $fileOrDir . '/block.json';
 
-					if (is_dir($blocksDir.$fileOrDir) && is_file($targetJsonFile)) {
-						$jsonToArray = function_exists('wp_json_file_decode') ? wp_json_file_decode($targetJsonFile, array('associative' => true))
+                    if (is_dir($blocksDir . $fileOrDir) && is_file($targetJsonFile)) {
+                        $jsonToArray = function_exists('wp_json_file_decode') ? wp_json_file_decode($targetJsonFile, array('associative' => true))
 						    : self::wpJsonFileDecode($targetJsonFile, array( 'associative' => true));
 
 						if (isset($jsonToArray['style'])) {
-							if ( is_array( $jsonToArray['style'] ) ) {
-								foreach ( $jsonToArray['style'] as $style ) {
-									$cssCoreHandlesList[] = $style;
+                            if ( is_array( $jsonToArray['style'] ) ) {
+                                foreach ( $jsonToArray['style'] as $style ) {
+                                    $cssCoreHandlesList[] = $style;
 								}
 							} else {
-								$cssCoreHandlesList[] = $jsonToArray['style'];
+                                $cssCoreHandlesList[] = $jsonToArray['style'];
 							}
 						}
 
-						if (isset($jsonToArray['editorStyle'])) {
-							if ( is_array( $jsonToArray['editorStyle'] ) ) {
-								foreach ( $jsonToArray['editorStyle'] as $editorStyle ) {
-									$cssCoreHandlesList[] = $editorStyle;
+                        if (isset($jsonToArray['editorStyle'])) {
+                            if ( is_array( $jsonToArray['editorStyle'] ) ) {
+                                foreach ( $jsonToArray['editorStyle'] as $editorStyle ) {
+                                    $cssCoreHandlesList[] = $editorStyle;
 								}
 							} else {
-								$cssCoreHandlesList[] = $jsonToArray['editorStyle'];
+                                $cssCoreHandlesList[] = $jsonToArray['editorStyle'];
 							}
 						}
 					}
 				}
 
-				foreach ($cssCoreHandlesList as $style) {
-					if (self::endsWith($style, '-editor')) {
-						$cssCoreHandlesList[] = substr($style, 0, -strlen('-editor'));
+                foreach ($cssCoreHandlesList as $style) {
+                    if (self::endsWith($style, '-editor')) {
+                        $cssCoreHandlesList[] = substr($style, 0, -strlen('-editor'));
 					}
 				}
 
-				$cssCoreHandlesList = array_unique($cssCoreHandlesList);
+                $cssCoreHandlesList = array_unique($cssCoreHandlesList);
 			}
 		} else {
 			// Different WordPress version, perhaps no longer using that directory
-			set_transient($transientName, array(), 3600 * 24 * 7);
+            set_transient($transientName, array(), 3600 * 24 * 7);
 
 			return array();
 		}
 
-		if ( ! empty($cssCoreHandlesList) ) {
-			set_transient($transientName, $cssCoreHandlesList, 3600 * 24 * 7);
+        if ( ! empty($cssCoreHandlesList) ) {
+            set_transient($transientName, $cssCoreHandlesList, 3600 * 24 * 7);
 
 			return $cssCoreHandlesList;
 		}
@@ -835,26 +837,26 @@ class Misc
 	 *
 	 * @return mixed|null
 	 */
-	public static function wpJsonFileDecode( $filename, $options = array() )
+    public static function wpJsonFileDecode( $filename, $options = array() )
 	{
-		$filename = wp_normalize_path( realpath( $filename ) );
+        $filename = wp_normalize_path( realpath( $filename ) );
 
-		if ( ! is_file( $filename ) ) {
-			trigger_error(
+        if ( ! is_file( $filename ) ) {
+            trigger_error(
 				sprintf(
 					/* translators: %s: Path to the JSON file. */
 					__( "File %s doesn't exist!" ),
 					$filename
 				)
 			);
-			return null;
+            return null;
 		}
 
-		$options      = wp_parse_args( $options, array( 'associative' => false ) );
-		$decoded_file = json_decode( file_get_contents( $filename ), $options['associative'] );
+        $options      = wp_parse_args( $options, array( 'associative' => false ) );
+        $decoded_file = json_decode( file_get_contents( $filename ), $options['associative'] );
 
-		if ( JSON_ERROR_NONE !== wpacuJsonLastError() ) {
-			trigger_error(
+        if ( JSON_ERROR_NONE !== wpacuJsonLastError() ) {
+            trigger_error(
 				sprintf(
 				/* translators: 1: Path to the JSON file, 2: Error message. */
 					__( 'Error when decoding a JSON file at path %1$s: %2$s' ),
@@ -862,31 +864,31 @@ class Misc
 					json_last_error_msg()
 				)
 			);
-			return null;
+            return null;
 		}
 
-		return $decoded_file;
+        return $decoded_file;
 	}
 
 	/**
 	 * @return bool
 	 */
-	public static function isDOMDocumentOn()
+    public static function isDOMDocumentOn()
 	{
-		return function_exists('libxml_use_internal_errors') && function_exists('libxml_clear_errors') && class_exists('\DOMDocument') && class_exists('\DOMXpath');
+        return function_exists('libxml_use_internal_errors') && function_exists('libxml_clear_errors') && class_exists('\DOMDocument') && class_exists('\DOMXpath');
 	}
 
 	/**
 	 * @return \DOMDocument
 	 */
-	public static function initDOMDocument()
+    public static function initDOMDocument()
 	{
-		$dom = new \DOMDocument();
+        $dom = new \DOMDocument();
 
 		// Any document errors reported in the HTML source (lots of websites have them) are irrelevant for the functionality of the plugin
-		libxml_use_internal_errors(true);
+        libxml_use_internal_errors(true);
 
-		return $dom;
+        return $dom;
 	}
 
 	/**
@@ -894,29 +896,29 @@ class Misc
 	 *
 	 * @return string
 	 */
-	public static function getOuterHTML( $e )
+    public static function getOuterHTML( $e )
 	{
-		$doc = self::initDOMDocument();
+        $doc = self::initDOMDocument();
 
-		$doc->appendChild( $doc->importNode( $e, true ) );
+        $doc->appendChild( $doc->importNode( $e, true ) );
 
-		return trim( $doc->saveHTML() );
+        return trim( $doc->saveHTML() );
 	}
 
 	/**
 	 * @return array|string
 	 */
-	public static function getW3tcMasterConfig()
+    public static function getW3tcMasterConfig()
 	{
-		if (! ObjectCache::wpacu_cache_get('wpacu_w3tc_master_config')) {
-			$w3tcConfigMasterFile = WP_CONTENT_DIR . '/w3tc-config/master.php';
-			$w3tcMasterConfig = FileSystem::fileGetContents($w3tcConfigMasterFile);
-			ObjectCache::wpacu_cache_set('wpacu_w3tc_master_config', trim($w3tcMasterConfig));
+        if ( ! ObjectCache::wpacu_cache_get('wpacu_w3tc_master_config') ) {
+            $w3tcConfigMasterFile = WP_CONTENT_DIR . '/w3tc-config/master.php';
+            $w3tcMasterConfig     = FileSystem::fileGetContents($w3tcConfigMasterFile);
+            ObjectCache::wpacu_cache_set('wpacu_w3tc_master_config', trim($w3tcMasterConfig));
 		} else {
-			$w3tcMasterConfig = ObjectCache::wpacu_cache_get('wpacu_w3tc_master_config');
+            $w3tcMasterConfig = ObjectCache::wpacu_cache_get('wpacu_w3tc_master_config');
 		}
 
-		return $w3tcMasterConfig;
+        return $w3tcMasterConfig;
 	}
 
 	/**
@@ -924,21 +926,21 @@ class Misc
 	 *
 	 * @return string
 	 */
-	public static function preloadAsyncCssFallbackOutput($forceReturn = false)
+    public static function preloadAsyncCssFallbackOutput($forceReturn = false)
 	{
 		// Unless it has to be returned (e.g. for debugging purposes), check it if it was returned before
 		// To avoid duplicated HTML code
-		if (! $forceReturn) {
-			if ( wpacuIsDefinedConstant( 'WPACU_PRELOAD_ASYNC_SCRIPT_SHOWN' ) ) {
-				return '';
+        if ( ! $forceReturn ) {
+            if ( wpacuIsDefinedConstant( 'WPACU_PRELOAD_ASYNC_SCRIPT_SHOWN' ) ) {
+                return '';
 			}
 
-			wpacuDefineConstant( 'WPACU_PRELOAD_ASYNC_SCRIPT_SHOWN', 1 ); // mark it as already printed
+            wpacuDefineConstant( 'WPACU_PRELOAD_ASYNC_SCRIPT_SHOWN', 1 ); // mark it as already printed
 		}
 
 		$scriptType = Misc::getScriptTypeAttribute();
 
-		return <<<HTML
+        return <<<HTML
 <script {$scriptType} id="wpacu-preload-async-css-fallback">
 /*! LoadCSS. [c]2020 Filament Group, Inc. MIT License */
 /* This file is meant as a standalone workflow for
@@ -964,15 +966,15 @@ HTML;
 	 *
 	 * @return string
 	 */
-	public static function arrayKeyFirst($array)
+    public static function arrayKeyFirst($array)
 	{
-		if (function_exists('array_key_first')) {
-			return array_key_first($array);
+        if (function_exists('array_key_first')) {
+            return array_key_first($array);
 		}
 
-		$arrayKeys = array_keys($array);
+        $arrayKeys = array_keys($array);
 
-		return $arrayKeys[0];
+        return $arrayKeys[0];
 	}
 
     /**
@@ -1003,21 +1005,21 @@ HTML;
 	 *
 	 * @return mixed
 	 */
-	public static function getVar($requestMethod, $key, $defaultValue = '')
+    public static function getVar($requestMethod, $key, $defaultValue = '')
     {
-	    if ($requestMethod === 'get' && $key && isset($_GET[$key])) {
-		    return $_GET[$key];
+        if ($requestMethod === 'get' && $key && isset($_GET[$key])) {
+            return $_GET[$key];
 	    }
 
-		if ($requestMethod === 'post' && $key && isset($_POST[$key])) {
-			return $_POST[$key];
+        if ($requestMethod === 'post' && $key && isset($_POST[$key])) {
+            return $_POST[$key];
 		}
 
-	    if ($requestMethod === 'request' && $key && isset($_REQUEST[$key])) {
-		    return $_REQUEST[$key];
+        if ($requestMethod === 'request' && $key && isset($_REQUEST[$key])) {
+            return $_REQUEST[$key];
 	    }
 
-	    return $defaultValue;
+        return $defaultValue;
     }
 
 	/**
@@ -1026,38 +1028,38 @@ HTML;
 	 *
 	 * @return bool
 	 */
-	public static function isValidRequest($requestMethod, $key)
+    public static function isValidRequest($requestMethod, $key)
     {
-	    if ($requestMethod === 'post' && $key && ! empty($_POST[$key])) {
-		    return true;
+        if ($requestMethod === 'post' && $key && ! empty($_POST[$key])) {
+            return true;
 	    }
 
-	    if ($requestMethod === 'get' && $key && ! empty($_GET[$key])) {
-		    return true;
+        if ($requestMethod === 'get' && $key && ! empty($_GET[$key])) {
+            return true;
 	    }
 
-	    return false;
+        return false;
     }
 
 	/**
 	 * @param $pageId
 	 */
-	public static function doNotApplyOptimizationOnPage($pageId)
+    public static function doNotApplyOptimizationOnPage($pageId)
     {
     	// Do not trigger the code below if there is already a change in place
-    	if (get_post_meta($pageId, '_' . WPACU_PLUGIN_ID . '_page_options', true)) {
-    	    return;
+        if (get_post_meta($pageId, '_' . WPACU_PLUGIN_ID . '_page_options', true)) {
+            return;
 	    }
 
-	    $pageOptionsJson = wp_json_encode(array(
+        $pageOptionsJson = wp_json_encode(array(
 		    'no_css_minify'   => 1,
 		    'no_css_optimize' => 1,
 		    'no_js_minify'    => 1,
 		    'no_js_optimize'  => 1
 	    ));
 
-	    if (! add_post_meta($pageId, '_' . WPACU_PLUGIN_ID . '_page_options', $pageOptionsJson, true)) {
-		    update_post_meta($pageId, '_' . WPACU_PLUGIN_ID . '_page_options', $pageOptionsJson);
+        if ( ! add_post_meta($pageId, '_' . WPACU_PLUGIN_ID . '_page_options', $pageOptionsJson, true) ) {
+            update_post_meta($pageId, '_' . WPACU_PLUGIN_ID . '_page_options', $pageOptionsJson);
 	    }
     }
 
@@ -1068,26 +1070,26 @@ HTML;
      *
      * @return bool|void
 	 */
-	public static function addUpdateOption($optionName, $optionValue, $autoload = 'no')
+    public static function addUpdateOption($optionName, $optionValue, $autoload = 'no')
     {
 		// Internal edition hook: Pro can enrich an option value before it is persisted.
         // This runs before empty-value handling and cache sync so all representations stay identical.
         $optionValue = apply_filters('wpacu_internal_add_update_option_value', $optionValue, $optionName);
 
-		$optionValue = is_string($optionValue) ? trim($optionValue) : $optionValue;
+        $optionValue = is_string($optionValue) ? trim($optionValue) : $optionValue;
 
 	    // Empty array encoded into JSON; No point in keeping the option in the database if it's already there
-	    if ($optionValue === '[]') {
-		    delete_option($optionName);
+        if ($optionValue === '[]') {
+            delete_option($optionName);
             self::maybeSyncGlobalDataCache($optionName, $optionValue);
-		    return;
+            return;
 	    }
 
     	// Nothing in the database? Since option does not exist, add it
-    	if (get_option($optionName) === false) {
-		    add_option($optionName, $optionValue, '', $autoload);
+        if (get_option($optionName) === false) {
+            add_option($optionName, $optionValue, '', $autoload);
             self::maybeSyncGlobalDataCache($optionName, $optionValue);
-		    return;
+            return;
 	    }
 
 		// get_option($optionName) didn't return false, thus the option is either an empty string or it has a value
@@ -1133,30 +1135,30 @@ HTML;
 	 *
 	 * @return false|string
 	 */
-	public static function getPluginsDir($get = 'rel_path')
+    public static function getPluginsDir($get = 'rel_path')
 	{
-		$return = '';
-		$relPath = trim( str_replace( self::getWpRootDirPath(), '', WP_PLUGIN_DIR ), '/' );
+        $return  = '';
+        $relPath = trim( str_replace( self::getWpRootDirPath(), '', WP_PLUGIN_DIR ), '/' );
 
-		if ($get === 'rel_path') {
-			$return = $relPath;
+        if ($get === 'rel_path') {
+            $return = $relPath;
 		} elseif ($get === 'dir_name') {
-			$return = substr(strrchr($relPath, '/'), 1);
+            $return = substr(strrchr($relPath, '/'), 1);
 		}
 
-		return $return;
+        return $return;
 	}
 
 	/**
 	 * @return string
 	 */
-	public static function getThemesDirRel()
+    public static function getThemesDirRel()
 	{
-		$relPathCurrentTheme = str_replace( site_url(), '', get_template_directory_uri() );
+        $relPathCurrentTheme = str_replace( site_url(), '', get_template_directory_uri() );
 
-		$posLastForwardSlash = strrpos($relPathCurrentTheme,'/');
+        $posLastForwardSlash = strrpos($relPathCurrentTheme,'/');
 
-		return substr($relPathCurrentTheme, 0, $posLastForwardSlash) . '/';
+        return substr($relPathCurrentTheme, 0, $posLastForwardSlash) . '/';
 	}
 
     /**
@@ -1167,10 +1169,10 @@ HTML;
         $urlsToThemeDirs = array();
 
         foreach (search_theme_directories() as $themeDir => $themeDirArray) {
-            $themeUrl = '/'. str_replace(
+            $themeUrl = '/' . str_replace(
                 '//',
                 '/',
-                str_replace(self::getWpRootDirPath(), '', $themeDirArray['theme_root']) . '/'. $themeDir . '/'
+                str_replace(self::getWpRootDirPath(), '', $themeDirArray['theme_root']) . '/' . $themeDir . '/'
             );
 
             $urlsToThemeDirs[] = $themeUrl;
@@ -1186,17 +1188,17 @@ HTML;
 	 *
 	 * @return array
 	 */
-	public static function replaceRelPluginPath($values)
+    public static function replaceRelPluginPath($values)
 	{
-		$relPluginPath = self::getPluginsDir();
+        $relPluginPath = self::getPluginsDir();
 
-		if ($relPluginPath !== 'wp-content/plugins') {
-			return array_filter( $values, function( $value ) use ( $relPluginPath ) {
-				return str_replace( '/wp-content/plugins/', '/' . $relPluginPath . '/', $value );
+        if ($relPluginPath !== 'wp-content/plugins') {
+            return array_filter( $values, function( $value ) use ( $relPluginPath ) {
+                return str_replace( '/wp-content/plugins/', '/' . $relPluginPath . '/', $value );
 			} );
 		}
 
-		return $values;
+        return $values;
 	}
 
     /**
@@ -1223,28 +1225,30 @@ HTML;
     }
 
 	/**
+	 * @param string $type 'site', 'network' or 'all'
+	 *
 	 * @return array
 	 */
-	public static function getActivePlugins($type = 'all')
+    public static function getActivePlugins($type = 'all')
 	{
-		$wpacuActivePlugins = array();
+        $wpacuActivePlugins = array();
 
-		if (in_array($type, array('site', 'all'))) {
-			$wpacuActivePlugins = (array) get_option( 'active_plugins', array() );
+        if (in_array($type, array('site', 'all'))) {
+            $wpacuActivePlugins = (array) get_option( 'active_plugins', array() );
 		}
 
 		// In case we're dealing with a MultiSite setup
-		if (in_array($type, array('network', 'all')) && is_multisite()) {
-			$wpacuActiveSiteWidePlugins = (array)get_site_option('active_sitewide_plugins', array());
+        if (in_array($type, array('network', 'all')) && is_multisite()) {
+            $wpacuActiveSiteWidePlugins = (array)get_site_option('active_sitewide_plugins', array());
 
-			if ( ! empty($wpacuActiveSiteWidePlugins) ) {
-				foreach (array_keys($wpacuActiveSiteWidePlugins) as $activeSiteWidePlugin) {
-					$wpacuActivePlugins[] = $activeSiteWidePlugin;
+            if ( ! empty($wpacuActiveSiteWidePlugins) ) {
+                foreach (array_keys($wpacuActiveSiteWidePlugins) as $activeSiteWidePlugin) {
+                    $wpacuActivePlugins[] = $activeSiteWidePlugin;
 				}
 			}
 		}
 
-		return array_unique($wpacuActivePlugins);
+        return array_unique($wpacuActivePlugins);
 	}
 
     /**
@@ -1334,77 +1338,77 @@ HTML;
 	/**
 	 * @return string
 	 */
-	public static function getStyleTypeAttribute()
+    public static function getStyleTypeAttribute()
 	{
-		$typeAttr = '';
+        $typeAttr = '';
 
-		if ( function_exists( 'is_admin' ) &&
+        if ( function_exists( 'is_admin' ) &&
              function_exists( 'current_theme_supports' ) &&
              ! is_admin() &&
              ! current_theme_supports( 'html5', 'style' )
 		) {
-			$typeAttr = " type='text/css'";
+            $typeAttr = " type='text/css'";
 		}
 
-		return wp_kses($typeAttr, array('type' => array()));
+        return wp_kses($typeAttr, array('type' => array()));
 	}
 
 	/**
 	 * @return string
 	 */
-	public static function getScriptTypeAttribute()
+    public static function getScriptTypeAttribute()
     {
-	    $typeAttr = '';
+        $typeAttr = '';
 
-	    if ( function_exists( 'is_admin' ) &&
+        if ( function_exists( 'is_admin' ) &&
              function_exists( 'current_theme_supports' ) &&
              ! is_admin() &&
              ! current_theme_supports( 'html5', 'script' ) ) {
-		    $typeAttr = " type='text/javascript'";
+            $typeAttr = " type='text/javascript'";
 	    }
 
-	    return $typeAttr;
+        return $typeAttr;
     }
 
 	/**
 	 * @return bool
 	 */
-	public static function doingCron()
+    public static function doingCron()
 	{
-		if (function_exists('wp_doing_cron') && wp_doing_cron()) {
-			return true;
+        if (function_exists('wp_doing_cron') && wp_doing_cron()) {
+            return true;
 		}
 
-		if (defined( 'DOING_CRON') && constant('DOING_CRON') === true) {
-			return true;
+        if (defined( 'DOING_CRON') && constant('DOING_CRON') === true) {
+            return true;
 		}
 
 		// Default to false
-		return false;
+        return false;
 	}
 
 	/**
 	 * @return string
 	 */
-	public static function getWpRootDirPath()
+    public static function getWpRootDirPath()
 	{
-		if (isset($GLOBALS['wpacu_wp_root_dir_path']) && $GLOBALS['wpacu_wp_root_dir_path']) {
-			return $GLOBALS['wpacu_wp_root_dir_path'];
+        if (isset($GLOBALS['wpacu_wp_root_dir_path']) && $GLOBALS['wpacu_wp_root_dir_path']) {
+            return $GLOBALS['wpacu_wp_root_dir_path'];
 		}
 
-		$possibleWpConfigFile = dirname(WP_CONTENT_DIR).'/wp-config.php';
-		$possibleIndexFile = dirname(WP_CONTENT_DIR).'/index.php';
+        $possibleWpConfigFile = dirname(WP_CONTENT_DIR) . '/wp-config.php';
+        $possibleIndexFile    = dirname(WP_CONTENT_DIR) . '/index.php';
 
 		// This is good for hosting accounts under FlyWheel which have a different way of loading WordPress,
 		// and we can't rely on ABSPATH; On most hosting accounts, the condition below would be a match and would work well
-		if (is_file($possibleWpConfigFile) && is_file($possibleIndexFile)) {
-			$GLOBALS['wpacu_wp_root_dir_path'] = dirname(WP_CONTENT_DIR).'/';
-			return $GLOBALS['wpacu_wp_root_dir_path'];
+        if (is_file($possibleWpConfigFile) && is_file($possibleIndexFile)) {
+            $GLOBALS['wpacu_wp_root_dir_path'] = dirname(WP_CONTENT_DIR) . '/';
+            return $GLOBALS['wpacu_wp_root_dir_path'];
 		}
 
 		// Default to the old ABSPATH
-		$GLOBALS['wpacu_wp_root_dir_path'] = ABSPATH.'/';
-		return $GLOBALS['wpacu_wp_root_dir_path'];
+        $GLOBALS['wpacu_wp_root_dir_path'] = ABSPATH . '/';
+        return $GLOBALS['wpacu_wp_root_dir_path'];
 	}
 
     /**
@@ -1429,81 +1433,101 @@ HTML;
 	 *
 	 * @return array
 	 */
-	public static function getSizeOfDirectoryRootFiles($targetDirs = array(), $filterExt = '')
+    public static function getSizeOfDirectoryRootFiles($targetDirs = array(), $filterExt = '')
 	{
-		if ( empty($targetDirs) ) {
-			return array(); // no relevant target dirs set as a parameter
+        if ( empty($targetDirs) ) {
+            return array(); // no relevant target dirs set as a parameter
 		}
 
-		$totalSize = 0;
+        $totalSize = 0;
 
-		foreach ( $targetDirs as $targetDir ) {
-			if ( ! is_dir($targetDir) ) {
-				continue; // skip it as the directory does not exist
+        foreach ( $targetDirs as $targetDir ) {
+            if ( ! is_dir($targetDir) ) {
+                continue; // skip it as the directory does not exist
 			}
 
-			$listOfFiles = scandir( $targetDir );
+            $listOfFiles = scandir( $targetDir );
 
-			if ( ! empty( $listOfFiles ) ) {
-				foreach ( $listOfFiles as $fileName ) {
+            if ( ! empty( $listOfFiles ) ) {
+                foreach ( $listOfFiles as $fileName ) {
 					// Only relevant root files matter
-					if ( $fileName === '.' || $fileName === '..' || $fileName === 'index.php' || is_dir( $fileName ) ) {
-						continue;
+                    if ( $fileName === '.' || $fileName === '..' || $fileName === 'index.php' || is_dir( $fileName ) ) {
+                        continue;
 					}
 
 					// If .js is specified, then do not consider any other extension
-					if ( $filterExt !== '' && ! strrchr( $fileName, $filterExt ) ) {
-						continue;
+                    if ( $filterExt !== '' && ! strrchr( $fileName, $filterExt ) ) {
+                        continue;
 					}
 
-					$totalSize += filesize( $targetDir . $fileName );
+                    $totalSize += filesize( $targetDir . $fileName );
 				}
 			}
 		}
 
-		if ($totalSize > 0) {
-			$totalSizeMb = MiscAdmin::formatBytes( $totalSize, 2, 'MB' );
+        if ($totalSize > 0) {
+            $totalSizeMb = MiscAdmin::formatBytes( $totalSize, 2, 'MB' );
 
-			return array(
+            return array(
 				'total_size'    => $totalSize,
 				'total_size_mb' => $totalSizeMb
 			);
 		}
 
-		return array(); // no relevant files
+        return array(); // no relevant files
 	}
 
 	/**
 	 * @param $targetDir
 	 */
-	public static function rmDir($targetDir)
+    public static function rmDir($targetDir)
 	{
-		if (! is_dir($targetDir)) {
-			return;
-		}
-
-		$scanDirResult = @scandir($targetDir);
-
-		if (! is_array($scanDirResult)) {
-			return;
-		}
-
-		$totalFiles = count($scanDirResult) - 2; // exclude . and ..
-
-		if ($totalFiles < 1) { // could be 0 or negative
-			@rmdir($targetDir); // @ was appended just in case
-		}
+        self::removeEmptyDirectory($targetDir);
 	}
+
+    /**
+     * Remove an empty directory without emitting routine rmdir warnings in Query Monitor.
+     * Stop on the first entry, including a hidden file, regardless of directory size.
+     *
+     * @param string $targetDir
+     * @return bool Whether the directory was removed.
+     */
+    public static function removeEmptyDirectory($targetDir)
+    {
+        if (is_link($targetDir) || ! is_dir($targetDir)) {
+            return false;
+        }
+
+        $handle = @opendir($targetDir);
+
+        if ($handle === false) {
+            return false;
+        }
+
+        try {
+            while (($entry = readdir($handle)) !== false) {
+                if ($entry !== '.' && $entry !== '..') {
+                    return false;
+                }
+            }
+        } finally {
+            closedir($handle);
+        }
+
+        // A concurrent writer may populate the directory after the check.
+        return @rmdir($targetDir);
+    }
 
 	/**
 	 * @param $targetVersion
 	 *
 	 * @return bool
 	 */
-	public static function isWpVersionAtLeast($targetVersion)
+    public static function isWpVersionAtLeast($targetVersion)
 	{
-		global $wp_version;
-		return version_compare($wp_version, $targetVersion) >= 0;
+        global $wp_version;
+
+        return version_compare($wp_version, $targetVersion) >= 0;
 	}
 
     /**
@@ -1512,36 +1536,36 @@ HTML;
 	 *
 	 * @return mixed|string
 	 */
-	public static function scriptExecTimer($name, $action = 'start')
+    public static function scriptExecTimer($name, $action = 'start')
 	{
-		if (! isset($_GET['wpacu_debug'])) {
-			return ''; // only trigger it in debugging mode
+        if ( ! isset($_GET['wpacu_debug']) ) {
+            return ''; // only trigger it in debugging mode
 		}
 
-		$wpacuStartTimeName = 'wpacu_' . $name . '_start_time';
-		$wpacuExecTimeName  = 'wpacu_' . $name . '_exec_time';
+        $wpacuStartTimeName = 'wpacu_' . $name . '_start_time';
+        $wpacuExecTimeName  = 'wpacu_' . $name . '_exec_time';
 
-		if ($action === 'start') {
-			$startTime = microtime(true) * 1000;
+        if ($action === 'start') {
+            $startTime = microtime(true) * 1000;
 
 			ObjectCache::wpacu_cache_set($wpacuStartTimeName, $startTime, 'wpacu_exec_time');
 		}
 
-		if ($action === 'end' && ($startTime = ObjectCache::wpacu_cache_get($wpacuStartTimeName, 'wpacu_exec_time'))) {
+        if ($action === 'end' && ($startTime = ObjectCache::wpacu_cache_get($wpacuStartTimeName, 'wpacu_exec_time'))) {
 			// End clock time
-			$endTime = microtime(true) * 1000;
-			$scriptExecTime = ( $endTime > $startTime ) ? ( $endTime - $startTime ) : 0;
+            $endTime        = microtime(true) * 1000;
+            $scriptExecTime = ( $endTime > $startTime ) ? ( $endTime - $startTime ) : 0;
 
 			// Calculate script execution time
 			// Is there an existing exec time (e.g. from a function called several times)?
 			// Append it to the total execution time
-			$scriptExecTimeExisting  = ObjectCache::wpacu_cache_get( $wpacuExecTimeName, 'wpacu_exec_time' ) ?: 0;
-			$scriptExecTimeExisting += $scriptExecTime;
-			ObjectCache::wpacu_cache_set($wpacuExecTimeName, $scriptExecTimeExisting, 'wpacu_exec_time');
+            $scriptExecTimeExisting  = ObjectCache::wpacu_cache_get( $wpacuExecTimeName, 'wpacu_exec_time' ) ?: 0;
+            $scriptExecTimeExisting += $scriptExecTime;
+            ObjectCache::wpacu_cache_set($wpacuExecTimeName, $scriptExecTimeExisting, 'wpacu_exec_time');
 
-			return $scriptExecTime;
+            return $scriptExecTime;
 		}
 
-		return '';
+        return '';
 	}
 }

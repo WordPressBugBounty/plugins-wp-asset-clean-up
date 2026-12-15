@@ -8,6 +8,16 @@ if ( ! isset($data) ) {
 }
 
 $assetTypes = array('styles', 'scripts'); // default
+$ruleLists  = array('load_exceptions_per_page', 'load_exceptions_post_type', 'handle_load_logged_in');
+
+if (defined('WPACU_PRO_PLUGIN_VERSION')) {
+    $ruleLists[] = 'handle_unload_via_tax';
+    $ruleLists[] = 'unloads_regex_matches';
+    $ruleLists[] = 'load_exceptions_regex_matches';
+    $ruleLists[] = 'load_exceptions_post_type_via_tax_matches';
+    $ruleLists[] = 'load_exceptions_via_tax_type_matches';
+    $ruleLists[] = 'load_exceptions_via_author_type_matches';
+}
 
 foreach ($assetTypes as $assetType) {
     $assetTypeS = substr($assetType, 0, -1); // "styles" to "style" & "scripts" to "script"
@@ -16,13 +26,31 @@ foreach ($assetTypes as $assetType) {
     $allAssets      = $data['all'][$assetType];
     $allAssetsFinal = $data['unloaded_'.$assetTypeAbbr.'_handles'] = array();
 
+    // Index each list once. Numeric handles such as "01" and "1" are distinct keys.
+    $bulkType      = isset($data['bulk_unloaded_type']) ? $data['bulk_unloaded_type'] : false;
+    $bulkHandles   = $bulkType && isset($data['bulk_unloaded'][$bulkType][$assetType]) && is_array($data['bulk_unloaded'][$bulkType][$assetType])
+        ? array_fill_keys($data['bulk_unloaded'][$bulkType][$assetType], true) : array();
+    $pageHandles   = isset($data['current_unloaded_page_level'][$assetType]) && is_array($data['current_unloaded_page_level'][$assetType])
+        ? array_fill_keys($data['current_unloaded_page_level'][$assetType], true) : array();
+    $globalHandles = isset($data['global_unload'][$assetType]) && is_array($data['global_unload'][$assetType])
+        ? array_fill_keys($data['global_unload'][$assetType], true) : array();
+    $allHandles    = isset($data['current_unloaded_all'][$assetType]) && is_array($data['current_unloaded_all'][$assetType])
+        ? array_fill_keys($data['current_unloaded_all'][$assetType], true) : array();
+
+    $ruleHandles = array();
+
+    foreach ($ruleLists as $ruleList) {
+        if ( ! empty($data[$ruleList][$assetType]) && is_array($data[$ruleList][$assetType]) ) {
+            $ruleHandles[$ruleList] = array_fill_keys($data[$ruleList][$assetType], true);
+        }
+    }
+
     foreach ($allAssets as $obj) {
         $row        = array();
         $row['obj'] = $obj;
 
         // e.g. Unload on this page, Unload on all 404 pages, etc.
-        $activePageLevel = isset($data['current_unloaded_page_level'][$assetType]) &&
-                           in_array($row['obj']->handle, $data['current_unloaded_page_level'][$assetType]);
+        $activePageLevel = isset($pageHandles[$obj->handle]);
 
         $row['class']   = $activePageLevel ? 'wpacu_not_load' : '';
         $row['checked'] = $activePageLevel ? 'checked="checked"' : '';
@@ -34,15 +62,12 @@ foreach ($assetTypes as $assetType) {
         $row['global_unloaded'] = $row['is_post_type_unloaded'] = $row['is_load_exception_per_page'] = $row['is_group_unloaded'] = false;
 
         // Mark it as unloaded - Everywhere
-        if ( ! $row['class'] && in_array($row['obj']->handle, $data['global_unload'][$assetType])) {
+        if ( ! $row['class'] && isset($globalHandles[$obj->handle]) ) {
             $row['global_unloaded'] = $row['is_group_unloaded'] = true;
         }
 
         // Mark it as unloaded - for the Current Post Type
-        if (isset($data['bulk_unloaded_type']) &&
-            $data['bulk_unloaded_type'] &&
-            is_array($data['bulk_unloaded'][$data['bulk_unloaded_type']][$assetType]) &&
-            in_array($row['obj']->handle, $data['bulk_unloaded'][$data['bulk_unloaded_type']][$assetType])) {
+        if (isset($bulkHandles[$obj->handle])) {
             $row['is_group_unloaded'] = true;
 
             if ($data['bulk_unloaded_type'] === 'post_type') {
@@ -50,34 +75,22 @@ foreach ($assetTypes as $assetType) {
             }
         }
 
-        $isLoadExceptionPerPage            = isset($data['load_exceptions_per_page'][$assetType]) && in_array($row['obj']->handle,
-                $data['load_exceptions_per_page'][$assetType]);
-        $isLoadExceptionForCurrentPostType = isset($data['load_exceptions_post_type'][$assetType]) && in_array($row['obj']->handle,
-                $data['load_exceptions_post_type'][$assetType]);
+        $isLoadExceptionPerPage              = isset($ruleHandles['load_exceptions_per_page'][$obj->handle]);
+        $isLoadExceptionForCurrentPostType   = isset($ruleHandles['load_exceptions_post_type'][$obj->handle]);
+        $isUnloadRegExMatch                  = isset($ruleHandles['unloads_regex_matches'][$obj->handle]);
+        $isLoadExceptionRegExMatch           = isset($ruleHandles['load_exceptions_regex_matches'][$obj->handle]);
+        $isLoadExceptionForCurrentPostViaTax = isset($ruleHandles['load_exceptions_post_type_via_tax_matches'][$obj->handle]);
+        $isLoadExceptionForCurrentTaxType    = isset($ruleHandles['load_exceptions_via_tax_type_matches'][$obj->handle]);
+        $isLoadExceptionAuthorType           = isset($ruleHandles['load_exceptions_via_author_type_matches'][$obj->handle]);
 
         $row['is_load_exception_per_page']  = $isLoadExceptionPerPage;
         $row['is_load_exception_post_type'] = $isLoadExceptionForCurrentPostType;
-
-        $isUnloadRegExMatch = false;
-        $isLoadExceptionRegExMatch = false;
-        $isLoadExceptionForCurrentPostViaTax = false;
-        $isLoadExceptionForCurrentTaxType = false;
-        $isLoadExceptionAuthorType = false;
+        $row['is_load_exception_logged_in'] = isset($ruleHandles['handle_load_logged_in'][$obj->handle]);
 
         if (defined('WPACU_PRO_PLUGIN_VERSION')) {
-        $isUnloadRegExMatch                  = isset($data['unloads_regex_matches'][$assetType]) && in_array($row['obj']->handle,
-                $data['unloads_regex_matches'][$assetType]);
-        $isLoadExceptionRegExMatch           = isset($data['load_exceptions_regex_matches'][$assetType]) && in_array($row['obj']->handle,
-                $data['load_exceptions_regex_matches'][$assetType]);
-        $isLoadExceptionForCurrentPostViaTax = isset($data['load_exceptions_post_type_via_tax_matches'][$assetType]) && in_array($row['obj']->handle,
-                $data['load_exceptions_post_type_via_tax_matches'][$assetType]);
-        $isLoadExceptionForCurrentTaxType    = isset($data['load_exceptions_via_tax_type_matches'][$assetType]) && in_array($row['obj']->handle,
-                $data['load_exceptions_via_tax_type_matches'][$assetType]);
-        $isLoadExceptionAuthorType           = isset($data['load_exceptions_via_author_type_matches'][$assetType]) && in_array($row['obj']->handle,
-                $data['load_exceptions_via_author_type_matches'][$assetType]);
-
-        $row['is_load_exception_via_tax_type']    = $isLoadExceptionForCurrentTaxType;
-        $row['is_load_exception_via_author_type'] = $isLoadExceptionAuthorType;
+            $row['is_marked_for_tax_unload']         = isset($ruleHandles['handle_unload_via_tax'][$obj->handle]);
+            $row['is_load_exception_via_tax_type']    = $isLoadExceptionForCurrentTaxType;
+            $row['is_load_exception_via_author_type'] = $isLoadExceptionAuthorType;
         }
 
         $isLoadException = $isLoadExceptionPerPage || $isLoadExceptionForCurrentPostType
@@ -101,9 +114,8 @@ foreach ($assetTypes as $assetType) {
 
         // Probably most reliable to use to check the unloaded styles; it might be the only one used in future plugin versions
         if ( ! $isLoadException &&
-             isset($data['current_unloaded_all'][$assetType]) &&
-             strpos($row['class'], 'wpacu_not_load') === false &&
-             in_array($row['obj']->handle, $data['current_unloaded_all'][$assetType])) {
+             isset($allHandles[$obj->handle]) &&
+             strpos($row['class'], 'wpacu_not_load') === false) {
             $row['class'] .= ' wpacu_not_load';
         }
 
@@ -195,8 +207,7 @@ foreach ($assetTypes as $assetType) {
             [$uniqueHandle]
             [$assetType] = $templateRowOutput;
         } elseif (isset($data['rows_by_loaded_unloaded']) && $data['rows_by_loaded_unloaded']) {
-            if (isset($data['current_unloaded_all'][$assetType]) && in_array($row['obj']->handle,
-                    $data['current_unloaded_all'][$assetType])) {
+            if (isset($allHandles[$row['obj']->handle])) {
                 $handleStatus = 'unloaded';
             } else {
                 $handleStatus = ( strpos( $row['class'], 'wpacu_not_load' ) !== false ) ? 'unloaded' : 'loaded';

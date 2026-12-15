@@ -41,7 +41,7 @@ class ResourceLoadingAdmin
 
         // Always the first one to show (no need to click "Add New Rule")
         if (empty($resourceLoadingImageAttrRules)) {
-            $firstAttr = key($allowedResourceLoadingAttrs);
+            $firstAttr   = key($allowedResourceLoadingAttrs);
             $firstValues = isset($allowedResourceLoadingAttrs[$firstAttr]) ? $allowedResourceLoadingAttrs[$firstAttr] : array();
 
             $resourceLoadingImageAttrRules = array(
